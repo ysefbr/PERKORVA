@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_superuser_pw
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      PGPASSWORD: ci_superuser_pw
+      TEST_DATABASE_ADMIN_URL: postgres://postgres:ci_superuser_pw@localhost:5432/postgres
+      TEST_DATABASE_OWNER_URL: postgres://lp_owner:ci_owner_pw@localhost:5432/loyalty_test
+      TEST_DATABASE_APP_URL: postgres://lp_app:ci_app_pw@localhost:5432/loyalty_test
+      TEST_DATABASE_PLATFORM_URL: postgres://lp_platform:ci_platform_pw@localhost:5432/loyalty_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Bootstrap database roles (same files as production, plan §5.1)
+        run: |
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f db/roles.sql
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -c "alter role lp_owner password 'ci_owner_pw'; alter role lp_app password 'ci_app_pw'; alter role lp_platform password 'ci_platform_pw';"
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - name: Database tests (RLS foundation, migrations, job spike)
+        run: npm run test:db
+      - run: npm run build
+      - name: Secret scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

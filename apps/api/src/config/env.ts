@@ -1,0 +1,68 @@
+import { z } from 'zod';
+
+/**
+ * Environment validation (plan §27.3). Each process kind validates only its own subset and exits
+ * on missing or malformed values. Credential separation is enforced here as well:
+ *  - the tenant API and the worker must NOT hold platform (BYPASSRLS) credentials (plan §3.1, §5.9);
+ *  - the platform API must NOT hold the tenant app credentials;
+ *  - only the migrator holds the owner credentials.
+ */
+export type ProcessKind = 'api-tenant' | 'api-platform' | 'worker' | 'migrate';
+
+const postgresUrl = z
+  .string()
+  .url()
+  .refine((u) => u.startsWith('postgres://') || u.startsWith('postgresql://'), 'must be a postgres:// URL');
+
+const common = z.object({
+  APP_ENV: z.enum(['development', 'test', 'staging', 'production']).default('development'),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+});
+
+const schemas = {
+  'api-tenant': common.extend({
+    SURFACE: z.literal('tenant'),
+    PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+    DATABASE_URL_APP: postgresUrl,
+  }),
+  'api-platform': common.extend({
+    SURFACE: z.literal('platform'),
+    PORT: z.coerce.number().int().min(1).max(65535).default(3001),
+    DATABASE_URL_PLATFORM: postgresUrl,
+  }),
+  worker: common.extend({
+    DATABASE_URL_APP: postgresUrl,
+  }),
+  migrate: common.extend({
+    DATABASE_URL_OWNER: postgresUrl,
+  }),
+} as const;
+
+const forbidden: Record<ProcessKind, readonly string[]> = {
+  'api-tenant': ['DATABASE_URL_PLATFORM', 'DATABASE_URL_OWNER'],
+  'api-platform': ['DATABASE_URL_APP', 'DATABASE_URL_OWNER'],
+  worker: ['DATABASE_URL_PLATFORM', 'DATABASE_URL_OWNER'],
+  migrate: [],
+};
+
+export type EnvFor<K extends ProcessKind> = z.infer<(typeof schemas)[K]>;
+
+export class EnvError extends Error {
+  constructor(public readonly issues: string[]) {
+    super(`Invalid environment:\n  - ${issues.join('\n  - ')}`);
+    this.name = 'EnvError';
+  }
+}
+
+export function loadEnv<K extends ProcessKind>(kind: K, source: NodeJS.ProcessEnv = process.env): EnvFor<K> {
+  const issues: string[] = [];
+  for (const name of forbidden[kind]) {
+    if (source[name]) issues.push(`${name} must not be set for process kind "${kind}" (credential separation)`);
+  }
+  const parsed = schemas[kind].safeParse(source);
+  if (!parsed.success) {
+    for (const issue of parsed.error.issues) issues.push(`${issue.path.join('.') || '(root)'}: ${issue.message}`);
+  }
+  if (issues.length > 0 || !parsed.success) throw new EnvError(issues);
+  return parsed.data as EnvFor<K>;
+}

@@ -1,0 +1,29 @@
+/*
+ * Design tokens (plan §21.3): neutral, industry-agnostic identity — neutral greys, one brand accent,
+ * status colours, 4px spacing, radius 8. Components use logical properties only (RTL-safe).
+ */
+@import "tailwindcss";
+
+@theme {
+  --color-brand-50: oklch(0.97 0.02 255);
+  --color-brand-500: oklch(0.55 0.17 255);
+  --color-brand-600: oklch(0.48 0.17 255);
+  --color-brand-700: oklch(0.42 0.15 255);
+
+  --color-success-600: oklch(0.55 0.14 150);
+  --color-warning-600: oklch(0.7 0.15 75);
+  --color-danger-600: oklch(0.55 0.2 27);
+  --color-info-600: oklch(0.55 0.12 230);
+
+  --radius-DEFAULT: 0.5rem;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Arabic", Tahoma, sans-serif;
+}
+
+:root {
+  color-scheme: light dark;
+}
+
+html,
+body {
+  font-family: var(--font-sans);
+}

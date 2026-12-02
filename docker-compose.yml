@@ -1,0 +1,23 @@
+# Local development only. Credentials below are dev-only and documented in .env.example.
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: dev_superuser_pw
+      POSTGRES_DB: postgres
+    ports:
+      - "54329:5432"
+    volumes:
+      - ./db/roles.sql:/lp-db/roles.sql:ro
+      - ./db/database-privileges.sql:/lp-db/database-privileges.sql:ro
+      - ./db/dev/00-init.sh:/docker-entrypoint-initdb.d/00-init.sh:ro
+      - lp_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  lp_pgdata:
