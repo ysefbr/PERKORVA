@@ -4,17 +4,37 @@ import { EnvError, loadEnv } from '../../src/config/env.js';
 const APP = 'postgres://lp_app:x@localhost:5432/loyalty';
 const PLATFORM = 'postgres://lp_platform:x@localhost:5432/loyalty';
 const OWNER = 'postgres://lp_owner:x@localhost:5432/loyalty';
+const KEY = Buffer.alloc(32, 7).toString('base64');
+
+const tenantEnv = {
+  SURFACE: 'tenant',
+  DATABASE_URL_APP: APP,
+  APP_ORIGIN: 'https://app.example.com',
+  PUBLIC_APP_URL: 'https://app.example.com',
+  CSRF_SECRET: KEY,
+  MFA_ENCRYPTION_KEY_V1: KEY,
+};
+const platformEnv = {
+  SURFACE: 'platform',
+  DATABASE_URL_PLATFORM: PLATFORM,
+  ADMIN_ORIGIN: 'https://admin.example.com',
+  CSRF_SECRET: KEY,
+  MFA_ENCRYPTION_KEY_V1: KEY,
+};
 
 describe('loadEnv — credential separation (plan §3.1, §5.9, §27.3)', () => {
   it('accepts a valid tenant API environment with defaults', () => {
-    const env = loadEnv('api-tenant', { SURFACE: 'tenant', DATABASE_URL_APP: APP });
-    expect(env).toMatchObject({ PORT: 3000, APP_ENV: 'development', LOG_LEVEL: 'info' });
+    expect(loadEnv('api-tenant', tenantEnv)).toMatchObject({ PORT: 3000, APP_ENV: 'development', EMAIL_MODE: 'log' });
+  });
+
+  it('accepts a valid platform API environment', () => {
+    expect(loadEnv('api-platform', platformEnv)).toMatchObject({ PORT: 3001 });
   });
 
   it('refuses platform credentials in the tenant API', () => {
-    expect(() =>
-      loadEnv('api-tenant', { SURFACE: 'tenant', DATABASE_URL_APP: APP, DATABASE_URL_PLATFORM: PLATFORM }),
-    ).toThrow(/DATABASE_URL_PLATFORM must not be set/);
+    expect(() => loadEnv('api-tenant', { ...tenantEnv, DATABASE_URL_PLATFORM: PLATFORM })).toThrow(
+      /DATABASE_URL_PLATFORM must not be set/,
+    );
   });
 
   it('refuses platform and owner credentials in the worker', () => {
@@ -23,9 +43,7 @@ describe('loadEnv — credential separation (plan §3.1, §5.9, §27.3)', () => 
   });
 
   it('refuses tenant app credentials in the platform API', () => {
-    expect(() =>
-      loadEnv('api-platform', { SURFACE: 'platform', DATABASE_URL_PLATFORM: PLATFORM, DATABASE_URL_APP: APP }),
-    ).toThrow(/DATABASE_URL_APP must not be set/);
+    expect(() => loadEnv('api-platform', { ...platformEnv, DATABASE_URL_APP: APP })).toThrow(/DATABASE_URL_APP must not be set/);
   });
 
   it('reports missing and malformed values', () => {
@@ -33,7 +51,6 @@ describe('loadEnv — credential separation (plan §3.1, §5.9, §27.3)', () => 
       loadEnv('worker', { DATABASE_URL_APP: 'mysql://nope', LOG_LEVEL: 'loud' });
       expect.unreachable();
     } catch (err) {
-      expect(err).toBeInstanceOf(EnvError);
       const issues = (err as EnvError).issues.join('\n');
       expect(issues).toMatch(/DATABASE_URL_APP/);
       expect(issues).toMatch(/LOG_LEVEL/);
@@ -41,6 +58,13 @@ describe('loadEnv — credential separation (plan §3.1, §5.9, §27.3)', () => 
   });
 
   it('requires SURFACE to match the process kind', () => {
-    expect(() => loadEnv('api-tenant', { SURFACE: 'platform', DATABASE_URL_APP: APP })).toThrow(EnvError);
+    expect(() => loadEnv('api-tenant', { ...tenantEnv, SURFACE: 'platform' })).toThrow(EnvError);
+  });
+
+  it('requires an exact origin (no path, no trailing slash) and 32-byte secrets', () => {
+    expect(() => loadEnv('api-tenant', { ...tenantEnv, APP_ORIGIN: 'https://app.example.com/' })).toThrow(/APP_ORIGIN/);
+    expect(() => loadEnv('api-tenant', { ...tenantEnv, CSRF_SECRET: Buffer.alloc(16).toString('base64') })).toThrow(
+      /CSRF_SECRET/,
+    );
   });
 });

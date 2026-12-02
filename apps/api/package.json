@@ -8,17 +8,20 @@
     "dev": "node --conditions=source --import tsx --watch src/server.ts",
     "dev:worker": "node --conditions=source --import tsx --watch src/worker.ts",
     "migrate": "node --conditions=source --import tsx src/migrate.ts",
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && node -e \"require('fs').copyFileSync('src/core/auth/breached-passwords.txt','dist/src/core/auth/breached-passwords.txt')\"",
     "start": "node dist/src/server.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run --config vitest.config.ts",
-    "test:db": "vitest run --config vitest.db.config.ts"
+    "test:db": "vitest run --config vitest.db.config.ts",
+    "create-platform-admin": "node --conditions=source --import tsx src/create-platform-admin.ts"
   },
   "dependencies": {
     "@lp/contracts": "*",
+    "@node-rs/argon2": "^2.2.2",
     "express": "^5.1.0",
     "helmet": "^8.1.0",
     "kysely": "^0.28.0",
+    "otpauth": "^9.6.0",
     "pg": "^8.16.0",
     "pg-boss": "^10.1.0",
     "pino": "^9.7.0",

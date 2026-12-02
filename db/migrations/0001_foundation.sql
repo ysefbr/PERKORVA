@@ -38,10 +38,11 @@ begin
                   for each row execute function set_updated_at()', t);
 end $$;
 
--- ── Append-only guard. Retention deletes run as lp_maintenance, which is exempt. ──
+-- ── Append-only guard. Retention deletes run AS lp_maintenance (its SECURITY DEFINER functions or an
+--    explicit SET ROLE), which is exempt. Mere membership (lp_owner is a member) is NOT enough. ──
 create function reject_mutation() returns trigger language plpgsql as $$
 begin
-  if tg_op = 'DELETE' and pg_has_role(current_user, 'lp_maintenance', 'USAGE') then
+  if tg_op = 'DELETE' and current_user = 'lp_maintenance' then
     return old;
   end if;
   raise exception '% is append-only (% rejected)', tg_table_name, tg_op using errcode = '0A000';

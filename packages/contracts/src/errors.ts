@@ -84,7 +84,8 @@ export const ERROR_CODES = {
   // 503
   TRANSIENT_CONFLICT: 503,
   WALLET_UNAVAILABLE: 503,
-  // infrastructure (ADR 0002)
+  // infrastructure (ADR 0002) and auth additions (ADR 0004)
+  SESSION_NOT_FOUND: 404,
   ROUTE_NOT_FOUND: 404,
   PAYLOAD_TOO_LARGE: 413,
   INTERNAL_ERROR: 500,

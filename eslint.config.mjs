@@ -22,7 +22,8 @@ const coreRestrictions = [
     message: 'sql.raw is allowed only in the migrator (plan §3.3 rule 4). Use parameterized sql`` templates.',
   },
   {
-    selector: 'TemplateElement[value.raw=/^\\s*set\\s+(?!local\\b)[a-z_.]+\\s*(=|to)\\s/i]',
+    // Only the FIRST quasi: `update ${t} set x = 1` is an UPDATE, not a session SET.
+    selector: 'TemplateLiteral > TemplateElement:first-child[value.raw=/^\\s*set\\s+(?!local\\b)[a-z_.]+\\s*(=|to)\\s/i]',
     message: 'Session-level SET is banned (plan §5.3). Use set_config(..., true) inside withTenantTx.',
   },
   {

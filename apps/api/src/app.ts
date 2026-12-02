@@ -1,8 +1,11 @@
 import express, { type Express } from 'express';
 import helmet from 'helmet';
 import type { Logger } from 'pino';
+import { authenticate, cors, originGuard } from './core/auth/middleware.js';
 import { errorHandler, notFoundHandler } from './core/http/problem.js';
 import { requestContext } from './core/http/request-context.js';
+import { meRouter, platformAuthRouter, tenantAuthRouter } from './modules/auth/auth.routes.js';
+import type { AuthDeps } from './modules/auth/auth.service.js';
 
 export type Surface = 'tenant' | 'platform';
 
@@ -11,13 +14,15 @@ export interface AppDeps {
   logger: Logger;
   /** Readiness probe; resolves when the database answers. */
   ping: () => Promise<void>;
+  /** Identity/session dependencies. Omitted only in tests that exercise the bare HTTP foundation. */
+  auth?: AuthDeps;
 }
 
 /**
- * Builds the HTTP app for one surface (plan §3.1, §3.3). SURFACE=tenant serves api.DOMAIN;
- * SURFACE=platform serves admin-api.DOMAIN and mounts only /api/v1/platform/* (from P2).
+ * Builds the HTTP app for one surface (plan §3.1, §3.3, §4). SURFACE=tenant serves api.DOMAIN;
+ * SURFACE=platform serves admin-api.DOMAIN and mounts ONLY /api/v1/platform/*.
  */
-export function buildApp({ surface, logger, ping }: AppDeps): Express {
+export function buildApp({ surface, logger, ping, auth }: AppDeps): Express {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
@@ -45,8 +50,19 @@ export function buildApp({ surface, logger, ping }: AppDeps): Express {
     }
   });
 
-  // Domain routers are mounted here from P2 onward (tenant: /api/v1/auth, /api/v1/t/:slug, /api/v1/public;
-  // platform: /api/v1/platform). Phase 1 ships only health endpoints.
+  if (auth) {
+    if (auth.config.surface !== surface) throw new Error('auth config surface does not match app surface');
+    const base = surface === 'platform' ? '/api/v1/platform' : '/api/v1';
+    // Session-cookie surfaces: credentialed CORS for one origin, exact-Origin guard, session loading.
+    // Public card endpoints and webhooks (later phases) are mounted OUTSIDE this chain (§4.4).
+    app.use(base, cors(auth.config), originGuard(auth.config), authenticate(auth.db, auth.config));
+    if (surface === 'tenant') {
+      app.use('/api/v1/auth', tenantAuthRouter(auth));
+      app.use('/api/v1/me', meRouter(auth));
+    } else {
+      app.use('/api/v1/platform/auth', platformAuthRouter(auth));
+    }
+  }
 
   app.use(notFoundHandler);
   app.use(errorHandler(logger));

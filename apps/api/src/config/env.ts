@@ -14,6 +14,17 @@ const postgresUrl = z
   .url()
   .refine((u) => u.startsWith('postgres://') || u.startsWith('postgresql://'), 'must be a postgres:// URL');
 
+/** Exact browser origin (scheme + host + optional port, no path), used for CORS and the Origin check. */
+const origin = z
+  .string()
+  .url()
+  .refine((u) => new URL(u).origin === u, 'must be an origin like https://app.example.com (no path or trailing slash)');
+
+/** base64-encoded secret of at least 32 bytes. */
+const key32 = z
+  .string()
+  .refine((s) => Buffer.from(s, 'base64').length >= 32, 'must be base64 encoding at least 32 bytes');
+
 const common = z.object({
   APP_ENV: z.enum(['development', 'test', 'staging', 'production']).default('development'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
@@ -24,11 +35,19 @@ const schemas = {
     SURFACE: z.literal('tenant'),
     PORT: z.coerce.number().int().min(1).max(65535).default(3000),
     DATABASE_URL_APP: postgresUrl,
+    APP_ORIGIN: origin,
+    PUBLIC_APP_URL: z.string().url(),
+    CSRF_SECRET: key32,
+    MFA_ENCRYPTION_KEY_V1: key32,
+    EMAIL_MODE: z.enum(['log', 'capture']).default('log'),
   }),
   'api-platform': common.extend({
     SURFACE: z.literal('platform'),
     PORT: z.coerce.number().int().min(1).max(65535).default(3001),
     DATABASE_URL_PLATFORM: postgresUrl,
+    ADMIN_ORIGIN: origin,
+    CSRF_SECRET: key32,
+    MFA_ENCRYPTION_KEY_V1: key32,
   }),
   worker: common.extend({
     DATABASE_URL_APP: postgresUrl,

@@ -5,14 +5,17 @@ import type { ErrorCode } from './errors.js';
  * transaction can commit state changes and still produce a non-2xx response ("commit-then-reject").
  * Exceptions are reserved for unexpected failures and roll the transaction back.
  */
+/** 400/401/423/429 are needed by authentication, which commits counters/lockouts before rejecting. */
+export type RejectStatus = 400 | 401 | 402 | 403 | 404 | 409 | 410 | 422 | 423 | 429;
+
 export type Outcome<T> =
   | { kind: 'ok'; status: 200 | 201 | 202 | 204; body: T }
-  | { kind: 'rejected'; status: 402 | 403 | 404 | 409 | 410 | 422; code: ErrorCode; detail?: Record<string, unknown> };
+  | { kind: 'rejected'; status: RejectStatus; code: ErrorCode; detail?: Record<string, unknown> };
 
 export const ok = <T>(body: T, status: 200 | 201 | 202 | 204 = 200): Outcome<T> => ({ kind: 'ok', status, body });
 
 export const rejected = <T = never>(
-  status: 402 | 403 | 404 | 409 | 410 | 422,
+  status: RejectStatus,
   code: ErrorCode,
   detail?: Record<string, unknown>,
 ): Outcome<T> => (detail === undefined ? { kind: 'rejected', status, code } : { kind: 'rejected', status, code, detail });

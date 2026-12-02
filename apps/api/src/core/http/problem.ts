@@ -57,7 +57,14 @@ export function sendOutcome<T>(res: Response, outcome: Outcome<T>): void {
     else res.status(outcome.status).json(outcome.body);
     return;
   }
+  const retry = outcome.detail?.retryAfterSeconds;
+  if (typeof retry === 'number') res.setHeader('Retry-After', String(retry));
   sendProblem(res, problemBody(outcome.code, undefined, outcome.detail ?? {}));
+}
+
+/** Parses with a Zod schema; a failure becomes 400 VALIDATION_FAILED via the error handler. */
+export function parseWith<T>(schema: { parse: (v: unknown) => T }, value: unknown): T {
+  return schema.parse(value ?? {});
 }
 
 export const notFoundHandler: RequestHandler = (_req, res) => {
@@ -76,7 +83,11 @@ export function zodToProblem(err: ZodError): ProblemBody {
 export function errorHandler(logger: Logger): ErrorRequestHandler {
   return (err, _req, res, _next) => {
     if (res.headersSent) return;
-    if (err instanceof ProblemError) return sendProblem(res, problemBody(err.code, err.detail, err.extra, err.errors));
+    if (err instanceof ProblemError) {
+      const retry = err.extra.retryAfterSeconds;
+      if (typeof retry === 'number') res.setHeader('Retry-After', String(retry));
+      return sendProblem(res, problemBody(err.code, err.detail, err.extra, err.errors));
+    }
     if (err instanceof ZodError) return sendProblem(res, zodToProblem(err));
     if (err instanceof TransientConflictError) {
       res.setHeader('Retry-After', '1');

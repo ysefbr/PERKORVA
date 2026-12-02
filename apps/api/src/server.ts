@@ -1,19 +1,44 @@
 import { sql } from 'kysely';
-import { loadEnv } from './config/env.js';
 import { buildApp, type Surface } from './app.js';
+import { loadEnv } from './config/env.js';
+import { platformAuthConfig, tenantAuthConfig } from './core/auth/config.js';
 import { createDb } from './core/db/pool.js';
+import { CaptureEmailSender, LogEmailSender } from './core/email/email.js';
 import { createLogger } from './core/logging/logger.js';
 
 const surface: Surface = process.env.SURFACE === 'platform' ? 'platform' : 'tenant';
+const b64 = (s: string) => Buffer.from(s, 'base64');
 
-const env = surface === 'platform' ? loadEnv('api-platform') : loadEnv('api-tenant');
-const connectionString = 'DATABASE_URL_PLATFORM' in env ? env.DATABASE_URL_PLATFORM : env.DATABASE_URL_APP;
+function boot() {
+  if (surface === 'platform') {
+    const env = loadEnv('api-platform');
+    const logger = createLogger(env.LOG_LEVEL, { service: 'admin-api', env: env.APP_ENV });
+    const handle = createDb(env.DATABASE_URL_PLATFORM, { applicationName: 'lp-admin-api' });
+    const config = platformAuthConfig({
+      allowedOrigin: env.ADMIN_ORIGIN,
+      csrfSecret: b64(env.CSRF_SECRET),
+      mfaKey: b64(env.MFA_ENCRYPTION_KEY_V1).subarray(0, 32),
+    });
+    return { env, logger, handle, auth: { db: handle.db, config, email: new LogEmailSender(logger) } };
+  }
+  const env = loadEnv('api-tenant');
+  const logger = createLogger(env.LOG_LEVEL, { service: 'api', env: env.APP_ENV });
+  const handle = createDb(env.DATABASE_URL_APP, { applicationName: 'lp-api' });
+  const config = tenantAuthConfig({
+    allowedOrigin: env.APP_ORIGIN,
+    csrfSecret: b64(env.CSRF_SECRET),
+    mfaKey: b64(env.MFA_ENCRYPTION_KEY_V1).subarray(0, 32),
+    publicAppUrl: env.PUBLIC_APP_URL,
+  });
+  const email = env.EMAIL_MODE === 'capture' ? new CaptureEmailSender() : new LogEmailSender(logger);
+  return { env, logger, handle, auth: { db: handle.db, config, email } };
+}
 
-const logger = createLogger(env.LOG_LEVEL, { service: surface === 'platform' ? 'admin-api' : 'api', env: env.APP_ENV });
-const handle = createDb(connectionString, { applicationName: surface === 'platform' ? 'lp-admin-api' : 'lp-api' });
+const { env, logger, handle, auth } = boot();
 const app = buildApp({
   surface,
   logger,
+  auth,
   ping: async () => {
     await sql`select 1`.execute(handle.db);
   },
