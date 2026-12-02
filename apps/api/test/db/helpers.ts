@@ -71,3 +71,39 @@ export async function loginStaff(t: TestApp, email: string, password = STRONG_PA
   const token = cookieValue(res, '__Host-lp_staff');
   return { res, cookie: token ? `__Host-lp_staff=${token}` : undefined, csrf: res.body.csrfToken as string | undefined };
 }
+
+/** Any-method request on the tenant surface with Origin, optional session cookie and CSRF token. */
+export function call(
+  app: Express,
+  method: 'get' | 'post' | 'patch' | 'delete',
+  path: string,
+  s: { cookie?: string | undefined; csrf?: string | undefined } = {},
+) {
+  let r = request(app)[method](path).set('Origin', APP_ORIGIN).set('X-Forwarded-For', uniqueIp());
+  if (s.cookie) r = r.set('Cookie', s.cookie);
+  if (s.csrf) r = r.set('X-CSRF-Token', s.csrf);
+  return r;
+}
+
+export const uniqueSlug = () => `biz-${randomUUID().slice(0, 8)}`;
+/** A valid Tunisian mobile number, unique enough for one-trial-per-phone tests. */
+export const uniquePhone = () => `+2162${String(Math.floor(Math.random() * 1e7)).padStart(7, '0')}`;
+
+/** Registers, verifies and logs in a staff-app user. */
+export async function signedInUser(t: TestApp) {
+  const email = await registerVerified(t);
+  const s = await loginStaff(t, email);
+  if (!s.cookie || !s.csrf) throw new Error('login failed');
+  const me = await call(t.app, 'get', '/api/v1/auth/me', s);
+  return { email, cookie: s.cookie, csrf: s.csrf, userId: me.body.user.id as string };
+}
+
+export async function createBusiness(
+  t: TestApp,
+  s: { cookie: string; csrf: string },
+  overrides: Record<string, unknown> = {},
+) {
+  const body = { categoryCode: 'barbershop', name: 'Salon Test', slug: uniqueSlug(), phone: uniquePhone(), city: 'Tunis', ...overrides };
+  const res = await call(t.app, 'post', '/api/v1/onboarding/tenants', s).send(body);
+  return { res, slug: body.slug as string };
+}

@@ -5,4 +5,7 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: { conditions: ['source', 'module', 'browser', 'development|production'] },
+  // Development: same-origin API through the proxy, so the __Host- cookie and the Origin check
+  // behave as in production (APP_ORIGIN=http://localhost:5173 in .env).
+  server: { proxy: { '/api': { target: process.env.VITE_DEV_API ?? 'http://localhost:3000', changeOrigin: false } } },
 });

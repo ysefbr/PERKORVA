@@ -130,6 +130,7 @@ export async function resendVerification(deps: AuthDeps, email: string): Promise
 export interface LoginSuccess {
   user: PublicUser;
   platformRoles: PlatformRole[];
+  memberships: repo.MembershipSummary[];
   session: NewSession;
 }
 
@@ -209,7 +210,8 @@ export async function login(
     if (previousSessionId) await revokeSession(tx, previousSessionId, 'rotation');
     const session = await createSession(tx, deps.config, { userId: user.id, now, mfaVerified, ...meta });
     await recordAuthEvent(tx, { event: 'login_success', surface, userId: user.id, ...meta });
-    return ok({ user: toPublicUser(user), platformRoles: roles, session });
+    const memberships = deps.config.scope === 'tenant_app' ? await repo.membershipsFor(tx, user.id) : [];
+    return ok({ user: toPublicUser(user), platformRoles: roles, memberships, session });
   });
 }
 
@@ -240,8 +242,8 @@ export async function logout(deps: AuthDeps, session: SessionContext, meta: Requ
 
 export interface MeBody {
   user: PublicUser;
-  /** Tenant memberships arrive with tenancy in Phase 3 (resolve_memberships_for_user). */
-  memberships: never[];
+  /** Tenant memberships (always empty on the platform surface: account separation, §4.5). */
+  memberships: repo.MembershipSummary[];
   platformRoles?: PlatformRole[];
   csrfToken: string;
 }
@@ -250,7 +252,8 @@ export async function me(deps: AuthDeps, session: SessionContext): Promise<Outco
   return withIdentityTx(deps.db, async (tx) => {
     const user = await repo.findUserById(tx, session.userId);
     if (!user) return rejected<MeBody>(401, 'UNAUTHENTICATED');
-    const body: MeBody = { user: toPublicUser(user), memberships: [], csrfToken: csrfTokenFor(deps.config, session.sessionId) };
+    const memberships = deps.config.scope === 'tenant_app' ? await repo.membershipsFor(tx, user.id) : [];
+    const body: MeBody = { user: toPublicUser(user), memberships, csrfToken: csrfTokenFor(deps.config, session.sessionId) };
     if (deps.config.scope === 'platform') body.platformRoles = await repo.activePlatformRoles(tx, user.id);
     return ok(body);
   });

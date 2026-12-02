@@ -53,3 +53,17 @@ export function formatMillimes(millimes: number, locale: string, currency = 'TND
       ?.value ?? '.';
   return `${negative ? '-' : ''}${nf.format(wholePart)}${decimalSep}${fracPart} ${currency}`;
 }
+
+/** API money shape (plan §19.1): integer minor units + ISO currency. */
+export interface Money {
+  amountMinor: number;
+  currency: string;
+}
+
+/** bigint columns arrive from pg as strings; amounts stay far below 2^53 (MAX_MILLIMES). */
+export function money(minor: string | number | null | undefined, currency = 'TND'): Money | null {
+  if (minor === null || minor === undefined) return null;
+  const amountMinor = typeof minor === 'number' ? minor : Number(minor);
+  if (!Number.isSafeInteger(amountMinor)) throw new RangeError('money: amount is not a safe integer');
+  return { amountMinor, currency };
+}

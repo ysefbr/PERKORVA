@@ -118,6 +118,213 @@ export interface AuditLogsTable {
   created_at: Generated<Date>;
 }
 
+
+export type Localized = { fr: string; ar?: string; en?: string };
+export type TenantStatusName = 'pending' | 'trial' | 'active' | 'past_due' | 'suspended' | 'cancelled' | 'archived';
+export type OnboardingStep = 'category' | 'business_details' | 'services' | 'plan' | 'loyalty' | 'staff' | 'activate' | 'done';
+
+export interface BusinessCategoriesTable {
+  id: Generated<string>;
+  code: string;
+  name: Localized;
+  description: Nullable<Localized>;
+  icon_key: string;
+  status: WithDefault<'active' | 'hidden' | 'retired'>;
+  default_unit_label_singular: Localized;
+  default_unit_label_plural: Localized;
+  capabilities: WithDefault<string[]>;
+  sort_order: WithDefault<number>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface CategoryServiceTemplatesTable {
+  id: Generated<string>;
+  category_id: string;
+  name: Localized;
+  description: Nullable<Localized>;
+  price_type: WithDefault<'fixed' | 'from' | 'variable' | 'free'>;
+  default_price_minor: Nullable<string>;
+  default_duration_minutes: Nullable<number>;
+  loyalty_eligible: WithDefault<boolean>;
+  loyalty_points: Nullable<number>;
+  sort_order: WithDefault<number>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface CategoryLoyaltyTemplatesTable {
+  id: Generated<string>;
+  category_id: string;
+  code: string;
+  is_default: WithDefault<boolean>;
+  name: Localized;
+  earning_model: 'per_visit' | 'per_service' | 'per_amount';
+  points_per_visit: Nullable<number>;
+  amount_unit_minor: Nullable<string>;
+  points_per_amount_unit: Nullable<number>;
+  max_points_per_visit: Nullable<number>;
+  amount_review_threshold_minor: Nullable<string>;
+  required_points: number;
+  reward_type: 'free_service' | 'discount_percent' | 'discount_amount' | 'custom';
+  reward_name: Localized;
+  reward_service_template_id: Nullable<string>;
+  reward_discount_bp: Nullable<number>;
+  reward_amount_minor: Nullable<string>;
+  reward_validity_days: Nullable<number>;
+  min_minutes_between_visits: WithDefault<number>;
+  unit_label_singular: Nullable<Localized>;
+  unit_label_plural: Nullable<Localized>;
+  sort_order: WithDefault<number>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface ServiceAttributeDefinitionsTable {
+  id: Generated<string>;
+  category_id: string;
+  key: string;
+  label: Localized;
+  help_text: Nullable<Localized>;
+  data_type: 'text' | 'integer' | 'decimal' | 'boolean' | 'enum';
+  enum_options: Nullable<{ value: string; label: Localized }[]>;
+  is_required: WithDefault<boolean>;
+  status: WithDefault<'active' | 'retired'>;
+  sort_order: WithDefault<number>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface TenantsTable {
+  id: string;
+  category_id: string;
+  slug: string;
+  name: string;
+  legal_name: Nullable<string>;
+  tax_identifier: Nullable<string>;
+  billing_email: Nullable<string>;
+  contact_email: Nullable<string>;
+  status: WithDefault<TenantStatusName>;
+  status_changed_at: DefaultTimestamp;
+  trial_ends_at: Nullable<Date>;
+  grace_ends_at: Nullable<Date>;
+  cancelled_at: Nullable<Date>;
+  archived_at: Nullable<Date>;
+  purged_at: Nullable<Date>;
+  country_code: WithDefault<string>;
+  currency: WithDefault<string>;
+  timezone: WithDefault<string>;
+  locale: WithDefault<'fr' | 'ar' | 'en'>;
+  phone_e164: Nullable<string>;
+  website_url: Nullable<string>;
+  address: Nullable<Record<string, unknown>>;
+  branding: WithDefault<Record<string, unknown>>;
+  settings: WithDefault<Record<string, unknown>>;
+  onboarding_step: WithDefault<OnboardingStep>;
+  created_by: string;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface TenantCapabilityOverridesTable {
+  tenant_id: string;
+  capability: string;
+  enabled: boolean;
+  reason: string;
+  set_by: string;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface TenantMembershipsTable {
+  id: string;
+  tenant_id: string;
+  user_id: string;
+  role: 'owner' | 'manager' | 'staff';
+  status: WithDefault<'active' | 'suspended' | 'removed'>;
+  extra_permissions: WithDefault<string[]>;
+  display_name: Nullable<string>;
+  invited_by: Nullable<string>;
+  removed_at: Nullable<Date>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface BranchesTable {
+  id: string;
+  tenant_id: string;
+  name: string;
+  address: Nullable<Record<string, unknown>>;
+  phone_e164: Nullable<string>;
+  latitude: Nullable<string>;
+  longitude: Nullable<string>;
+  opening_hours: Nullable<Record<string, unknown>>;
+  status: WithDefault<'active' | 'closed'>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface PlansTable {
+  id: Generated<string>;
+  code: string;
+  name: string;
+  description: Nullable<string>;
+  status: WithDefault<'active' | 'retired'>;
+  currency: WithDefault<string>;
+  price_monthly_minor: Nullable<string>;
+  price_annual_minor: Nullable<string>;
+  trial_days: WithDefault<number>;
+  is_public: WithDefault<boolean>;
+  sort_order: WithDefault<number>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface PlanEntitlementsTable {
+  plan_id: string;
+  key: string;
+  value: unknown;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface SubscriptionsTable {
+  id: string;
+  tenant_id: string;
+  plan_id: string;
+  status: 'trialing' | 'active' | 'past_due' | 'suspended' | 'cancelled' | 'expired';
+  billing_interval: 'month' | 'year';
+  price_minor: string | number;
+  currency: string;
+  trial_ends_at: Nullable<Date>;
+  current_period_start: Timestamp;
+  current_period_end: Timestamp;
+  cancel_at_period_end: WithDefault<boolean>;
+  cancelled_at: Nullable<Date>;
+  grace_ends_at: Nullable<Date>;
+  pending_plan_id: Nullable<string>;
+  pending_interval: Nullable<'month' | 'year'>;
+  entitlement_overrides: WithDefault<Record<string, unknown>>;
+  overrides_expire_at: Nullable<Date>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface TrialGrantsTable {
+  id: string;
+  email_hash: Buffer;
+  phone_hash: Nullable<Buffer>;
+  tenant_id: string;
+  created_at: Generated<Date>;
+}
+
+export interface PlatformSettingsTable {
+  key: string;
+  value: unknown;
+  updated_by: Nullable<string>;
+  updated_at: Generated<Date>;
+}
+
 export interface Database {
   users: UsersTable;
   sessions: SessionsTable;
@@ -126,4 +333,17 @@ export interface Database {
   auth_events: AuthEventsTable;
   rate_limit_counters: RateLimitCountersTable;
   audit_logs: AuditLogsTable;
+  business_categories: BusinessCategoriesTable;
+  category_service_templates: CategoryServiceTemplatesTable;
+  category_loyalty_templates: CategoryLoyaltyTemplatesTable;
+  service_attribute_definitions: ServiceAttributeDefinitionsTable;
+  tenants: TenantsTable;
+  tenant_capability_overrides: TenantCapabilityOverridesTable;
+  tenant_memberships: TenantMembershipsTable;
+  branches: BranchesTable;
+  plans: PlansTable;
+  plan_entitlements: PlanEntitlementsTable;
+  subscriptions: SubscriptionsTable;
+  trial_grants: TrialGrantsTable;
+  platform_settings: PlatformSettingsTable;
 }

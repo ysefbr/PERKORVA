@@ -64,8 +64,15 @@ export default tseslint.config(
     rules: { 'no-restricted-syntax': ['error', ...coreRestrictions.filter((r) => !r.selector.includes("'raw'"))] },
   },
   {
-    // Category data management and seeds may name category codes.
-    files: ['apps/api/src/modules/categories/**', 'apps/admin/src/features/categories/**', 'db/seeds/**'],
+    // Category data management and seeds may name category codes; tests assert on seeded data (ADR 0005).
+    files: [
+      'apps/api/src/modules/categories/**',
+      'apps/admin/src/features/categories/**',
+      'db/seeds/**',
+      '**/test/**',
+      '**/*.test.ts',
+      '**/*.test.tsx',
+    ],
     rules: { 'no-restricted-syntax': ['error', ...coreRestrictions.slice(2)] },
   },
   {

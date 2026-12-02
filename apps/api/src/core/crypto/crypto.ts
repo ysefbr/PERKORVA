@@ -14,6 +14,7 @@ export function safeEqual(a: Buffer, b: Buffer): boolean {
 
 /** Hash used to key rate limits and auth events on an email without storing it (plan §9.2). */
 export const emailHash = (email: string): Buffer => sha256(`email:${email.trim().toLowerCase()}`);
+export const phoneHash = (e164: string): Buffer => sha256(`phone:${e164}`);
 
 /** AES-256-GCM: [12-byte IV | 16-byte tag | ciphertext]. Used for TOTP secrets (plan §4.5). */
 export function encryptSecret(plaintext: string, key: Buffer): Buffer {

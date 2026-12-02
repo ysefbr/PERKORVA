@@ -1,0 +1,117 @@
+import { Alert, CategoryIcon, LanguageSwitcher, Spinner } from '@lp/ui';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Navigate, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router';
+import { api, isApiError, setCsrfToken } from '../lib/api.js';
+import { can, forgetOtherTenants, useMe, useTenant } from '../lib/queries.js';
+import type { TenantDetails } from '../lib/types.js';
+
+/** B-00 app shell for `/t/:slug/*`: header, navigation, tenant switcher, status banner. */
+export function Shell() {
+  const { slug = '' } = useParams();
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const me = useMe();
+  const tenant = useTenant(slug);
+
+  useEffect(() => forgetOtherTenants(qc, slug), [qc, slug]);
+
+  const logout = useMutation({
+    mutationFn: () => api('/auth/logout', { method: 'POST' }),
+    onSettled: () => {
+      setCsrfToken(null);
+      qc.clear();
+      void navigate('/sign-in', { replace: true });
+    },
+  });
+
+  if (tenant.isPending) return <Spinner label={t('common.loading')} />;
+  if (tenant.isError) {
+    if (isApiError(tenant.error, 'TENANT_NOT_FOUND')) return <Navigate to="/" replace />;
+    return <Alert tone="danger">{t('errors.generic')}</Alert>;
+  }
+  const d = tenant.data;
+  const inOnboarding = location.pathname.startsWith(`/t/${slug}/onboarding`);
+  if (d.tenant.status === 'pending' && d.membership.role === 'owner' && !inOnboarding) return <Navigate to={`/t/${slug}/onboarding`} replace />;
+
+  const nav = [
+    { to: `/t/${slug}`, label: t('nav.home'), end: true, show: true },
+    { to: `/t/${slug}/settings/locations`, label: t('nav.locations'), end: false, show: can(d, 'branches:manage') },
+    { to: `/t/${slug}/settings`, label: t('nav.settings'), end: true, show: can(d, 'tenant:update') },
+  ].filter((n) => n.show && !inOnboarding);
+
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 px-4 py-3 dark:border-neutral-700">
+        <div className="flex items-center gap-3">
+          <CategoryIcon iconKey={d.category.iconKey} className="size-7 text-brand-600" />
+          <div>
+            <p className="font-semibold">{d.tenant.name}</p>
+            <p className="text-sm text-neutral-500">{d.category.name}</p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          {(me.data?.memberships.length ?? 0) > 1 ? (
+            <select
+              aria-label={t('nav.switchBusiness')}
+              className="min-h-12 rounded-lg border border-current/20 bg-transparent px-2"
+              value={slug}
+              onChange={(e) => void navigate(`/t/${e.target.value}`)}
+            >
+              {me.data!.memberships.map((m) => (
+                <option key={m.slug} value={m.slug}>
+                  {m.tenantName}
+                </option>
+              ))}
+            </select>
+          ) : null}
+          <LanguageSwitcher />
+          <button type="button" className="min-h-12 px-2 text-sm underline" onClick={() => logout.mutate()}>
+            {t('nav.signOut')}
+          </button>
+        </div>
+      </header>
+      {nav.length > 1 ? (
+        <nav aria-label={t('nav.main')} className="flex gap-1 overflow-x-auto border-b border-neutral-200 px-2 dark:border-neutral-700">
+          {nav.map((n) => (
+            <NavLink
+              key={n.to}
+              to={n.to}
+              end={n.end}
+              className={({ isActive }) => `min-h-12 whitespace-nowrap px-3 py-3 ${isActive ? 'border-b-2 border-brand-600 font-semibold' : ''}`}
+            >
+              {n.label}
+            </NavLink>
+          ))}
+        </nav>
+      ) : null}
+      <StatusBanner details={d} />
+      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-6">
+        <Outlet context={d} />
+      </main>
+    </div>
+  );
+}
+
+function StatusBanner({ details }: { details: TenantDetails }) {
+  const { t, i18n } = useTranslation();
+  const { status, trialEndsAt } = details.tenant;
+  if (status === 'trial' && trialEndsAt) {
+    return (
+      <div className="px-4 pt-4">
+        <Alert tone="info">{t('banner.trial', { date: new Date(trialEndsAt).toLocaleDateString(i18n.language) })}</Alert>
+      </div>
+    );
+  }
+  if (status === 'past_due' || status === 'suspended' || status === 'cancelled') {
+    return (
+      <div className="px-4 pt-4">
+        <Alert tone={status === 'past_due' ? 'warning' : 'danger'}>{t(`banner.${status}`)}</Alert>
+      </div>
+    );
+  }
+  return null;
+}

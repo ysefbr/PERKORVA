@@ -97,3 +97,29 @@ export async function activePlatformRoles(tx: Tx, userId: string): Promise<Platf
     .execute();
   return rows.map((r) => r.role);
 }
+
+export interface MembershipSummary {
+  tenantId: string;
+  slug: string;
+  tenantName: string;
+  tenantStatus: string;
+  categoryCode: string;
+  membershipId: string;
+  role: 'owner' | 'manager' | 'staff';
+}
+
+/** Active memberships of non-archived tenants, through the SECURITY DEFINER resolver (plan §5.6). */
+export async function membershipsFor(tx: Tx, userId: string): Promise<MembershipSummary[]> {
+  const { rows } = await sql<{
+    tenant_id: string; slug: string; tenant_name: string; tenant_status: string; category_code: string; membership_id: string; role: MembershipSummary['role'];
+  }>`select * from resolve_memberships_for_user(${userId}::uuid)`.execute(tx);
+  return rows.map((r) => ({
+    tenantId: r.tenant_id,
+    slug: r.slug,
+    tenantName: r.tenant_name,
+    tenantStatus: r.tenant_status,
+    categoryCode: r.category_code,
+    membershipId: r.membership_id,
+    role: r.role,
+  }));
+}

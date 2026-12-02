@@ -26,9 +26,11 @@ npm install
 npm run db:up                     # PostgreSQL 17 on localhost:54329 with the plan's roles
 cp .env.example .env              # dev-only credentials
 DATABASE_URL_OWNER=postgres://lp_owner:dev_owner_pw@localhost:54329/loyalty npm run db:migrate
-npm run dev:api                   # http://localhost:3000/healthz
-npm run dev:web                   # http://localhost:5173
+npm run dev:api                   # http://localhost:3000/healthz (loads the root .env)
+npm run dev:web                   # http://localhost:5173 (proxies /api to :3000, same-origin)
 ```
+
+With `EMAIL_MODE=log`, verification and reset links are logged only at `LOG_LEVEL=debug` (they carry single-use tokens).
 
 ## Checks
 

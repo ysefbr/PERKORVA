@@ -5,8 +5,8 @@
   "type": "module",
   "description": "API (SURFACE=tenant|platform), worker and migrator — plan §3.",
   "scripts": {
-    "dev": "node --conditions=source --import tsx --watch src/server.ts",
-    "dev:worker": "node --conditions=source --import tsx --watch src/worker.ts",
+    "dev": "node --env-file-if-exists=../../.env --conditions=source --import tsx --watch src/server.ts",
+    "dev:worker": "node --env-file-if-exists=../../.env --conditions=source --import tsx --watch src/worker.ts",
     "migrate": "node --conditions=source --import tsx src/migrate.ts",
     "build": "tsc -p tsconfig.build.json && node -e \"require('fs').copyFileSync('src/core/auth/breached-passwords.txt','dist/src/core/auth/breached-passwords.txt')\"",
     "start": "node dist/src/server.js",
@@ -21,6 +21,7 @@
     "express": "^5.1.0",
     "helmet": "^8.1.0",
     "kysely": "^0.28.0",
+    "libphonenumber-js": "^1.13.17",
     "otpauth": "^9.6.0",
     "pg": "^8.16.0",
     "pg-boss": "^10.1.0",

@@ -1,0 +1,202 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { formatMillimes, type Money } from '@lp/contracts';
+import { Alert, Button, Card, Field, Input, Spinner } from '@lp/ui';
+import { useMutation } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
+import { Link, Navigate, useNavigate, useParams } from 'react-router';
+import { z } from 'zod';
+import { api } from '../lib/api.js';
+import { applyServerErrors, errorMessage } from '../lib/forms.js';
+import { useTenantDetails } from '../lib/outlet.js';
+import { useInvalidateTenant, useOnboarding, usePlans } from '../lib/queries.js';
+import { Stepper } from './Stepper.js';
+
+/** `/t/:slug/onboarding`: resume at the first unfinished step (B-02 "resume at onboarding_step"). */
+export function OnboardingResume() {
+  const { slug = '' } = useParams();
+  const { t } = useTranslation();
+  const status = useOnboarding(slug);
+  if (status.isPending) return <Spinner label={t('common.loading')} />;
+  if (status.isError) return <Alert tone="danger">{errorMessage(t, status.error)}</Alert>;
+  const done = (key: string) => status.data.checklist.find((c) => c.key === key)?.done;
+  const next = !done('business_details') ? 'details' : !done('plan') ? 'plan' : 'finish';
+  return <Navigate to={`/t/${slug}/onboarding/${next}`} replace />;
+}
+
+const DetailsSchema = z.object({
+  line1: z.string().trim().min(1).max(120),
+  city: z.string().trim().min(1).max(80),
+  postalCode: z.string().trim().max(12).optional(),
+  contactEmail: z.union([z.literal(''), z.email()]),
+  websiteUrl: z.union([z.literal(''), z.url({ protocol: /^https$/ })]),
+});
+type DetailsValues = z.infer<typeof DetailsSchema>;
+
+/** B-02 step 3: details → PATCH /t/{slug}. Colours stay locked until a plan with custom branding. */
+export function DetailsStep() {
+  const { t } = useTranslation();
+  const d = useTenantDetails();
+  const navigate = useNavigate();
+  const invalidate = useInvalidateTenant(d.tenant.slug);
+  const form = useForm<DetailsValues>({
+    resolver: zodResolver(DetailsSchema),
+    defaultValues: {
+      line1: d.tenant.address?.line1 ?? '',
+      city: d.tenant.address?.city ?? '',
+      postalCode: d.tenant.address?.postalCode ?? '',
+      contactEmail: d.tenant.contactEmail ?? '',
+      websiteUrl: d.tenant.websiteUrl ?? '',
+    },
+  });
+  const save = useMutation({
+    mutationFn: (v: DetailsValues) =>
+      api(`/t/${d.tenant.slug}`, {
+        method: 'PATCH',
+        body: {
+          address: { line1: v.line1, city: v.city, ...(v.postalCode ? { postalCode: v.postalCode } : {}) },
+          contactEmail: v.contactEmail || null,
+          websiteUrl: v.websiteUrl || null,
+        },
+      }),
+    onSuccess: async () => {
+      await invalidate();
+      void navigate(`/t/${d.tenant.slug}/onboarding/plan`);
+    },
+    onError: (e) => applyServerErrors(e, form.setError, t),
+  });
+  const { errors } = form.formState;
+  return (
+    <>
+      <Stepper current="details" />
+      <h1 className="mb-4 text-2xl font-semibold">{t('onboarding.details.title')}</h1>
+      <form className="flex flex-col gap-4" noValidate onSubmit={form.handleSubmit((v) => save.mutate(v))}>
+        {save.isError && !Object.keys(errors).length ? <Alert tone="danger">{errorMessage(t, save.error)}</Alert> : null}
+        <Field id="line1" label={t('fields.addressLine1')} error={errors.line1 && t('validation.required')}>
+          <Input id="line1" autoComplete="street-address" invalid={!!errors.line1} {...form.register('line1')} />
+        </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field id="city" label={t('fields.city')} error={errors.city && t('validation.required')}>
+            <Input id="city" invalid={!!errors.city} {...form.register('city')} />
+          </Field>
+          <Field id="postalCode" label={t('fields.postalCode')}>
+            <Input id="postalCode" dir="ltr" {...form.register('postalCode')} />
+          </Field>
+        </div>
+        <Field id="contactEmail" label={t('fields.contactEmail')} error={errors.contactEmail && t('validation.email')}>
+          <Input id="contactEmail" type="email" dir="ltr" invalid={!!errors.contactEmail} {...form.register('contactEmail')} />
+        </Field>
+        <Field id="websiteUrl" label={t('fields.website')} hint="https://…" error={errors.websiteUrl && t('validation.httpsUrl')}>
+          <Input id="websiteUrl" type="url" dir="ltr" invalid={!!errors.websiteUrl} {...form.register('websiteUrl')} />
+        </Field>
+        <Alert tone="info">{t('onboarding.details.brandingLater')}</Alert>
+        <div className="flex flex-wrap gap-3">
+          <Button type="submit" disabled={save.isPending}>
+            {t('common.continue')}
+          </Button>
+          <Link to={`/t/${d.tenant.slug}/onboarding/plan`} className="inline-flex min-h-12 items-center px-4 underline">
+            {t('common.skip')}
+          </Link>
+        </div>
+      </form>
+    </>
+  );
+}
+
+function Price({ money, per }: { money: Money | null; per: string }) {
+  const { i18n } = useTranslation();
+  if (!money) return null;
+  return (
+    <p className="text-2xl font-semibold" dir="ltr">
+      {formatMillimes(money.amountMinor, i18n.language, money.currency)} <span className="text-sm font-normal text-neutral-500">/ {per}</span>
+    </p>
+  );
+}
+
+const FEATURE_KEYS = ['custom_branding', 'apple_wallet', 'google_wallet', 'analytics_advanced', 'notifications', 'export'] as const;
+const LIMIT_KEYS = ['customers_limit', 'seats_limit', 'branches_limit'] as const;
+
+/** B-02 step 5: plan cards → POST …/start-trial. */
+export function PlanStep() {
+  const { t } = useTranslation();
+  const d = useTenantDetails();
+  const navigate = useNavigate();
+  const plans = usePlans();
+  const invalidate = useInvalidateTenant(d.tenant.slug);
+  const [interval, setInterval] = useState<'month' | 'year'>('month');
+  const start = useMutation({
+    mutationFn: (planCode: string) => api(`/t/${d.tenant.slug}/onboarding/start-trial`, { method: 'POST', body: { planCode, billingInterval: interval } }),
+    onSuccess: async () => {
+      await invalidate();
+      void navigate(`/t/${d.tenant.slug}/onboarding/finish`, { replace: true });
+    },
+  });
+  if (d.tenant.status !== 'pending') return <Navigate to={`/t/${d.tenant.slug}/onboarding/finish`} replace />;
+  return (
+    <>
+      <Stepper current="plan" />
+      <h1 className="mb-2 text-2xl font-semibold">{t('onboarding.plan.title')}</h1>
+      <p className="mb-4 text-neutral-600">{t('onboarding.plan.subtitle')}</p>
+      <div role="radiogroup" aria-label={t('onboarding.plan.interval')} className="mb-4 inline-flex rounded-lg border border-neutral-300 p-1">
+        {(['month', 'year'] as const).map((i) => (
+          <button
+            key={i}
+            type="button"
+            role="radio"
+            aria-checked={interval === i}
+            onClick={() => setInterval(i)}
+            className={`min-h-10 rounded-md px-4 ${interval === i ? 'bg-brand-600 text-white' : ''}`}
+          >
+            {t(`onboarding.plan.${i}`)}
+          </button>
+        ))}
+      </div>
+      {start.isError ? <Alert tone="danger">{errorMessage(t, start.error)}</Alert> : null}
+      {plans.isPending ? <Spinner label={t('common.loading')} /> : null}
+      <div className="mt-4 grid gap-4 md:grid-cols-3">
+        {plans.data?.items.map((p) => (
+          <Card key={p.code} className="flex flex-col gap-3">
+            <h2 className="text-lg font-semibold">{p.name}</h2>
+            <Price money={interval === 'month' ? p.prices.month : p.prices.year} per={t(`onboarding.plan.per_${interval}`)} />
+            <ul className="flex flex-col gap-1 text-sm">
+              {LIMIT_KEYS.map((k) => (
+                <li key={k}>{t(`entitlements.${k}`, { count: (p.entitlements[k] as number | null) ?? -1, value: p.entitlements[k] ?? '∞' })}</li>
+              ))}
+              <li>{t('entitlements.earning_models', { models: ((p.entitlements.earning_models as string[] | undefined) ?? []).map((m) => t(`earningModels.${m}`)).join(', ') })}</li>
+              {FEATURE_KEYS.filter((k) => p.entitlements[k] === true).map((k) => (
+                <li key={k}>✓ {t(`entitlements.${k}`)}</li>
+              ))}
+            </ul>
+            <Button className="mt-auto" disabled={start.isPending} onClick={() => start.mutate(p.code)}>
+              {t('onboarding.plan.startTrial', { days: p.trialDays })}
+            </Button>
+          </Card>
+        ))}
+      </div>
+    </>
+  );
+}
+
+/** End of the P3 wizard: summary and what comes next. */
+export function FinishStep() {
+  const { t, i18n } = useTranslation();
+  const d = useTenantDetails();
+  return (
+    <>
+      <Stepper current="finish" />
+      <h1 className="mb-4 text-2xl font-semibold">{t('onboarding.finish.title')}</h1>
+      <Card className="flex flex-col gap-2">
+        <p>
+          <strong>{d.tenant.name}</strong> · {d.category.name}
+        </p>
+        {d.entitlements.planCode ? <p>{t('onboarding.finish.plan', { plan: d.entitlements.planCode })}</p> : null}
+        {d.tenant.trialEndsAt ? <p>{t('banner.trial', { date: new Date(d.tenant.trialEndsAt).toLocaleDateString(i18n.language) })}</p> : null}
+      </Card>
+      <p className="my-4">{t('onboarding.finish.next')}</p>
+      <Link to={`/t/${d.tenant.slug}`} className="inline-flex min-h-12 items-center rounded-lg bg-brand-600 px-4 font-medium text-white">
+        {t('onboarding.finish.open')}
+      </Link>
+    </>
+  );
+}

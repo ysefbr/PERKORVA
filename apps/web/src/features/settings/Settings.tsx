@@ -1,0 +1,210 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { contrastRatio, MIN_CONTRAST } from '@lp/contracts';
+import { Alert, Button, Card, Checkbox, Field, Input, Select } from '@lp/ui';
+import { useMutation } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
+import { useForm, type FieldValues, type UseFormReturn } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
+import { z } from 'zod';
+import { api } from '../../lib/api.js';
+import { applyServerErrors, errorMessage } from '../../lib/forms.js';
+import { useTenantDetails } from '../../lib/outlet.js';
+import { useInvalidateTenant } from '../../lib/queries.js';
+
+/** One PATCH /t/{slug} per section (B-17 "Save per section"). */
+function useSectionSave<T extends FieldValues>(form: UseFormReturn<T>, toBody: (v: T) => Record<string, unknown>, prefix = '') {
+  const { t } = useTranslation();
+  const d = useTenantDetails();
+  const invalidate = useInvalidateTenant(d.tenant.slug);
+  return useMutation({
+    mutationFn: (v: T) => api(`/t/${d.tenant.slug}`, { method: 'PATCH', body: toBody(v) }),
+    onSuccess: async (_r, v) => {
+      await invalidate();
+      form.reset(v);
+    },
+    onError: (e) => applyServerErrors(e, form.setError, t, prefix),
+  });
+}
+
+function Section({ title, children, status }: { title: string; children: ReactNode; status?: ReactNode }) {
+  return (
+    <Card className="flex flex-col gap-4">
+      <h2 className="text-lg font-semibold">{title}</h2>
+      {status}
+      {children}
+    </Card>
+  );
+}
+
+function SaveStatus({ m }: { m: { isError: boolean; isSuccess: boolean; error: unknown } }) {
+  const { t } = useTranslation();
+  if (m.isError) return <Alert tone="danger">{errorMessage(t, m.error)}</Alert>;
+  if (m.isSuccess) return <Alert tone="success">{t('common.saved')}</Alert>;
+  return null;
+}
+
+const ProfileSchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  legalName: z.string().trim().max(160),
+  taxIdentifier: z.string().trim().max(40),
+  contactEmail: z.union([z.literal(''), z.email()]),
+  phone: z.string().trim().max(32),
+  websiteUrl: z.union([z.literal(''), z.url({ protocol: /^https$/ })]),
+  line1: z.string().trim().max(120),
+  city: z.string().trim().max(80),
+  locale: z.enum(['fr', 'ar', 'en']),
+});
+type Profile = z.infer<typeof ProfileSchema>;
+
+function ProfileSection() {
+  const { t } = useTranslation();
+  const { tenant } = useTenantDetails();
+  const form = useForm<Profile>({
+    resolver: zodResolver(ProfileSchema),
+    defaultValues: {
+      name: tenant.name,
+      legalName: tenant.legalName ?? '',
+      taxIdentifier: tenant.taxIdentifier ?? '',
+      contactEmail: tenant.contactEmail ?? '',
+      phone: tenant.phone ?? '',
+      websiteUrl: tenant.websiteUrl ?? '',
+      line1: tenant.address?.line1 ?? '',
+      city: tenant.address?.city ?? '',
+      locale: tenant.locale,
+    },
+  });
+  const save = useSectionSave(form, (v) => ({
+    name: v.name,
+    legalName: v.legalName || null,
+    taxIdentifier: v.taxIdentifier || null,
+    contactEmail: v.contactEmail || null,
+    phone: v.phone || null,
+    websiteUrl: v.websiteUrl || null,
+    address: v.city ? { city: v.city, ...(v.line1 ? { line1: v.line1 } : {}) } : null,
+    locale: v.locale,
+  }));
+  const { errors } = form.formState;
+  const text = (name: keyof Profile, label: string, extra: Record<string, unknown> = {}) => (
+    <Field id={`p-${name}`} label={label} error={errors[name] && (errors[name]?.message || t('validation.invalid'))}>
+      <Input id={`p-${name}`} invalid={!!errors[name]} {...extra} {...form.register(name)} />
+    </Field>
+  );
+  return (
+    <Section title={t('settings.profile')} status={<SaveStatus m={save} />}>
+      <form className="grid gap-4 sm:grid-cols-2" noValidate onSubmit={form.handleSubmit((v) => save.mutate(v))}>
+        {text('name', t('fields.businessName'))}
+        {text('legalName', t('fields.legalName'))}
+        {text('taxIdentifier', t('fields.taxIdentifier'), { dir: 'ltr' })}
+        {text('contactEmail', t('fields.contactEmail'), { type: 'email', dir: 'ltr' })}
+        {text('phone', t('fields.phone'), { type: 'tel', dir: 'ltr' })}
+        {text('websiteUrl', t('fields.website'), { type: 'url', dir: 'ltr' })}
+        {text('line1', t('fields.addressLine1'))}
+        {text('city', t('fields.city'))}
+        <Field id="p-locale" label={t('fields.businessLanguage')}>
+          <Select id="p-locale" {...form.register('locale')}>
+            <option value="fr">Français</option>
+            <option value="ar">العربية</option>
+            <option value="en">English</option>
+          </Select>
+        </Field>
+        <div className="sm:col-span-2">
+          <Button type="submit" disabled={save.isPending || !form.formState.isDirty}>
+            {t('common.save')}
+          </Button>
+        </div>
+      </form>
+    </Section>
+  );
+}
+
+type Colors = { primaryColor: string; foregroundColor: string };
+
+/** Branding (colours with live contrast check and card preview). Locked without `custom_branding`. */
+function BrandingSection() {
+  const { t } = useTranslation();
+  const d = useTenantDetails();
+  const entitled = d.entitlements.values.custom_branding === true;
+  const form = useForm<Colors>({
+    defaultValues: { primaryColor: d.tenant.branding.primaryColor ?? '#1F3A8A', foregroundColor: d.tenant.branding.foregroundColor ?? '#FFFFFF' },
+  });
+  const save = useSectionSave(form, (v) => ({ branding: v }), 'branding.');
+  const { primaryColor, foregroundColor } = form.watch();
+  const ratio = contrastRatio(primaryColor, foregroundColor);
+  const readable = ratio >= MIN_CONTRAST;
+  return (
+    <Section title={t('settings.branding')} status={<SaveStatus m={save} />}>
+      {!entitled ? <Alert tone="info">{t('settings.brandingLocked')}</Alert> : null}
+      <form className="flex flex-col gap-4" onSubmit={form.handleSubmit((v) => save.mutate(v))}>
+        <div className="flex flex-wrap gap-6">
+          <Field id="c-primary" label={t('settings.primaryColor')}>
+            <input id="c-primary" type="color" className="h-12 w-20" disabled={!entitled} {...form.register('primaryColor')} />
+          </Field>
+          <Field id="c-fg" label={t('settings.textColor')}>
+            <input id="c-fg" type="color" className="h-12 w-20" disabled={!entitled} {...form.register('foregroundColor')} />
+          </Field>
+        </div>
+        <div aria-label={t('settings.preview')} className="max-w-sm rounded-2xl p-5 shadow" style={{ backgroundColor: primaryColor, color: foregroundColor }}>
+          <p className="text-sm opacity-80">{d.category.name}</p>
+          <p className="text-xl font-semibold">{d.tenant.name}</p>
+          <p className="mt-6 text-sm">{t('settings.previewProgress', { unit: d.category.unitLabel.plural })}</p>
+        </div>
+        <p className={`text-sm ${readable ? 'text-success-600' : 'text-danger-600'}`}>
+          {t(readable ? 'settings.contrastOk' : 'settings.contrastLow', { ratio: ratio.toFixed(1), min: MIN_CONTRAST })}
+        </p>
+        <div>
+          <Button type="submit" disabled={!entitled || !readable || save.isPending || !form.formState.isDirty}>
+            {t('common.save')}
+          </Button>
+        </div>
+      </form>
+    </Section>
+  );
+}
+
+type CardDisplay = { showPhone: boolean; showAddress: boolean; showOpeningHours: boolean; selfSignupEnabled: boolean; staffVoidWindowMinutes: number };
+
+function CardAndRulesSection() {
+  const { t } = useTranslation();
+  const { settings } = useTenantDetails();
+  const form = useForm<CardDisplay>({ defaultValues: { ...settings.cardDisplay, selfSignupEnabled: settings.selfSignupEnabled, staffVoidWindowMinutes: settings.staffVoidWindowMinutes } });
+  const save = useSectionSave(form, (v) => ({
+    settings: {
+      cardDisplay: { showPhone: v.showPhone, showAddress: v.showAddress, showOpeningHours: v.showOpeningHours },
+      selfSignupEnabled: v.selfSignupEnabled,
+      staffVoidWindowMinutes: Number(v.staffVoidWindowMinutes),
+    },
+  }));
+  return (
+    <Section title={t('settings.cardAndRules')} status={<SaveStatus m={save} />}>
+      <form className="flex flex-col gap-2" onSubmit={form.handleSubmit((v) => save.mutate(v))}>
+        <Checkbox label={t('settings.showPhone')} {...form.register('showPhone')} />
+        <Checkbox label={t('settings.showAddress')} {...form.register('showAddress')} />
+        <Checkbox label={t('settings.showOpeningHours')} {...form.register('showOpeningHours')} />
+        <Checkbox label={t('settings.selfSignup')} {...form.register('selfSignupEnabled')} />
+        <Field id="void" label={t('settings.voidWindow')} hint={t('settings.voidWindowHint')}>
+          <Input id="void" type="number" min={0} max={60} className="max-w-32" {...form.register('staffVoidWindowMinutes', { valueAsNumber: true, min: 0, max: 60 })} />
+        </Field>
+        <div className="mt-2">
+          <Button type="submit" disabled={save.isPending || !form.formState.isDirty}>
+            {t('common.save')}
+          </Button>
+        </div>
+      </form>
+    </Section>
+  );
+}
+
+/** B-17 Business settings (P3 sections: profile, branding, customer card, staff rules). */
+export function Settings() {
+  const { t } = useTranslation();
+  const d = useTenantDetails();
+  if (!d.membership.permissions.includes('tenant:update')) return <Alert tone="danger">{t('errors.FORBIDDEN')}</Alert>;
+  return (
+    <div className="flex flex-col gap-6">
+      <h1 className="text-2xl font-semibold">{t('settings.title')}</h1>
+      <ProfileSection />
+      <BrandingSection />
+      <CardAndRulesSection />
+    </div>
+  );
+}

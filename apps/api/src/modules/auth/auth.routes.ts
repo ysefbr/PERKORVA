@@ -12,11 +12,11 @@ const meta = (req: Request) => ({ ip: clientIp(req), userAgent: userAgent(req) }
 
 function sendLogin(deps: AuthDeps, res: Response, outcome: Outcome<LoginSuccess>, includeRoles: boolean): void {
   if (outcome.kind !== 'ok') return sendOutcome(res, outcome);
-  const { session, user, platformRoles } = outcome.body;
+  const { session, user, platformRoles, memberships } = outcome.body;
   res.setHeader('Set-Cookie', sessionCookie(deps.config.cookieName, session.token, session.maxAgeSeconds));
   res.status(200).json({
     user,
-    memberships: [],
+    memberships,
     ...(includeRoles ? { platformRoles } : {}),
     csrfToken: session.csrfToken,
   });

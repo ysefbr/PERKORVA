@@ -1,11 +1,17 @@
-import express, { type Express } from 'express';
+import express, { Router, type Express } from 'express';
 import helmet from 'helmet';
 import type { Logger } from 'pino';
-import { authenticate, cors, originGuard } from './core/auth/middleware.js';
+import { authenticate, cors, originGuard, requireSession } from './core/auth/middleware.js';
 import { errorHandler, notFoundHandler } from './core/http/problem.js';
 import { requestContext } from './core/http/request-context.js';
 import { meRouter, platformAuthRouter, tenantAuthRouter } from './modules/auth/auth.routes.js';
 import type { AuthDeps } from './modules/auth/auth.service.js';
+import { branchesRouter } from './modules/branches/index.js';
+import { categoriesRouter } from './modules/categories/index.js';
+import { onboardingRouter, tenantOnboardingRouter } from './modules/onboarding/index.js';
+import { plansRouter } from './modules/plans/index.js';
+import { tenantProfileRouter } from './modules/tenants/index.js';
+import { resolveTenant } from './core/tenancy/index.js';
 
 export type Surface = 'tenant' | 'platform';
 
@@ -59,6 +65,15 @@ export function buildApp({ surface, logger, ping, auth }: AppDeps): Express {
     if (surface === 'tenant') {
       app.use('/api/v1/auth', tenantAuthRouter(auth));
       app.use('/api/v1/me', meRouter(auth));
+      app.use('/api/v1/categories', categoriesRouter(auth.db));
+      app.use('/api/v1/plans', plansRouter(auth.db));
+      app.use('/api/v1/onboarding', onboardingRouter(auth.db));
+      // Tenant routes: the tenant comes from the session user's membership, never from the client (§5.2).
+      const tenantRoutes = Router({ mergeParams: true });
+      tenantRoutes.use('/onboarding', tenantOnboardingRouter(auth.db));
+      tenantRoutes.use('/branches', branchesRouter(auth.db));
+      tenantRoutes.use('/', tenantProfileRouter(auth.db));
+      app.use('/api/v1/t/:slug', requireSession, resolveTenant(auth.db), tenantRoutes);
     } else {
       app.use('/api/v1/platform/auth', platformAuthRouter(auth));
     }
