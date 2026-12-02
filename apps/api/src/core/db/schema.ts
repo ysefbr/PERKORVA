@@ -435,6 +435,76 @@ export interface VMemberProfilesView {
   email: string;
 }
 
+
+export interface CustomersTable {
+  id: string;
+  tenant_id: string;
+  member_code: string;
+  first_name: string;
+  last_name: Nullable<string>;
+  phone_e164: Nullable<string>;
+  email: Nullable<string>;
+  preferred_locale: Nullable<'fr' | 'ar' | 'en'>;
+  status: WithDefault<'active' | 'deactivated' | 'anonymized'>;
+  source: 'staff' | 'self_signup' | 'import';
+  home_branch_id: Nullable<string>;
+  marketing_consent_at: Nullable<Date>;
+  marketing_channels: WithDefault<string[]>;
+  last_visit_at: Nullable<Date>;
+  deactivated_at: Nullable<Date>;
+  deactivation_reason: Nullable<string>;
+  anonymized_at: Nullable<Date>;
+  created_by_membership_id: Nullable<string>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface CustomerCredentialsTable {
+  id: string;
+  tenant_id: string;
+  customer_id: string;
+  kind: 'card_link' | 'qr';
+  token_hash: Buffer;
+  hash_key_version: number;
+  derivation_key_version: Nullable<number>;
+  token_hint: string;
+  status: WithDefault<'active' | 'revoked'>;
+  revoked_at: Nullable<Date>;
+  revoked_reason: Nullable<'rotated' | 'customer_deactivated' | 'customer_anonymized' | 'key_rotation' | 'tenant_archived'>;
+  revoked_by_membership_id: Nullable<string>;
+  last_used_at: Nullable<Date>;
+  created_by_membership_id: Nullable<string>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface CustomerConsentEventsTable {
+  id: string;
+  tenant_id: string;
+  customer_id: string;
+  granted: boolean;
+  channels: WithDefault<string[]>;
+  source: 'card' | 'staff' | 'self_signup' | 'anonymization';
+  actor_membership_id: Nullable<string>;
+  ip: Nullable<string>;
+  created_at: Generated<Date>;
+}
+
+export interface CustomerExportsTable {
+  id: string;
+  tenant_id: string;
+  requested_by_membership_id: string;
+  filters: WithDefault<Record<string, unknown>>;
+  status: WithDefault<'queued' | 'running' | 'ready' | 'failed' | 'expired'>;
+  object_key: Nullable<string>;
+  row_count: Nullable<number>;
+  error: Nullable<string>;
+  completed_at: Nullable<Date>;
+  expires_at: Nullable<Date>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
 export interface Database {
   users: UsersTable;
   sessions: SessionsTable;
@@ -465,4 +535,8 @@ export interface Database {
   tenant_category_history: TenantCategoryHistoryTable;
   idempotency_keys: IdempotencyKeysTable;
   v_member_profiles: VMemberProfilesView;
+  customers: CustomersTable;
+  customer_credentials: CustomerCredentialsTable;
+  customer_consent_events: CustomerConsentEventsTable;
+  customer_exports: CustomerExportsTable;
 }

@@ -6,6 +6,8 @@ import { errorHandler, notFoundHandler } from './core/http/problem.js';
 import { requestContext } from './core/http/request-context.js';
 import { meRouter, platformAuthRouter, tenantAuthRouter } from './modules/auth/auth.routes.js';
 import type { AuthDeps } from './modules/auth/auth.service.js';
+import { publicCardRouter } from './modules/card/index.js';
+import { customersRouter, exportsRouter, qrRouter, type CustomerDeps } from './modules/customers/index.js';
 import { branchesRouter } from './modules/branches/index.js';
 import { categoryChangeRouter } from './modules/category-change/index.js';
 import { onboardingServicesRouter, servicesRouter } from './modules/services/index.js';
@@ -25,13 +27,15 @@ export interface AppDeps {
   ping: () => Promise<void>;
   /** Identity/session dependencies. Omitted only in tests that exercise the bare HTTP foundation. */
   auth?: AuthDeps;
+  /** Customer credentials, storage and jobs (tenant surface, P5). */
+  customers?: Omit<CustomerDeps, 'db'>;
 }
 
 /**
  * Builds the HTTP app for one surface (plan §3.1, §3.3, §4). SURFACE=tenant serves api.DOMAIN;
  * SURFACE=platform serves admin-api.DOMAIN and mounts ONLY /api/v1/platform/*.
  */
-export function buildApp({ surface, logger, ping, auth }: AppDeps): Express {
+export function buildApp({ surface, logger, ping, auth, customers }: AppDeps): Express {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
@@ -62,6 +66,9 @@ export function buildApp({ surface, logger, ping, auth }: AppDeps): Express {
   if (auth) {
     if (auth.config.surface !== surface) throw new Error('auth config surface does not match app surface');
     const base = surface === 'platform' ? '/api/v1/platform' : '/api/v1';
+    const customerDeps: CustomerDeps | undefined = surface === 'tenant' && customers ? { ...customers, db: auth.db } : undefined;
+    // Public card API: bearer `Card` token, its own CORS, OUTSIDE the session chain (§4.4).
+    if (customerDeps) app.use('/api/v1/public/card', publicCardRouter(customerDeps));
     // Session-cookie surfaces: credentialed CORS for one origin, exact-Origin guard, session loading.
     // Public card endpoints and webhooks (later phases) are mounted OUTSIDE this chain (§4.4).
     app.use(base, cors(auth.config), originGuard(auth.config), authenticate(auth.db, auth.config));
@@ -81,6 +88,11 @@ export function buildApp({ surface, logger, ping, auth }: AppDeps): Express {
       tenantRoutes.use('/staff-members', rosterRouter(auth));
       tenantRoutes.use('/members', membersRouter(auth));
       tenantRoutes.use('/invitations', invitationsRouter(auth));
+      if (customerDeps) {
+        tenantRoutes.use('/customers', customersRouter(customerDeps));
+        tenantRoutes.use('/exports', exportsRouter(customerDeps));
+        tenantRoutes.use('/qr', qrRouter(customerDeps));
+      }
       tenantRoutes.use('/', categoryChangeRouter(auth.db));
       tenantRoutes.use('/', tenantProfileRouter(auth.db));
       app.use('/api/v1/t/:slug', requireSession, resolveTenant(auth.db), tenantRoutes);

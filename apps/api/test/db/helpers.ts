@@ -5,7 +5,13 @@ import type { Express } from 'express';
 import { buildApp } from '../../src/app.js';
 import { platformAuthConfig, tenantAuthConfig } from '../../src/core/auth/config.js';
 import { createDb, type DbHandle } from '../../src/core/db/pool.js';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { CaptureEmailSender } from '../../src/core/email/email.js';
+import { createBoss, pgBossQueue } from '../../src/core/jobs/boss.js';
+import { LocalObjectStore } from '../../src/core/storage/object-store.js';
+import type { TokenKeys } from '../../src/core/crypto/tokens.js';
 import { TEST_DB } from './env.js';
 
 export const APP_ORIGIN = 'https://app.test.invalid';
@@ -19,14 +25,40 @@ export interface TestApp {
   app: Express;
   email: CaptureEmailSender;
   handle: DbHandle;
+  store: LocalObjectStore;
 }
 
+export const CARD_APP_URL = 'https://card.test.invalid';
+export const TOKEN_KEYS: TokenKeys = {
+  peppers: new Map([[1, Buffer.alloc(32, 3)]]),
+  pepperVersion: 1,
+  qrKeys: new Map([[1, Buffer.alloc(32, 5)]]),
+  qrVersion: 1,
+};
+
 export function tenantApp(): TestApp {
-  const handle = createDb(TEST_DB.app, { max: 4 });
+  const raw = createDb(TEST_DB.app, { max: 4 });
   const email = new CaptureEmailSender();
   const config = tenantAuthConfig({ allowedOrigin: APP_ORIGIN, csrfSecret: KEY, mfaKey: KEY, publicAppUrl: APP_ORIGIN });
-  const app = buildApp({ surface: 'tenant', logger: silent, ping: async () => {}, auth: { db: handle.db, config, email } });
-  return { app, email, handle };
+  const boss = createBoss(TEST_DB.app, { migrate: false, supervise: false, schedule: false });
+  const started = boss.start();
+  const store = new LocalObjectStore(mkdtempSync(join(tmpdir(), 'lp-store-')));
+  const app = buildApp({
+    surface: 'tenant',
+    logger: silent,
+    ping: async () => {},
+    auth: { db: raw.db, config, email },
+    customers: { tokens: TOKEN_KEYS, cardAppUrl: CARD_APP_URL, store, jobs: pgBossQueue(boss, started) },
+  });
+  const handle: DbHandle = {
+    ...raw,
+    close: async () => {
+      await started.catch(() => undefined);
+      await boss.stop({ graceful: false, wait: true });
+      await raw.close();
+    },
+  };
+  return { app, email, handle, store };
 }
 
 export function platformApp(): TestApp {
@@ -34,7 +66,7 @@ export function platformApp(): TestApp {
   const email = new CaptureEmailSender();
   const config = platformAuthConfig({ allowedOrigin: ADMIN_ORIGIN, csrfSecret: KEY, mfaKey: KEY });
   const app = buildApp({ surface: 'platform', logger: silent, ping: async () => {}, auth: { db: handle.db, config, email } });
-  return { app, email, handle };
+  return { app, email, handle, store: new LocalObjectStore(mkdtempSync(join(tmpdir(), 'lp-store-'))) };
 }
 
 export const uniqueEmail = () => `user-${randomUUID().slice(0, 8)}@example.com`;

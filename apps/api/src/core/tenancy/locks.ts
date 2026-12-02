@@ -16,7 +16,7 @@ export async function lockTenant(
   const q = tx.selectFrom('tenants').select('status').where('id', '=', tenantId);
   const row = await (mode === 'update' ? q.forUpdate() : q.forKeyShare()).executeTakeFirst();
   if (!row) return rejected(404, 'TENANT_NOT_FOUND');
-  if (!statusAllows(policy, row.status)) return rejected(403, 'TENANT_STATUS_BLOCKED', { status: row.status, policy });
+  if (!statusAllows(policy, row.status)) return rejected(403, 'TENANT_STATUS_BLOCKED', { tenantStatus: row.status, policy });
   return { status: row.status };
 }
 

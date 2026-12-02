@@ -36,6 +36,11 @@ export interface IdempotencyClaim {
   membershipId: string;
   endpoint: string;
   request: unknown;
+  /**
+   * Removes one-time secrets (e.g. a card link token) from the STORED response: the database keeps only
+   * keyed hashes of tokens (§12.1), so a replay returns the redacted body (ADR 0007).
+   */
+  redact?: (body: unknown) => unknown;
 }
 
 type Stored = { code?: ErrorCode; detail?: Record<string, unknown>; body?: unknown };
@@ -80,7 +85,7 @@ export async function idempotent<T>(tx: Transaction<Database>, claim: Idempotenc
   const outcome = await run();
   const [status, body]: [number, Stored] =
     outcome.kind === 'ok'
-      ? [outcome.status, { body: outcome.body }]
+      ? [outcome.status, { body: claim.redact ? claim.redact(outcome.body) : outcome.body }]
       : [outcome.status, { code: outcome.code, ...(outcome.detail ? { detail: outcome.detail } : {}) }];
   await tx
     .updateTable('idempotency_keys')

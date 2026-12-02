@@ -257,7 +257,7 @@ describe('branches and entitlement limits', () => {
     const { slug } = await createBusiness(t, u);
     const res = await call(t.app, 'post', `/api/v1/t/${slug}/branches`, u).send({ name: 'Annexe' });
     expect(res.status).toBe(403);
-    expect(res.body).toMatchObject({ code: 'TENANT_STATUS_BLOCKED', status: 403, policy: 'operate' });
+    expect(res.body).toMatchObject({ code: 'TENANT_STATUS_BLOCKED', status: 403, tenantStatus: 'pending', policy: 'operate' });
   });
 
   it('enforces branches_limit (starter = 1) with 402 {key, limit, current}', async () => {

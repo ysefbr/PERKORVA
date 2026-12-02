@@ -2,7 +2,10 @@ import { sql } from 'kysely';
 import { buildApp, type Surface } from './app.js';
 import { loadEnv } from './config/env.js';
 import { platformAuthConfig, tenantAuthConfig } from './core/auth/config.js';
+import { tokenKeysFromEnv } from './core/crypto/tokens.js';
 import { createDb } from './core/db/pool.js';
+import { createBoss, pgBossQueue } from './core/jobs/boss.js';
+import { LocalObjectStore } from './core/storage/object-store.js';
 import { CaptureEmailSender, LogEmailSender } from './core/email/email.js';
 import { createLogger } from './core/logging/logger.js';
 
@@ -31,14 +34,24 @@ function boot() {
     publicAppUrl: env.PUBLIC_APP_URL,
   });
   const email = env.EMAIL_MODE === 'capture' ? new CaptureEmailSender() : new LogEmailSender(logger);
-  return { env, logger, handle, auth: { db: handle.db, config, email } };
+  const boss = createBoss(env.DATABASE_URL_APP, { migrate: false, supervise: false, schedule: false });
+  boss.on('error', (err) => logger.error({ err }, 'pg-boss error'));
+  const customers = {
+    tokens: tokenKeysFromEnv(env),
+    cardAppUrl: env.CARD_APP_URL,
+    store: new LocalObjectStore(env.OBJECT_STORE_DIR),
+    jobs: pgBossQueue(boss, boss.start()),
+  };
+  return { env, logger, handle, auth: { db: handle.db, config, email }, customers };
 }
 
-const { env, logger, handle, auth } = boot();
+const booted = boot();
+const { env, logger, handle, auth } = booted;
 const app = buildApp({
   surface,
   logger,
   auth,
+  ...('customers' in booted ? { customers: booted.customers } : {}),
   ping: async () => {
     await sql`select 1`.execute(handle.db);
   },

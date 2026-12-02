@@ -40,6 +40,12 @@ const schemas = {
     CSRF_SECRET: key32,
     MFA_ENCRYPTION_KEY_V1: key32,
     EMAIL_MODE: z.enum(['log', 'capture']).default('log'),
+    /** §12.2: keyed hashes of customer tokens; QR token derivation. 32 random bytes each, base64. */
+    TOKEN_PEPPER_V1: key32,
+    QR_DERIVATION_KEY_V1: key32,
+    /** Customer card app base URL (card.DOMAIN); card links are `${CARD_APP_URL}/c/{token}`. */
+    CARD_APP_URL: z.string().url(),
+    OBJECT_STORE_DIR: z.string().min(1).default('.data/objects'),
   }),
   'api-platform': common.extend({
     SURFACE: z.literal('platform'),
@@ -51,6 +57,7 @@ const schemas = {
   }),
   worker: common.extend({
     DATABASE_URL_APP: postgresUrl,
+    OBJECT_STORE_DIR: z.string().min(1).default('.data/objects'),
   }),
   migrate: common.extend({
     DATABASE_URL_OWNER: postgresUrl,

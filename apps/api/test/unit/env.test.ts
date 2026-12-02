@@ -13,6 +13,9 @@ const tenantEnv = {
   PUBLIC_APP_URL: 'https://app.example.com',
   CSRF_SECRET: KEY,
   MFA_ENCRYPTION_KEY_V1: KEY,
+  TOKEN_PEPPER_V1: KEY,
+  QR_DERIVATION_KEY_V1: KEY,
+  CARD_APP_URL: 'https://card.example.com',
 };
 const platformEnv = {
   SURFACE: 'platform',

@@ -10,14 +10,17 @@ import type { Database } from '../db/schema.js';
 export const JOB_SCHEMA = 'pgboss';
 
 /** Queues known in Phase 1. The full registry (§18.6) grows with each phase. */
-export const QUEUES = ['system.heartbeat'] as const;
+export const QUEUES = ['system.heartbeat', 'customers.export'] as const;
 export type QueueName = (typeof QUEUES)[number];
 
-export function createBoss(connectionString: string, options: { migrate: boolean }): PgBoss {
+export function createBoss(connectionString: string, options: { migrate: boolean; supervise?: boolean; schedule?: boolean }): PgBoss {
   return new PgBoss({
     connectionString,
     schema: JOB_SCHEMA,
     migrate: options.migrate,
+    // The API only enqueues: maintenance and cron scheduling belong to the worker.
+    supervise: options.supervise ?? true,
+    schedule: options.schedule ?? true,
     application_name: 'lp-jobs',
   });
 }
@@ -32,6 +35,21 @@ export function txExecutor(tx: Transaction<Database> | Kysely<Database>) {
     executeSql: async (text: string, values: unknown[] = []) => {
       const result = await tx.executeQuery(CompiledQuery.raw(text, values));
       return { rows: result.rows as unknown[] };
+    },
+  };
+}
+
+/** What application code needs from the queue: a send that joins the caller's transaction. */
+export interface JobQueue {
+  enqueue(tx: Transaction<Database>, name: QueueName, data: Record<string, unknown>): Promise<void>;
+}
+
+/** `started` resolves once boss.start() finished; sends wait for it. */
+export function pgBossQueue(boss: PgBoss, started: Promise<unknown>): JobQueue {
+  return {
+    async enqueue(tx, name, data) {
+      await started;
+      await boss.send(name, data, { db: txExecutor(tx) });
     },
   };
 }

@@ -26,7 +26,7 @@ export async function hitRateLimit(
   db: Kysely<Database>,
   rule: RateLimitRule,
   subject: string,
-): Promise<{ allowed: boolean; retryAfterSeconds: number }> {
+): Promise<{ allowed: boolean; retryAfterSeconds: number; count: number }> {
   const key = `${rule.name}:${sha256(subject).toString('base64url')}`;
   const w = rule.windowSeconds;
   const { rows } = await sql<{ count: number; retry_after: number }>`
@@ -38,7 +38,7 @@ export async function hitRateLimit(
     on conflict (bucket_key, window_start) do update set count = rate_limit_counters.count + 1
     returning count, greatest(1, ceil(extract(epoch from expires_at - now())))::int as retry_after`.execute(db);
   const row = rows[0]!;
-  return { allowed: row.count <= rule.limit, retryAfterSeconds: row.retry_after };
+  return { allowed: row.count <= rule.limit, retryAfterSeconds: row.retry_after, count: row.count };
 }
 
 /** Throws 429 RATE_LIMITED (Retry-After set by the error handler) when the rule is exceeded. */

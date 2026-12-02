@@ -9,3 +9,6 @@ coverage/
 *.log
 .DS_Store
 Thumbs.db
+
+# Local object storage (dev/test exports; production uses a private bucket)
+.data/

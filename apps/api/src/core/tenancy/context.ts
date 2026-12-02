@@ -112,7 +112,7 @@ export const statusAllows = (policy: StatusPolicy, status: TenantStatus): boolea
 export function requireStatus(policy: StatusPolicy): RequestHandler {
   return (req, _res, next) => {
     const { status } = tenantOf(req);
-    if (!statusAllows(policy, status)) return next(new ProblemError('TENANT_STATUS_BLOCKED', undefined, { status, policy }));
+    if (!statusAllows(policy, status)) return next(new ProblemError('TENANT_STATUS_BLOCKED', undefined, { tenantStatus: status, policy }));
     next();
   };
 }

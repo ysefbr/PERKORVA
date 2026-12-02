@@ -14,7 +14,6 @@ This register records the **status** of each decision. Defaults from the plan ap
 | DEC-22 | A | Platform staff account separation | Open (default: enforced) | — | Needed before P2. |
 | DEC-31 | A | Staff roster in MVP | Open (default applied: yes, optional per business) | 2026-12-03 | P4 built the roster as optional; a business works with the owner alone (ADR 0006). |
 | DEC-26 | A | Owners may change category | Open (default applied: yes, §14.6) | 2026-12-02 | P3 started on the default (preview + re-auth, non-destructive). The endpoints land in P4 (§28), so this can still be changed before then. |
-| DEC-31 | A | Staff roster in MVP | Open (default: yes) | — | Needed before P4. |
 | DEC-25 | A | `per_amount` earning in MVP | Open (default: yes, behind flag) | — | Needed before P6. |
 
 Class B and class C decisions remain open with the defaults in V2.1 §32.2–§32.3.

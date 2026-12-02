@@ -1,5 +1,8 @@
 import { loadEnv } from './config/env.js';
+import { createDb } from './core/db/pool.js';
 import { createBoss } from './core/jobs/boss.js';
+import { LocalObjectStore } from './core/storage/object-store.js';
+import { runCustomerExport } from './modules/customers/index.js';
 import { createLogger } from './core/logging/logger.js';
 
 /**
@@ -17,11 +20,20 @@ await boss.start();
 await boss.work('system.heartbeat', async (jobs) => {
   for (const job of jobs) logger.info({ jobId: job.id }, 'heartbeat processed');
 });
+const handle = createDb(env.DATABASE_URL_APP, { applicationName: 'lp-worker' });
+const store = new LocalObjectStore(env.OBJECT_STORE_DIR);
+await boss.work<{ tenantId: string; exportId: string }>('customers.export', async (jobs) => {
+  for (const job of jobs) {
+    await runCustomerExport(handle.db, store, job.data);
+    logger.info({ jobId: job.id, exportId: job.data.exportId }, 'customer export ready');
+  }
+});
 logger.info('worker started');
 
 const shutdown = async (signal: string) => {
   logger.info({ signal }, 'worker stopping');
   await boss.stop({ graceful: true, timeout: 10_000 });
+  await handle.close();
   process.exit(0);
 };
 process.on('SIGTERM', () => void shutdown('SIGTERM'));
