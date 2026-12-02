@@ -325,6 +325,116 @@ export interface PlatformSettingsTable {
   updated_at: Generated<Date>;
 }
 
+
+export interface StaffMembersTable {
+  id: string;
+  tenant_id: string;
+  display_name: string;
+  title: Nullable<string>;
+  membership_id: Nullable<string>;
+  status: WithDefault<'active' | 'inactive'>;
+  display_order: WithDefault<number>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export type PriceType = 'fixed' | 'from' | 'variable' | 'free';
+
+export interface ServicesTable {
+  id: string;
+  tenant_id: string;
+  name: string;
+  description: Nullable<string>;
+  price_type: WithDefault<PriceType>;
+  price_minor: Nullable<string | number>;
+  duration_minutes: Nullable<number>;
+  status: WithDefault<'active' | 'archived'>;
+  display_order: WithDefault<number>;
+  source_template_id: Nullable<string>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface ServiceStaffTable {
+  tenant_id: string;
+  service_id: string;
+  staff_member_id: string;
+  created_at: Generated<Date>;
+}
+
+export interface ServiceAttributeValuesTable {
+  tenant_id: string;
+  service_id: string;
+  definition_id: string;
+  value_text: Nullable<string>;
+  value_integer: Nullable<string | number>;
+  value_decimal: Nullable<string>;
+  value_boolean: Nullable<boolean>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface MembershipBranchesTable {
+  tenant_id: string;
+  membership_id: string;
+  branch_id: string;
+  created_at: Generated<Date>;
+}
+
+export interface InvitationsTable {
+  id: string;
+  tenant_id: string;
+  email: string;
+  role: 'owner' | 'manager' | 'staff';
+  branch_ids: WithDefault<string[]>;
+  create_staff_profile: WithDefault<boolean>;
+  token_hash: Buffer;
+  status: WithDefault<'pending' | 'accepted' | 'revoked' | 'expired'>;
+  invited_by_membership_id: string;
+  expires_at: Timestamp;
+  accepted_at: Nullable<Date>;
+  accepted_user_id: Nullable<string>;
+  revoked_at: Nullable<Date>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface TenantCategoryHistoryTable {
+  id: string;
+  tenant_id: string;
+  from_category_id: string;
+  to_category_id: string;
+  changed_by_user_id: string;
+  actor_type: 'user' | 'platform';
+  reason: Nullable<string>;
+  impact: Record<string, unknown>;
+  preview_hash: Buffer;
+  created_at: Generated<Date>;
+}
+
+export interface IdempotencyKeysTable {
+  tenant_id: string;
+  key: string;
+  membership_id: string;
+  endpoint: string;
+  request_hash: Buffer;
+  response_status: Nullable<number>;
+  response_body: Nullable<unknown>;
+  created_at: Generated<Date>;
+  expires_at: Generated<Date>;
+}
+
+export interface VMemberProfilesView {
+  tenant_id: string;
+  membership_id: string;
+  user_id: string;
+  role: 'owner' | 'manager' | 'staff';
+  status: 'active' | 'suspended' | 'removed';
+  extra_permissions: string[];
+  display_name: string;
+  email: string;
+}
+
 export interface Database {
   users: UsersTable;
   sessions: SessionsTable;
@@ -346,4 +456,13 @@ export interface Database {
   subscriptions: SubscriptionsTable;
   trial_grants: TrialGrantsTable;
   platform_settings: PlatformSettingsTable;
+  staff_members: StaffMembersTable;
+  services: ServicesTable;
+  service_staff: ServiceStaffTable;
+  service_attribute_values: ServiceAttributeValuesTable;
+  membership_branches: MembershipBranchesTable;
+  invitations: InvitationsTable;
+  tenant_category_history: TenantCategoryHistoryTable;
+  idempotency_keys: IdempotencyKeysTable;
+  v_member_profiles: VMemberProfilesView;
 }

@@ -19,6 +19,7 @@ export const RULES = {
   registerPerIp: { name: 'register:ip', limit: 5, windowSeconds: 3600 },
   forgotPerIp: { name: 'forgot:ip', limit: 5, windowSeconds: 3600 },
   resendPerEmail: { name: 'resend:email', limit: 3, windowSeconds: 3600 },
+  invitationPerIp: { name: 'invitation:ip', limit: 30, windowSeconds: 3600 },
 } as const satisfies Record<string, RateLimitRule>;
 
 export async function hitRateLimit(

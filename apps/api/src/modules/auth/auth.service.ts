@@ -461,3 +461,22 @@ export async function revokeOwnSession(deps: AuthDeps, session: SessionContext, 
     .executeTakeFirst();
   return Number(r.numUpdatedRows) === 1 ? ok(null, 204) : rejected<null>(404, 'SESSION_NOT_FOUND');
 }
+
+/**
+ * Account creation from an invitation (plan §19.3 `/invitations/accept`). The invitation token was
+ * delivered to this address, so the email counts as verified. Returns null when the email already has
+ * an account (the invitee must sign in instead).
+ */
+export async function createInvitedUser(
+  deps: Pick<AuthDeps, 'db'>,
+  input: { email: string; password: string; fullName: string; locale: 'fr' | 'ar' | 'en' },
+): Promise<string | null> {
+  assertPasswordPolicy(input.password, input.email);
+  const passwordHash = await hashPassword(input.password);
+  return withIdentityTx(deps.db, async (tx, now) => {
+    if (await repo.emailExists(tx, input.email)) return null;
+    const userId = await repo.insertUser(tx, { ...input, passwordHash });
+    await tx.updateTable('users').set({ email_verified_at: now }).where('id', '=', userId).execute();
+    return userId;
+  });
+}

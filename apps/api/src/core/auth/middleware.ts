@@ -77,10 +77,15 @@ export const requireSession: RequestHandler = (req: Request, _res: Response, nex
 /** Sensitive actions need a password (and TOTP on platform) entry within the last 10 minutes (§6.4). */
 export function requireRecentReauth(maxAgeSeconds = 600): RequestHandler {
   return (req, _res, next) => {
-    const at = req.session?.reauthenticatedAt;
-    if (!at || Date.now() - new Date(at).getTime() > maxAgeSeconds * 1000) return next(new ProblemError('REAUTH_REQUIRED'));
+    if (!hasRecentReauth(req, maxAgeSeconds)) return next(new ProblemError('REAUTH_REQUIRED'));
     next();
   };
+}
+
+/** For services that need re-auth only for some changes (e.g. role changes to or from owner). */
+export function hasRecentReauth(req: Request, maxAgeSeconds = 600): boolean {
+  const at = req.session?.reauthenticatedAt;
+  return !!at && Date.now() - new Date(at).getTime() <= maxAgeSeconds * 1000;
 }
 
 export const clientIp = (req: Request): string | null => req.ip ?? null;

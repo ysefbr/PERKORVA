@@ -107,3 +107,21 @@ export async function createBusiness(
   const res = await call(t.app, 'post', '/api/v1/onboarding/tenants', s).send(body);
   return { res, slug: body.slug as string };
 }
+
+/** Signed-in owner of a business that has started a trial on `planCode`. */
+export async function trialBusiness(t: TestApp, planCode = 'pro', overrides: Record<string, unknown> = {}) {
+  const u = await signedInUser(t);
+  const { res, slug } = await createBusiness(t, u, overrides);
+  if (res.status !== 201) throw new Error(`createBusiness: ${res.status} ${JSON.stringify(res.body)}`);
+  const trial = await call(t.app, 'post', `/api/v1/t/${slug}/onboarding/start-trial`, u).send({ planCode });
+  if (trial.status !== 200) throw new Error(`start-trial: ${trial.status} ${JSON.stringify(trial.body)}`);
+  return { u, slug, tenantId: res.body.tenant.id as string };
+}
+
+/** Password re-entry: opens the 10-minute window for sensitive actions (§6.4). */
+export async function reauth(t: TestApp, s: { cookie: string; csrf: string }, password = STRONG_PASSWORD) {
+  const res = await call(t.app, 'post', '/api/v1/auth/reauthenticate', s).send({ password });
+  if (res.status >= 300) throw new Error(`reauth: ${res.status} ${JSON.stringify(res.body)}`);
+}
+
+export const idemKey = () => `k_${randomUUID().replace(/-/g, '')}`;

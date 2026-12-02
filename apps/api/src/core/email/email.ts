@@ -6,9 +6,11 @@ import type { Logger } from 'pino';
  */
 export interface EmailMessage {
   to: string;
-  template: 'email_verify' | 'password_reset';
+  template: 'email_verify' | 'password_reset' | 'invitation';
   locale: 'fr' | 'ar' | 'en';
   link: string;
+  /** Template variables (e.g. the business name of an invitation). */
+  params?: Record<string, string>;
 }
 
 export interface EmailSender {

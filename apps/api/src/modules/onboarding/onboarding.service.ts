@@ -119,6 +119,14 @@ export async function onboardingStatus(db: Kysely<Database>, t: TenantContext, u
       .where('tenant_id', '=', t.tenantId)
       .where('status', '=', 'active')
       .executeTakeFirstOrThrow();
+    const services = await tx
+      .selectFrom('services')
+      .select(sql<number>`count(*)::int`.as('n'))
+      .where('tenant_id', '=', t.tenantId)
+      .where('status', '=', 'active')
+      .executeTakeFirstOrThrow();
+    const roster = await tx.selectFrom('staff_members').select(sql<number>`count(*)::int`.as('n')).where('tenant_id', '=', t.tenantId).executeTakeFirstOrThrow();
+    const invited = await tx.selectFrom('invitations').select(sql<number>`count(*)::int`.as('n')).where('tenant_id', '=', t.tenantId).executeTakeFirstOrThrow();
     const address = (tenant.address ?? {}) as { line1?: string };
     return ok({
       step: tenant.onboarding_step,
@@ -127,10 +135,10 @@ export async function onboardingStatus(db: Kysely<Database>, t: TenantContext, u
         { key: 'category', done: true, optional: false },
         { key: 'business', done: true, optional: false },
         { key: 'business_details', done: Boolean(address.line1), optional: false },
-        { key: 'services', done: false, optional: false },
+        { key: 'services', done: services.n > 0, optional: false },
         { key: 'plan', done: sub !== undefined, optional: false },
         { key: 'loyalty', done: false, optional: false },
-        { key: 'team', done: members.n > 1, optional: true },
+        { key: 'team', done: members.n > 1 || roster.n > 0 || invited.n > 0, optional: true },
         { key: 'activate', done: tenant.onboarding_step === 'done', optional: false },
       ],
     });

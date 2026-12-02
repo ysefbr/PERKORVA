@@ -1,10 +1,10 @@
-import { sql, type Kysely, type Transaction } from 'kysely';
+import { sql, type Kysely } from 'kysely';
 import { ok, pickLocalized, rejected, TenantSettingsV2Schema, type AppLocale, type Outcome } from '@lp/contracts';
 import { recordAudit } from '../../core/audit/audit.js';
 import type { Database } from '../../core/db/schema.js';
 import { withTenantTx } from '../../core/db/tenant-tx.js';
 import { ProblemError } from '../../core/http/problem.js';
-import { effectiveEntitlements, hasFeature, isOutcome, lockTenant, type TenantContext } from '../../core/tenancy/index.js';
+import { effectiveCapabilities, effectiveEntitlements, hasFeature, isOutcome, lockTenant, type TenantContext } from '../../core/tenancy/index.js';
 import { readSettings, toTenantView, type TenantRow } from './tenant-view.js';
 import type { UpdateTenantBody } from './tenants.schemas.js';
 
@@ -15,24 +15,13 @@ export interface RequestMeta {
 
 const ctxOf = (t: TenantContext, userId: string) => ({ tenantId: t.tenantId, userId, actorType: 'user' as const });
 
-/** Category capabilities overlaid with platform overrides (plan §3.6). Data-driven: no category codes here. */
-async function capabilitiesOf(tx: Transaction<Database>, tenantId: string, base: readonly string[]): Promise<string[]> {
-  const overrides = await tx.selectFrom('tenant_capability_overrides').select(['capability', 'enabled']).where('tenant_id', '=', tenantId).execute();
-  const caps = new Set(base);
-  for (const o of overrides) {
-    if (o.enabled) caps.add(o.capability);
-    else caps.delete(o.capability);
-  }
-  return [...caps].sort();
-}
-
 /** GET /t/{slug} (plan §19.4). */
 export async function getTenant(db: Kysely<Database>, t: TenantContext, userId: string, locale: AppLocale) {
   return withTenantTx(db, ctxOf(t, userId), async (tx, now) => {
     const tenant = await tx.selectFrom('tenants').selectAll().where('id', '=', t.tenantId).executeTakeFirstOrThrow();
     const category = await tx
       .selectFrom('business_categories')
-      .select(['code', 'name', 'icon_key', 'capabilities', 'default_unit_label_singular', 'default_unit_label_plural'])
+      .select(['code', 'name', 'icon_key', 'default_unit_label_singular', 'default_unit_label_plural'])
       .where('id', '=', tenant.category_id)
       .executeTakeFirstOrThrow();
     const entitlements = await effectiveEntitlements(tx, t.tenantId, now);
@@ -51,7 +40,7 @@ export async function getTenant(db: Kysely<Database>, t: TenantContext, userId: 
           plural: pickLocalized(category.default_unit_label_plural, locale),
         },
       },
-      capabilities: await capabilitiesOf(tx, t.tenantId, category.capabilities),
+      capabilities: await effectiveCapabilities(tx, t.tenantId, tenant.category_id),
       entitlements,
       usage: { branches: branches.n, seats: seats.n },
       settings: readSettings(tenant.settings),

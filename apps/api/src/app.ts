@@ -7,6 +7,9 @@ import { requestContext } from './core/http/request-context.js';
 import { meRouter, platformAuthRouter, tenantAuthRouter } from './modules/auth/auth.routes.js';
 import type { AuthDeps } from './modules/auth/auth.service.js';
 import { branchesRouter } from './modules/branches/index.js';
+import { categoryChangeRouter } from './modules/category-change/index.js';
+import { onboardingServicesRouter, servicesRouter } from './modules/services/index.js';
+import { invitationsRouter, membersRouter, publicInvitationsRouter, rosterRouter } from './modules/team/index.js';
 import { categoriesRouter } from './modules/categories/index.js';
 import { onboardingRouter, tenantOnboardingRouter } from './modules/onboarding/index.js';
 import { plansRouter } from './modules/plans/index.js';
@@ -68,10 +71,17 @@ export function buildApp({ surface, logger, ping, auth }: AppDeps): Express {
       app.use('/api/v1/categories', categoriesRouter(auth.db));
       app.use('/api/v1/plans', plansRouter(auth.db));
       app.use('/api/v1/onboarding', onboardingRouter(auth.db));
+      app.use('/api/v1/invitations', publicInvitationsRouter(auth));
       // Tenant routes: the tenant comes from the session user's membership, never from the client (§5.2).
       const tenantRoutes = Router({ mergeParams: true });
+      tenantRoutes.use('/onboarding/services', onboardingServicesRouter(auth.db));
       tenantRoutes.use('/onboarding', tenantOnboardingRouter(auth.db));
       tenantRoutes.use('/branches', branchesRouter(auth.db));
+      tenantRoutes.use('/services', servicesRouter(auth.db));
+      tenantRoutes.use('/staff-members', rosterRouter(auth));
+      tenantRoutes.use('/members', membersRouter(auth));
+      tenantRoutes.use('/invitations', invitationsRouter(auth));
+      tenantRoutes.use('/', categoryChangeRouter(auth.db));
       tenantRoutes.use('/', tenantProfileRouter(auth.db));
       app.use('/api/v1/t/:slug', requireSession, resolveTenant(auth.db), tenantRoutes);
     } else {
