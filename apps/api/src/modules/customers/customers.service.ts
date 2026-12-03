@@ -1,6 +1,6 @@
 import { randomInt } from 'node:crypto';
 import { sql, type Kysely, type Selectable, type Transaction } from 'kysely';
-import { ok, rejected, type Outcome } from '@lp/contracts';
+import { ok, rejected, type AppLocale, type Outcome } from '@lp/contracts';
 import { recordAudit } from '../../core/audit/audit.js';
 import { CARD_LINK_FORMAT, candidateHashes, QR_FORMAT } from '../../core/crypto/tokens.js';
 import { uniqueViolation } from '../../core/db/pg-errors.js';
@@ -14,6 +14,7 @@ import type { ObjectStore } from '../../core/storage/object-store.js';
 import { checkLimit, effectiveEntitlements, isOutcome, lockTenant, type TenantContext } from '../../core/tenancy/index.js';
 import { cardLinkUrl, credentialStatus, issueCredentials, revokeCredentials, type CredentialDeps } from './credentials.js';
 import type { CreateCustomerBody, ListCustomersQuery, UpdateCustomerBody } from './customers.schemas.js';
+import { loyaltyFor, scanContext } from '../loyalty/index.js';
 
 /**
  * Customers (plan §13.1–§13.6, §19.5). Loyalty fields (progress, rewards, cooldown) are filled by the
@@ -143,6 +144,7 @@ export async function listCustomers(deps: CustomerDeps, t: TenantContext, userId
     if (cursor) query = query.where(sql<boolean>`(created_at, id) < (${new Date(cursor.c)}, ${cursor.i}::uuid)`);
     const rows = await query.orderBy('created_at', 'desc').orderBy('id', 'desc').limit(q.limit + 1).execute();
     const page = rows.slice(0, q.limit);
+    const loyalty = await loyaltyFor(tx, t.tenantId, page.map((c) => c.id), q.locale);
     return ok({
       items: page.map((c) => ({
         id: c.id,
@@ -150,8 +152,8 @@ export async function listCustomers(deps: CustomerDeps, t: TenantContext, userId
         lastName: c.last_name,
         phoneMasked: maskPhone(c.phone_e164),
         memberCode: c.member_code,
-        progress: null, // P6
-        availableRewards: [], // P6
+        progress: loyalty.get(c.id)?.progress ?? null,
+        availableRewards: loyalty.get(c.id)?.availableRewards ?? [],
         lastVisitAt: c.last_visit_at,
         status: c.status,
       })),
@@ -160,11 +162,12 @@ export async function listCustomers(deps: CustomerDeps, t: TenantContext, userId
   });
 }
 
-export async function getCustomer(deps: CustomerDeps, t: TenantContext, userId: string, id: string) {
+export async function getCustomer(deps: CustomerDeps, t: TenantContext, userId: string, id: string, locale: AppLocale = 'fr') {
   return withTenantTx(deps.db, ctxOf(t, userId), async (tx) => {
     const c = await tx.selectFrom('customers').selectAll().where('tenant_id', '=', t.tenantId).where('id', '=', id).executeTakeFirst();
     if (!c) return rejected(404, 'CUSTOMER_NOT_FOUND');
-    return ok({ customer: customerView(c), progress: null, availableRewards: [], credentials: await credentialStatus(tx, t.tenantId, id), wallet: null });
+    const loyalty = (await loyaltyFor(tx, t.tenantId, [id], locale)).get(id)!;
+    return ok({ customer: customerView(c), progress: loyalty.progress, availableRewards: loyalty.availableRewards, credentials: await credentialStatus(tx, t.tenantId, id), wallet: null });
   });
 }
 
@@ -426,7 +429,7 @@ const QR_MISS_RULE = { name: 'qr-miss:member', limit: 20, windowSeconds: 600 };
  * POST /t/{slug}/qr/resolve (§12.3): only `LC1.` codes; looked up under RLS in the staff member's own
  * tenant, so unknown, revoked and foreign codes are the same 404. Resolution never writes a visit.
  */
-export async function resolveQr(deps: CustomerDeps, t: TenantContext, userId: string, payload: string, meta: RequestMeta) {
+export async function resolveQr(deps: CustomerDeps, t: TenantContext, userId: string, payload: string, meta: RequestMeta, locale: AppLocale = 'fr') {
   const limit = await hitRateLimit(deps.db, QR_RULE, t.membershipId);
   if (!limit.allowed) return rejected(429, 'RATE_LIMITED', { retryAfterSeconds: limit.retryAfterSeconds });
   const raw = payload.trim();
@@ -454,12 +457,14 @@ export async function resolveQr(deps: CustomerDeps, t: TenantContext, userId: st
       return rejected(404, 'QR_NOT_FOUND');
     }
     await tx.updateTable('customer_credentials').set({ last_used_at: now }).where('tenant_id', '=', t.tenantId).where('id', '=', cred.credential_id).execute();
+    const loyalty = (await loyaltyFor(tx, t.tenantId, [cred.id], locale)).get(cred.id)!;
+    const scan = await scanContext(tx, t.tenantId, cred.id, now);
     return ok({
       customer: { id: cred.id, firstName: cred.first_name, lastName: cred.last_name, memberCode: cred.member_code, status: cred.status },
-      progress: null, // P6
-      availableRewards: [], // P6
-      cooldownUntil: null, // P6
-      earningModel: null, // P6
+      progress: loyalty.progress,
+      availableRewards: loyalty.availableRewards,
+      cooldownUntil: scan.cooldownUntil,
+      earningModel: scan.earningModel,
     });
   });
 }

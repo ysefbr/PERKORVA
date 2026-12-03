@@ -1,5 +1,6 @@
 import { Router, type RequestHandler } from 'express';
 import { z } from 'zod';
+import { LOCALES } from '@lp/contracts';
 import { clientIp } from '../../core/auth/middleware.js';
 import { parseWith, sendOutcome } from '../../core/http/problem.js';
 import { enforceRateLimit } from '../../core/rate-limit/rate-limit.js';
@@ -48,7 +49,8 @@ export function publicCardRouter(deps: CustomerDeps): Router {
   r.get('/', async (req, res) => {
     const subject = await card.authenticateCard(deps, req.header('authorization'));
     if (isOutcome(subject)) return sendOutcome(res, subject);
-    sendOutcome(res, await card.getCard(deps, subject));
+    const locale = z.object({ locale: z.enum(LOCALES).catch('fr') }).loose().parse(req.query).locale;
+    sendOutcome(res, await card.getCard(deps, subject, locale));
   });
 
   r.put('/consent', async (req, res) => {

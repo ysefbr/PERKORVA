@@ -505,6 +505,205 @@ export interface CustomerExportsTable {
   updated_at: Generated<Date>;
 }
 
+// ───────────── Phase 6: loyalty (0009, 0010) ─────────────
+/** bigint columns arrive as strings from pg; writes accept numbers (integer millimes). */
+type NullableInt8 = ColumnType<string | null, string | number | null | undefined, string | number | null>;
+
+export type EarningModel = 'per_visit' | 'per_service' | 'per_amount';
+export type RewardType = 'free_service' | 'discount_percent' | 'discount_amount' | 'custom';
+
+export interface LoyaltyProgramsTable {
+  id: string;
+  tenant_id: string;
+  status: WithDefault<'draft' | 'active' | 'paused'>;
+  current_version_id: Nullable<string>;
+  activated_at: Nullable<Date>;
+  paused_at: Nullable<Date>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface LoyaltyProgramVersionsTable {
+  id: string;
+  tenant_id: string;
+  program_id: string;
+  version_no: number;
+  source_template_id: Nullable<string>;
+  earning_model: EarningModel;
+  points_per_visit: Nullable<number>;
+  amount_unit_minor: NullableInt8;
+  points_per_amount_unit: Nullable<number>;
+  max_points_per_visit: Nullable<number>;
+  amount_review_threshold_minor: NullableInt8;
+  all_services_eligible: WithDefault<boolean>;
+  required_points: number;
+  unit_label_singular: string;
+  unit_label_plural: string;
+  reward_type: RewardType;
+  reward_name: string;
+  reward_description: Nullable<string>;
+  reward_service_id: Nullable<string>;
+  reward_discount_bp: Nullable<number>;
+  reward_amount_minor: NullableInt8;
+  reward_validity_days: Nullable<number>;
+  min_minutes_between_visits: WithDefault<number>;
+  created_by_membership_id: string;
+  created_at: Generated<Date>;
+}
+
+export interface LoyaltyProgramVersionServicesTable {
+  tenant_id: string;
+  program_version_id: string;
+  service_id: string;
+  points: Nullable<number>;
+  created_at: Generated<Date>;
+}
+
+export interface LoyaltyRecalculationsTable {
+  id: string;
+  tenant_id: string;
+  customer_id: string;
+  program_id: string;
+  trigger_type: 'visit_void';
+  trigger_visit_id: string;
+  actor_membership_id: string;
+  cycles_superseded: number;
+  rewards_cancelled: number;
+  rewards_issued: number;
+  created_at: Generated<Date>;
+}
+
+export interface LoyaltyCyclesTable {
+  id: string;
+  tenant_id: string;
+  customer_id: string;
+  program_id: string;
+  program_version_id: string;
+  sequence_no: number;
+  required_points: number;
+  earned_points: WithDefault<number>;
+  status: WithDefault<'active' | 'completed' | 'superseded'>;
+  started_at: Timestamp;
+  completed_at: Nullable<Date>;
+  superseded_at: Nullable<Date>;
+  superseded_by_recalculation_id: Nullable<string>;
+  replaces_cycle_id: Nullable<string>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export type ReviewFlag = 'above_review_threshold' | 'amount_increased' | 'capped' | 'cooldown_overridden';
+export type AmountSource = 'suggested' | 'entered_no_suggestion' | 'override';
+export type VoidEffect = 'no_points' | 'reversed' | 'recalculated' | 'written_off_settled';
+
+export interface VisitsTable {
+  id: string;
+  tenant_id: string;
+  customer_id: string;
+  branch_id: string;
+  recorded_by_membership_id: string;
+  performed_by_staff_member_id: Nullable<string>;
+  program_id: Nullable<string>;
+  program_version_id: Nullable<string>;
+  points: number;
+  points_capped: WithDefault<boolean>;
+  amount_minor: NullableInt8;
+  eligible_amount_minor: NullableInt8;
+  suggested_eligible_amount_minor: NullableInt8;
+  amount_source: Nullable<AmountSource>;
+  amount_override_reason: Nullable<string>;
+  review_flags: WithDefault<ReviewFlag[]>;
+  review_status: WithDefault<'not_required' | 'pending' | 'accepted' | 'voided'>;
+  reviewed_by_membership_id: Nullable<string>;
+  reviewed_at: Nullable<Date>;
+  review_note: Nullable<string>;
+  currency: Nullable<string>;
+  source: 'qr_scan' | 'manual_search';
+  occurred_at: Timestamp;
+  status: WithDefault<'confirmed' | 'voided'>;
+  void_effect: Nullable<VoidEffect>;
+  voided_at: Nullable<Date>;
+  voided_by_membership_id: Nullable<string>;
+  void_reason: Nullable<string>;
+  cooldown_overridden: WithDefault<boolean>;
+  cooldown_override_reason: Nullable<string>;
+  note: Nullable<string>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface VisitServicesTable {
+  tenant_id: string;
+  visit_id: string;
+  service_id: string;
+  quantity: WithDefault<number>;
+  unit_price_minor: NullableInt8;
+  eligible: boolean;
+  points: WithDefault<number>;
+  created_at: Generated<Date>;
+}
+
+export type LedgerEntryType = 'visit_earn' | 'visit_reversal' | 'manual_adjustment' | 'recalc_reversal' | 'recalc_rebook';
+export type AdjustmentKind = 'goodwill' | 'correction' | 'migration' | 'partial_refund';
+
+export interface LoyaltyLedgerEntriesTable {
+  id: string;
+  tenant_id: string;
+  customer_id: string;
+  program_id: string;
+  cycle_id: string;
+  entry_type: LedgerEntryType;
+  points: number;
+  visit_id: Nullable<string>;
+  origin_entry_id: Nullable<string>;
+  source_adjustment_id: Nullable<string>;
+  adjustment_group_id: Nullable<string>;
+  adjustment_kind: Nullable<AdjustmentKind>;
+  related_visit_id: Nullable<string>;
+  refund_amount_minor: NullableInt8;
+  recalculation_id: Nullable<string>;
+  reason: Nullable<string>;
+  actor_type: 'user' | 'system';
+  actor_membership_id: Nullable<string>;
+  effective_at: Timestamp;
+  created_at: Generated<Date>;
+}
+
+export type RewardStatus = 'available' | 'redeemed' | 'expired' | 'cancelled';
+
+export interface RewardsTable {
+  id: string;
+  tenant_id: string;
+  customer_id: string;
+  program_id: string;
+  cycle_id: string;
+  program_version_id: string;
+  reward_type: RewardType;
+  name: string;
+  description: Nullable<string>;
+  service_id: Nullable<string>;
+  discount_bp: Nullable<number>;
+  amount_minor: NullableInt8;
+  currency: Nullable<string>;
+  status: WithDefault<RewardStatus>;
+  issued_at: Timestamp;
+  expires_at: Nullable<Date>;
+  issued_by_recalculation_id: Nullable<string>;
+  redeemed_at: Nullable<Date>;
+  redeemed_by_membership_id: Nullable<string>;
+  redeemed_branch_id: Nullable<string>;
+  redeemed_value_minor: NullableInt8;
+  redemption_note: Nullable<string>;
+  expired_at: Nullable<Date>;
+  cancelled_at: Nullable<Date>;
+  cancel_kind: Nullable<'staff' | 'recalculation'>;
+  cancel_reason: Nullable<string>;
+  cancelled_by_membership_id: Nullable<string>;
+  cancelled_by_recalculation_id: Nullable<string>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
 export interface Database {
   users: UsersTable;
   sessions: SessionsTable;
@@ -539,4 +738,13 @@ export interface Database {
   customer_credentials: CustomerCredentialsTable;
   customer_consent_events: CustomerConsentEventsTable;
   customer_exports: CustomerExportsTable;
+  loyalty_programs: LoyaltyProgramsTable;
+  loyalty_program_versions: LoyaltyProgramVersionsTable;
+  loyalty_program_version_services: LoyaltyProgramVersionServicesTable;
+  loyalty_recalculations: LoyaltyRecalculationsTable;
+  loyalty_cycles: LoyaltyCyclesTable;
+  visits: VisitsTable;
+  visit_services: VisitServicesTable;
+  loyalty_ledger_entries: LoyaltyLedgerEntriesTable;
+  rewards: RewardsTable;
 }

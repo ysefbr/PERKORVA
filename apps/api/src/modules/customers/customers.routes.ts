@@ -8,6 +8,7 @@ import {
   CreateCustomerBody,
   ExportBody,
   IdParam,
+  LocaleQuery,
   ListCustomersQuery,
   OptionalReasonBody,
   QrResolveBody,
@@ -37,7 +38,7 @@ export function customersRouter(deps: CustomerDeps): Router {
     sendOutcome(res, await exportsService.requestExport(deps, tenantOf(req), uid(req), parseWith(ExportBody, req.body).filters, meta(req)));
   });
   r.get('/:id', requirePermission('customers:read'), requireStatus('read'), async (req, res) => {
-    sendOutcome(res, await customers.getCustomer(deps, tenantOf(req), uid(req), parseWith(IdParam, req.params).id));
+    sendOutcome(res, await customers.getCustomer(deps, tenantOf(req), uid(req), parseWith(IdParam, req.params).id, LocaleQuery.parse(req.query).locale));
   });
   r.get('/:id/consent-history', requirePermission('customers:read'), requireStatus('read'), async (req, res) => {
     sendOutcome(res, await customers.consentHistory(deps, tenantOf(req), uid(req), parseWith(IdParam, req.params).id));
@@ -87,7 +88,7 @@ export function exportsRouter(deps: CustomerDeps): Router {
 export function qrRouter(deps: CustomerDeps): Router {
   const r = Router({ mergeParams: true });
   r.post('/resolve', requirePermission('qr:resolve'), requireStatus('read'), async (req, res) => {
-    sendOutcome(res, await customers.resolveQr(deps, tenantOf(req), uid(req), parseWith(QrResolveBody, req.body).payload, meta(req)));
+    sendOutcome(res, await customers.resolveQr(deps, tenantOf(req), uid(req), parseWith(QrResolveBody, req.body).payload, meta(req), LocaleQuery.parse(req.query).locale));
   });
   return r;
 }

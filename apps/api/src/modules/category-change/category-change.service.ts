@@ -1,5 +1,5 @@
 import { sql, type Kysely, type Transaction } from 'kysely';
-import { ok, pickLocalized, rejected, type AppLocale, type Outcome } from '@lp/contracts';
+import { formatReward, ok, pickLocalized, rejected, type AppLocale, type Outcome } from '@lp/contracts';
 import { recordAudit } from '../../core/audit/audit.js';
 import { canonicalHash } from '../../core/crypto/canonical.js';
 import type { Database, Localized } from '../../core/db/schema.js';
@@ -146,6 +146,25 @@ function presentCategory(c: CategoryRow, locale: AppLocale) {
   };
 }
 
+async function programSummary(tx: Transaction<Database>, tenantId: string, locale: AppLocale) {
+  const v = await tx
+    .selectFrom('loyalty_programs as p')
+    .innerJoin('loyalty_program_versions as v', (j) => j.onRef('v.tenant_id', '=', 'p.tenant_id').onRef('v.id', '=', 'p.current_version_id'))
+    .innerJoin('tenants as t', 't.id', 'p.tenant_id')
+    .select(['p.status', 'v.version_no', 'v.earning_model', 'v.required_points', 'v.unit_label_plural', 'v.reward_type', 'v.reward_name', 'v.reward_discount_bp', 'v.reward_amount_minor', 't.currency'])
+    .where('p.tenant_id', '=', tenantId)
+    .executeTakeFirst();
+  if (!v) return null;
+  return {
+    status: v.status,
+    versionNo: v.version_no,
+    earningModel: v.earning_model,
+    requiredPoints: v.required_points,
+    unitLabelPlural: v.unit_label_plural,
+    rewardText: formatReward({ type: v.reward_type, name: v.reward_name, discountBp: v.reward_discount_bp, amountMinor: v.reward_amount_minor === null ? null : Number(v.reward_amount_minor) }, locale, v.currency),
+  };
+}
+
 /** GET /t/{slug}/category-change/preview?to= (read-only). */
 export async function preview(db: Kysely<Database>, t: TenantContext, userId: string, toCode: string, locale: AppLocale) {
   return withTenantTx(db, { tenantId: t.tenantId, userId, actorType: 'user' }, async (tx) => {
@@ -162,8 +181,8 @@ export async function preview(db: Kysely<Database>, t: TenantContext, userId: st
       attributesRestored: i.restored.map((a) => ({ key: a.key, label: label(a), serviceCount: a.serviceCount })),
       attributesMissing: i.missing.map((a) => ({ key: a.key, label: label(a), required: a.required, serviceCount: a.serviceCount })),
       attributesReEnter: i.reEnter,
-      // P6 adds the program summary; the program is never changed by a category change.
-      loyalty: { unchanged: true, summary: null, newTemplates: i.loyaltyTemplates.map((l) => ({ id: l.id, name: pickLocalized(l.name, locale) })) },
+      // The program is never changed by a category change (§14.6): its current rules are shown as is.
+      loyalty: { unchanged: true, summary: await programSummary(tx, t.tenantId, locale), newTemplates: i.loyaltyTemplates.map((l) => ({ id: l.id, name: pickLocalized(l.name, locale) })) },
       serviceSuggestions: { count: i.serviceTemplates },
       capabilities: i.capabilities,
       cardPreview: {

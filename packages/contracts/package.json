@@ -18,9 +18,10 @@
   },
   "devDependencies": {
     "@types/node": "^22.15.0",
-    "vitest": "^3.2.0"
+    "vitest": "^5.1.2"
   },
   "dependencies": {
+    "i18next": "27.2.10",
     "zod": "^4.0.0"
   }
 }

@@ -1,11 +1,13 @@
 import { sql } from 'kysely';
-import { ok, rejected, type Outcome } from '@lp/contracts';
+import { ok, rejected, type AppLocale, type Outcome } from '@lp/contracts';
 import { CARD_LINK_FORMAT, candidateHashes, hashToken } from '../../core/crypto/tokens.js';
 import { withTenantTx } from '../../core/db/tenant-tx.js';
 import { uuidv7 } from '../../core/ids.js';
 import { effectiveEntitlements, hasFeature } from '../../core/tenancy/index.js';
 import { activeQrValue, type CustomerDeps } from '../customers/index.js';
 import { readSettings } from '../tenants/index.js';
+import { loyaltyFor } from '../loyalty/index.js';
+import { rewardTextOf } from '../loyalty/progress.js';
 
 /**
  * Public customer card (plan §19.9, §23). The card-link token is the only credential; it is resolved
@@ -61,8 +63,8 @@ export async function authenticateCard(deps: CustomerDeps, header: string | unde
   return rejected(404, 'CARD_NOT_FOUND');
 }
 
-/** GET /public/card. Loyalty program, progress and rewards arrive with P6; wallets with P7. */
-export async function getCard(deps: CustomerDeps, s: CardSubject) {
+/** GET /public/card: business, customer, program rules in plain words, progress, rewards. Wallets: P7. */
+export async function getCard(deps: CustomerDeps, s: CardSubject, locale: AppLocale = 'fr') {
   return withTenantTx(deps.db, { tenantId: s.tenantId, userId: null, actorType: 'customer' }, async (tx, now) => {
     const row = await tx
       .selectFrom('customers as c')
@@ -75,6 +77,22 @@ export async function getCard(deps: CustomerDeps, s: CardSubject) {
     const settings = readSettings(row.settings);
     const branded = hasFeature(await effectiveEntitlements(tx, s.tenantId, now), 'custom_branding');
     const ended = row.status === 'cancelled';
+    const program = await tx
+      .selectFrom('loyalty_programs as p')
+      .leftJoin('loyalty_program_versions as v', (j) => j.onRef('v.tenant_id', '=', 'p.tenant_id').onRef('v.id', '=', 'p.current_version_id'))
+      .select(['p.status', 'p.current_version_id', 'v.earning_model', 'v.required_points', 'v.unit_label_singular', 'v.unit_label_plural'])
+      .where('p.tenant_id', '=', s.tenantId)
+      .executeTakeFirst();
+    const loyalty = (await loyaltyFor(tx, s.tenantId, [s.customerId], locale)).get(s.customerId)!;
+    const recent = await tx
+      .selectFrom('rewards')
+      .select(['id', 'reward_type', 'name', 'discount_bp', 'amount_minor', 'currency', 'status', 'redeemed_at', 'expired_at', 'cancelled_at'])
+      .where('tenant_id', '=', s.tenantId)
+      .where('customer_id', '=', s.customerId)
+      .where('status', 'in', ['redeemed', 'expired'])
+      .orderBy('updated_at', 'desc')
+      .limit(5)
+      .execute();
     await tx.updateTable('customer_credentials').set({ last_used_at: now }).where('tenant_id', '=', s.tenantId).where('id', '=', s.credentialId).execute();
     return ok({
       business: {
@@ -86,12 +104,23 @@ export async function getCard(deps: CustomerDeps, s: CardSubject) {
       },
       customer: { firstName: row.first_name, memberCode: row.member_code },
       category: { iconKey: row.icon_key },
-      program: { status: ended ? 'ended' : 'not_configured', earningModel: null, rules: null }, // P6
+      program: ended
+        ? { status: 'ended', earningModel: null, rules: null }
+        : program && program.current_version_id
+          ? {
+              status: program.status === 'draft' ? 'not_configured' : program.status,
+              earningModel: program.earning_model,
+              rules: { requiredPoints: program.required_points, unitLabelSingular: program.unit_label_singular, unitLabelPlural: program.unit_label_plural, rewardText: loyalty.progress?.rewardText ?? null },
+            }
+          : { status: 'not_configured', earningModel: null, rules: null },
       // §14.3: a cancelled business's card says the program ended and hides the QR.
       qrValue: ended ? null : await activeQrValue(tx, deps, s.tenantId, s.customerId),
-      progress: null,
-      nextRewardText: null,
-      rewards: { available: [], recent: [] },
+      progress: ended || !loyalty.progress ? null : { earnedPoints: loyalty.progress.earnedPoints, requiredPoints: loyalty.progress.requiredPoints, unitLabelSingular: loyalty.progress.unitLabelSingular, unitLabelPlural: loyalty.progress.unitLabelPlural },
+      nextRewardText: ended ? null : (loyalty.progress?.rewardText ?? null),
+      rewards: {
+        available: loyalty.availableRewards.map((r) => ({ id: r.id, text: r.text, expiresAt: r.expiresAt })),
+        recent: recent.map((r) => ({ id: r.id, text: rewardTextOf(r, locale, r.currency ?? 'TND'), status: r.status, at: r.redeemed_at ?? r.expired_at ?? r.cancelled_at })),
+      },
       wallet: { apple: false, google: false }, // P7
       fetchedAt: now,
     });

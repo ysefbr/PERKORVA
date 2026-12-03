@@ -3,6 +3,7 @@ import { createDb } from './core/db/pool.js';
 import { createBoss } from './core/jobs/boss.js';
 import { LocalObjectStore } from './core/storage/object-store.js';
 import { runCustomerExport } from './modules/customers/index.js';
+import { expireDueRewards, reconcileTenant, tenantsWithActivity } from './modules/loyalty/index.js';
 import { createLogger } from './core/logging/logger.js';
 
 /**
@@ -28,6 +29,20 @@ await boss.work<{ tenantId: string; exportId: string }>('customers.export', asyn
     logger.info({ jobId: job.id, exportId: job.data.exportId }, 'customer export ready');
   }
 });
+// §11.13 T7: hourly expiry and nightly reconciliation (UTC; reconciliation looks back 25 hours).
+await boss.work('loyalty.expire_rewards', async () => {
+  const r = await expireDueRewards(handle.db);
+  logger.info(r, 'rewards expired');
+});
+await boss.work('loyalty.reconcile', async () => {
+  const since = new Date(Date.now() - 25 * 3_600_000);
+  for (const tenantId of await tenantsWithActivity(handle.db, since)) {
+    const r = await reconcileTenant(handle.db, tenantId, since);
+    if (r.violations.length) logger.error({ tenantId, violations: r.violations }, 'loyalty reconciliation violations');
+  }
+});
+await boss.schedule('loyalty.expire_rewards', '5 * * * *');
+await boss.schedule('loyalty.reconcile', '30 2 * * *');
 logger.info('worker started');
 
 const shutdown = async (signal: string) => {

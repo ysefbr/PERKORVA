@@ -10,7 +10,7 @@ import type { Database } from '../db/schema.js';
 export const JOB_SCHEMA = 'pgboss';
 
 /** Queues known in Phase 1. The full registry (§18.6) grows with each phase. */
-export const QUEUES = ['system.heartbeat', 'customers.export'] as const;
+export const QUEUES = ['system.heartbeat', 'customers.export', 'loyalty.expire_rewards', 'loyalty.reconcile'] as const;
 export type QueueName = (typeof QUEUES)[number];
 
 export function createBoss(connectionString: string, options: { migrate: boolean; supervise?: boolean; schedule?: boolean }): PgBoss {

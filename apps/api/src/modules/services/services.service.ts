@@ -283,7 +283,17 @@ export function updateService(db: Kysely<Database>, t: TenantContext, userId: st
         const limited = await checkLimit(tx, t.tenantId, 'services_limit', await effectiveEntitlements(tx, t.tenantId, now), countActive(tx, t.tenantId));
         if (limited) return limited;
       }
-      // P6: archiving the reward service of the current program version → 409 SERVICE_IN_ACTIVE_REWARD.
+      // §11.4: the current program version's free-service reward must stay an active service.
+      if (body.status === 'archived' && current.status === 'active') {
+        const inReward = await tx
+          .selectFrom('loyalty_programs as p')
+          .innerJoin('loyalty_program_versions as v', (j) => j.onRef('v.tenant_id', '=', 'p.tenant_id').onRef('v.id', '=', 'p.current_version_id'))
+          .select('v.id')
+          .where('p.tenant_id', '=', t.tenantId)
+          .where('v.reward_service_id', '=', id)
+          .executeTakeFirst();
+        if (inReward) return rejected(409, 'SERVICE_IN_ACTIVE_REWARD');
+      }
 
       const priceType = body.priceType ?? current.price_type;
       const needsPrice = priceType === 'fixed' || priceType === 'from';

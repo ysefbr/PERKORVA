@@ -36,8 +36,8 @@ export async function slugAvailable(db: Kysely<Database>, slug: string): Promise
 
 /**
  * POST /onboarding/tenants (plan §14.1 step 3). One transaction under the NEW tenant's context creates
- * the pending tenant, the owner membership, the default location and the audit row. The loyalty
- * program draft arrives with P6.
+ * the pending tenant, the owner membership, the default location, the draft loyalty program and
+ * the audit row.
  */
 export async function createTenant(
   db: Kysely<Database>,
@@ -89,6 +89,8 @@ export async function createTenant(
       const membershipId = uuidv7();
       await tx.insertInto('tenant_memberships').values({ id: membershipId, tenant_id: tenantId, user_id: userId, role: 'owner' }).execute();
       await tx.insertInto('branches').values({ id: uuidv7(), tenant_id: tenantId, name: MAIN_BRANCH[body.locale] }).execute();
+      // §14.1 step 3: a draft loyalty program with no version yet (rules are chosen in the loyalty step).
+      await tx.insertInto('loyalty_programs').values({ id: uuidv7(), tenant_id: tenantId }).execute();
       await recordAudit(tx, {
         tenantId,
         actorType: 'user',
@@ -128,6 +130,7 @@ export async function onboardingStatus(db: Kysely<Database>, t: TenantContext, u
     const roster = await tx.selectFrom('staff_members').select(sql<number>`count(*)::int`.as('n')).where('tenant_id', '=', t.tenantId).executeTakeFirstOrThrow();
     const invited = await tx.selectFrom('invitations').select(sql<number>`count(*)::int`.as('n')).where('tenant_id', '=', t.tenantId).executeTakeFirstOrThrow();
     const address = (tenant.address ?? {}) as { line1?: string };
+    const program = await tx.selectFrom('loyalty_programs').select('current_version_id').where('tenant_id', '=', t.tenantId).executeTakeFirst();
     return ok({
       step: tenant.onboarding_step,
       status: tenant.status,
@@ -137,7 +140,7 @@ export async function onboardingStatus(db: Kysely<Database>, t: TenantContext, u
         { key: 'business_details', done: Boolean(address.line1), optional: false },
         { key: 'services', done: services.n > 0, optional: false },
         { key: 'plan', done: sub !== undefined, optional: false },
-        { key: 'loyalty', done: false, optional: false },
+        { key: 'loyalty', done: program?.current_version_id != null, optional: false },
         { key: 'team', done: members.n > 1 || roster.n > 0 || invited.n > 0, optional: true },
         { key: 'activate', done: tenant.onboarding_step === 'done', optional: false },
       ],

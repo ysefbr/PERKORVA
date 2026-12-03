@@ -36,8 +36,8 @@ export const TOKEN_KEYS: TokenKeys = {
   qrVersion: 1,
 };
 
-export function tenantApp(): TestApp {
-  const raw = createDb(TEST_DB.app, { max: 4 });
+export function tenantApp(opts: { poolMax?: number } = {}): TestApp {
+  const raw = createDb(TEST_DB.app, { max: opts.poolMax ?? 4 });
   const email = new CaptureEmailSender();
   const config = tenantAuthConfig({ allowedOrigin: APP_ORIGIN, csrfSecret: KEY, mfaKey: KEY, publicAppUrl: APP_ORIGIN });
   const boss = createBoss(TEST_DB.app, { migrate: false, supervise: false, schedule: false });
@@ -107,7 +107,7 @@ export async function loginStaff(t: TestApp, email: string, password = STRONG_PA
 /** Any-method request on the tenant surface with Origin, optional session cookie and CSRF token. */
 export function call(
   app: Express,
-  method: 'get' | 'post' | 'patch' | 'delete',
+  method: 'get' | 'post' | 'put' | 'patch' | 'delete',
   path: string,
   s: { cookie?: string | undefined; csrf?: string | undefined } = {},
 ) {

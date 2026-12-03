@@ -46,6 +46,7 @@ export const ListCustomersQuery = z.strictObject({
   homeBranchId: z.uuid().optional(),
   cursor: z.string().max(200).optional(),
   limit: z.coerce.number().int().min(1).max(50).default(25),
+  locale: z.enum(LOCALES).default('fr'),
 });
 export type ListCustomersQuery = z.infer<typeof ListCustomersQuery>;
 
@@ -61,3 +62,5 @@ export const QrResolveBody = z.strictObject({ payload: z.string().max(2048) });
 export const ExportBody = z.strictObject({
   filters: z.strictObject({ status: z.enum(['active', 'deactivated', 'anonymized']).optional() }).default({}),
 });
+
+export const LocaleQuery = z.object({ locale: z.enum(LOCALES).catch('fr') }).loose();
