@@ -11,6 +11,7 @@ import { uuidv7 } from '../../core/ids.js';
 import type { JobQueue } from '../../core/jobs/boss.js';
 import { hitRateLimit } from '../../core/rate-limit/rate-limit.js';
 import type { ObjectStore } from '../../core/storage/object-store.js';
+import type { CaptchaVerifier } from '../../core/captcha/turnstile.js';
 import { checkLimit, effectiveEntitlements, isOutcome, lockTenant, type TenantContext } from '../../core/tenancy/index.js';
 import { cardLinkUrl, credentialStatus, issueCredentials, revokeCredentials, type CredentialDeps } from './credentials.js';
 import type { CreateCustomerBody, ListCustomersQuery, UpdateCustomerBody } from './customers.schemas.js';
@@ -24,6 +25,8 @@ export interface CustomerDeps extends CredentialDeps {
   db: Kysely<Database>;
   store: ObjectStore;
   jobs: JobQueue;
+  /** Turnstile for public self sign-up (§13.1). */
+  captcha: CaptchaVerifier;
 }
 export interface RequestMeta {
   ip: string | null;
@@ -91,7 +94,7 @@ async function mapPhoneRace<T>(run: () => Promise<Outcome<T>>): Promise<Outcome<
   }
 }
 
-async function consentEvent(tx: Tx, tenantId: string, customerId: string, granted: boolean, channels: string[], source: 'card' | 'staff' | 'anonymization', membershipId: string | null, ip: string | null) {
+async function consentEvent(tx: Tx, tenantId: string, customerId: string, granted: boolean, channels: string[], source: 'card' | 'staff' | 'self_signup' | 'anonymization', membershipId: string | null, ip: string | null) {
   await tx
     .insertInto('customer_consent_events')
     .values({ id: uuidv7(), tenant_id: tenantId, customer_id: customerId, granted, channels: granted ? channels : [], source, actor_membership_id: membershipId, ip })
@@ -188,6 +191,56 @@ export async function consentHistory(deps: CustomerDeps, t: TenantContext, userI
 
 // ───────────────────────────── create / edit ─────────────────────────────
 
+export interface NewCustomer {
+  firstName: string;
+  lastName: string | null;
+  phone: string | null;
+  email: string | null;
+  preferredLocale: 'fr' | 'ar' | 'en' | null;
+  homeBranchId: string | null;
+  consent: { granted: boolean; channels: string[] };
+  source: 'staff' | 'self_signup';
+  membershipId: string | null;
+  ip: string | null;
+}
+
+/**
+ * Inserts a customer with a unique member code, the consent event and both credentials. Callers
+ * hold L1 and the customers_limit lock and have checked the phone (staff registration, self sign-up).
+ */
+export async function insertCustomer(tx: Tx, deps: CredentialDeps, tenantId: string, now: Date, c: NewCustomer) {
+  let memberCode = newMemberCode();
+  for (let i = 0; i < 5; i++) {
+    const taken = await tx.selectFrom('customers').select('id').where('tenant_id', '=', tenantId).where('member_code', '=', memberCode).executeTakeFirst();
+    if (!taken) break;
+    memberCode = newMemberCode();
+  }
+  const row = await tx
+    .insertInto('customers')
+    .values({
+      id: uuidv7(),
+      tenant_id: tenantId,
+      member_code: memberCode,
+      first_name: c.firstName,
+      last_name: c.lastName,
+      phone_e164: c.phone,
+      email: c.email,
+      preferred_locale: c.preferredLocale,
+      source: c.source,
+      home_branch_id: c.homeBranchId,
+      marketing_consent_at: c.consent.granted ? now : null,
+      marketing_channels: c.consent.granted ? c.consent.channels : [],
+      created_by_membership_id: c.membershipId,
+    })
+    .returningAll()
+    .executeTakeFirstOrThrow();
+  await consentEvent(tx, tenantId, row.id, c.consent.granted, c.consent.channels, c.source, c.membershipId, c.ip);
+  const { cardLinkToken } = await issueCredentials(tx, deps, tenantId, row.id, c.membershipId, ['card_link', 'qr']);
+  return { row, cardLinkToken: cardLinkToken! };
+}
+
+export { countActive as countActiveCustomers, phoneOwner };
+
 /** POST /t/{slug}/customers (IK): customers_limit under L1c, PHONE_EXISTS, both credentials, handoff QR. */
 export function createCustomer(deps: CustomerDeps, t: TenantContext, userId: string, key: string, body: CreateCustomerBody, meta: RequestMeta) {
   return mapPhoneRace(() =>
@@ -203,36 +256,20 @@ export function createCustomer(deps: CustomerDeps, t: TenantContext, userId: str
         }
         if (await branchMissing(tx, t.tenantId, body.homeBranchId)) return rejected(404, 'BRANCH_NOT_FOUND');
 
-        let memberCode = newMemberCode();
-        for (let i = 0; i < 5; i++) {
-          const taken = await tx.selectFrom('customers').select('id').where('tenant_id', '=', t.tenantId).where('member_code', '=', memberCode).executeTakeFirst();
-          if (!taken) break;
-          memberCode = newMemberCode();
-        }
-        const consent = body.marketingConsent;
-        const row = await tx
-          .insertInto('customers')
-          .values({
-            id: uuidv7(),
-            tenant_id: t.tenantId,
-            member_code: memberCode,
-            first_name: body.firstName,
-            last_name: body.lastName ?? null,
-            phone_e164: body.phone ?? null,
-            email: body.email ?? null,
-            preferred_locale: body.preferredLocale ?? null,
-            source: 'staff',
-            home_branch_id: body.homeBranchId ?? null,
-            marketing_consent_at: consent.granted ? now : null,
-            marketing_channels: consent.granted ? consent.channels : [],
-            created_by_membership_id: t.membershipId,
-          })
-          .returningAll()
-          .executeTakeFirstOrThrow();
-        await consentEvent(tx, t.tenantId, row.id, consent.granted, consent.channels, 'staff', t.membershipId, meta.ip);
-        const { cardLinkToken } = await issueCredentials(tx, deps, t.tenantId, row.id, t.membershipId, ['card_link', 'qr']);
+        const { row, cardLinkToken } = await insertCustomer(tx, deps, t.tenantId, now, {
+          firstName: body.firstName,
+          lastName: body.lastName ?? null,
+          phone: body.phone ?? null,
+          email: body.email ?? null,
+          preferredLocale: body.preferredLocale ?? null,
+          homeBranchId: body.homeBranchId ?? null,
+          consent: body.marketingConsent,
+          source: 'staff',
+          membershipId: t.membershipId,
+          ip: meta.ip,
+        });
         await recordAudit(tx, { tenantId: t.tenantId, actorType: 'user', actorUserId: userId, actorMembershipId: t.membershipId, action: 'customer.created', targetType: 'customer', targetId: row.id, ...meta });
-        const url = cardLinkUrl(deps, cardLinkToken!);
+        const url = cardLinkUrl(deps, cardLinkToken);
         return ok({ customer: customerView(row), cardLinkUrl: url, handoffQr: { value: url } }, 201);
       }),
     ),

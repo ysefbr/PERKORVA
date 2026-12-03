@@ -1,0 +1,23 @@
+# ADR 0010 — Phase 7 customer card
+
+- Status: accepted
+- Date: 2026-12-03
+- Plan references: §2 (stack), §13.1, §19.9, §20, §23 (C-01–C-11, §23.2–§23.4), §28 P7
+
+| # | Topic | Decision | Reason |
+| --- | --- | --- | --- |
+| 1 | Card runtime (owner decision, 2026-12-03) | `apps/card` builds with `@preact/preset-vite`: the code is written against the React API and `react` / `react-dom` resolve to `preact/compat` (Preact 10.29, pinned for every workspace with an npm override). i18next (DEC-18) is kept. The dashboard and admin apps keep React | The plan's own stack for the card (React 19 ≈ 65 KB + i18next ≈ 17 KB + qrcode ≈ 9 KB gzip) already exceeds the §23.4 budget of 90 KB before any card code. Result: initial card JS ≈ 52 KB gzip |
+| 2 | Routing | A 60-line router (`src/router.tsx`, history API) instead of React Router on the card | Seven fixed paths; React Router would cost a large share of the budget |
+| 3 | Lazy pages | Card home and device list are initial; rewards, history, info, sign-up and lost-card load on demand | §23.4 |
+| 4 | Zod out of the card | `@lp/contracts/money` subpath export (like `@lp/ui/qr`) | The contracts index pulls Zod (≈ 25 KB gzip) |
+| 5 | Offline data | The page keeps the last successful `GET /public/card` per card in Cache Storage under `sha256(token)` and a device list (display data + the card URL) in localStorage. Network first with a 4-second timeout; cached copy shown "Offline · last updated …"; days 8–30 with the QR hidden; deleted after 30 days and on 404/410 or "Remove from this device"; refresh on `online`, focus and visibility | §23.3, DEC-17. The service worker caches only the app shell (network-first navigations, cache-first hashed assets) and never intercepts `/api/*` |
+| 6 | Card API additions | `GET /public/card` adds plain-words rule values (points per visit, amount unit, points per unit, validity, currency), `remaining`, locations (address and map position per `showAddress`, hours per `showOpeningHours`), the category name and the consent state with the channels the business uses (all three until it configures notifications). New `GET /public/card/visits` and `/rewards` (cursor pages of 20) | C-01, C-03–C-05, C-07 need them; the card never shows the customer's phone or last name, staff or prices |
+| 7 | History content | Confirmed visits (date, location, services, points, eligible amount for spend-based visits) and owner adjustments grouped per adjustment (shown "Adjustment by {business}", partial refunds included). Voided visits hidden | §23.1 C-04 |
+| 8 | Reward history | Rewards cancelled by a recalculation are not listed | They were replaced by the recalculated reward; showing both confuses customers |
+| 9 | Self sign-up | `GET`/`POST /public/join/{slug}` with a resolver returning only `(tenant_id, status)` (`0011_public_join`). Every closed case (unknown, archived, not operating, sign-up off) answers the same 404. Existing phone and full plan both answer the same `202 {message}`; the owner gets an audit row (`customer.self_signup_duplicate` / `customer.self_signup_blocked`) until notifications (P9). 5 per hour per IP | §13.1, §19.9, no enumeration |
+| 10 | Turnstile | `CaptchaVerifier` interface; siteverify is called before any transaction and fails closed. `TURNSTILE_SECRET_KEY` is required in staging and production; development uses Cloudflare's documented always-pass test secret and site key; tests use a fake | EXT-11 keys are not issued yet. Production CSP must allow `challenges.cloudflare.com` on `/j/*` only (§4.4) |
+| 11 | Wallet buttons (C-06) | Not rendered: the API reports `wallet: {apple: false, google: false}` until wallet passes ship | §18 is Phase 11 |
+| 12 | Install prompt (C-11) | Shown from the second opening of a card, or right after self sign-up: the Android install button when the browser offers it, otherwise the iOS "Share → Add to Home Screen" steps; dismissible | §23.1 |
+| 13 | Home-screen identity | The card sets `document.title` and `apple-mobile-web-app-title` to the business name; no per-business icon until logo uploads exist | §23.2 (logos are not uploaded yet) |
+| 14 | Forbidden terms | `apps/card/test/forbidden-terms.test.ts` scans the card strings, the dashboard strings (fr/ar/en) and the built card bundle for balance / catalogue / "spend your points" wording and industry terms | §28 P7 acceptance. It found and fixed an Arabic dashboard label that said "balance" (رصيد) |
+| 15 | Not measured here | LCP on throttled 4G and the Playwright PWA tests need a browser; the 7/30-day and 410-purge rules are unit-tested on the device store instead | No browser in this environment |

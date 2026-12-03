@@ -3,7 +3,10 @@ import { z } from 'zod';
 import { LOCALES } from '@lp/contracts';
 import { clientIp } from '../../core/auth/middleware.js';
 import { parseWith, sendOutcome } from '../../core/http/problem.js';
-import { enforceRateLimit } from '../../core/rate-limit/rate-limit.js';
+import { enforceRateLimit, RULES } from '../../core/rate-limit/rate-limit.js';
+import { phoneE164 } from '../../core/validation/fields.js';
+import { Consent } from '../customers/customers.schemas.js';
+import * as join from './join.service.js';
 import { isOutcome } from '../../core/tenancy/index.js';
 import type { CustomerDeps } from '../customers/index.js';
 import * as card from './card.service.js';
@@ -13,6 +16,7 @@ const ConsentBody = z
   .refine((c) => c.granted || c.channels.length === 0, { message: 'channels require consent', path: ['channels'] });
 
 const CARD_RULE = { name: 'card:ip', limit: 120, windowSeconds: 60 };
+const PageQuery = z.object({ cursor: z.string().max(200).optional().catch(undefined), locale: z.enum(LOCALES).catch('fr') }).loose();
 
 /**
  * CORS for the customer card app (plan §4.4, §20): exactly the card origin, NO credentials — the card
@@ -26,7 +30,7 @@ function cardCors(cardOrigin: string): RequestHandler {
       res.setHeader('Access-Control-Allow-Origin', cardOrigin);
       res.setHeader('Vary', 'Origin');
       if (req.method === 'OPTIONS') {
-        res.setHeader('Access-Control-Allow-Methods', 'GET, PUT');
+        res.setHeader('Access-Control-Allow-Methods', 'GET, PUT, POST');
         res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
         res.setHeader('Access-Control-Max-Age', '600');
         res.status(204).end();
@@ -53,6 +57,19 @@ export function publicCardRouter(deps: CustomerDeps): Router {
     sendOutcome(res, await card.getCard(deps, subject, locale));
   });
 
+  r.get('/visits', async (req, res) => {
+    const subject = await card.authenticateCard(deps, req.header('authorization'));
+    if (isOutcome(subject)) return sendOutcome(res, subject);
+    sendOutcome(res, await card.cardVisits(deps, subject, PageQuery.parse(req.query).cursor));
+  });
+
+  r.get('/rewards', async (req, res) => {
+    const subject = await card.authenticateCard(deps, req.header('authorization'));
+    if (isOutcome(subject)) return sendOutcome(res, subject);
+    const q = PageQuery.parse(req.query);
+    sendOutcome(res, await card.cardRewards(deps, subject, q.cursor, q.locale));
+  });
+
   r.put('/consent', async (req, res) => {
     const subject = await card.authenticateCard(deps, req.header('authorization'));
     if (isOutcome(subject)) return sendOutcome(res, subject);
@@ -60,5 +77,28 @@ export function publicCardRouter(deps: CustomerDeps): Router {
     sendOutcome(res, await card.setConsent(deps, subject, body.granted, body.channels, clientIp(req)));
   });
 
+  return r;
+}
+
+const JoinBody = z.strictObject({
+  firstName: z.string().trim().min(1).max(60),
+  phone: phoneE164(),
+  consent: Consent,
+  turnstileToken: z.string().min(1).max(2048),
+  locale: z.enum(LOCALES).default('fr'),
+});
+
+/** /api/v1/public/join/:slug — public self sign-up (C-08), card-origin CORS, no cookies. */
+export function publicJoinRouter(deps: CustomerDeps): Router {
+  const r = Router();
+  r.use(cardCors(new URL(deps.cardAppUrl).origin));
+  r.get('/:slug', async (req, res) => {
+    await enforceRateLimit(deps.db, CARD_RULE, clientIp(req) ?? 'unknown');
+    sendOutcome(res, await join.joinInfo(deps, String(req.params.slug), PageQuery.parse(req.query).locale));
+  });
+  r.post('/:slug', async (req, res) => {
+    await enforceRateLimit(deps.db, RULES.joinPerIp, clientIp(req) ?? 'unknown');
+    sendOutcome(res, await join.join(deps, String(req.params.slug), parseWith(JoinBody, req.body), clientIp(req)));
+  });
   return r;
 }

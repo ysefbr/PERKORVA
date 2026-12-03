@@ -29,6 +29,9 @@ export interface TestApp {
 }
 
 export const CARD_APP_URL = 'https://card.test.invalid';
+/** Turnstile stand-in: this token passes, any other fails (no network in tests). */
+export const CAPTCHA_OK = 'turnstile-test-pass';
+const FAKE_CAPTCHA = { verify: async (token: string) => token === CAPTCHA_OK };
 export const TOKEN_KEYS: TokenKeys = {
   peppers: new Map([[1, Buffer.alloc(32, 3)]]),
   pepperVersion: 1,
@@ -48,7 +51,7 @@ export function tenantApp(opts: { poolMax?: number } = {}): TestApp {
     logger: silent,
     ping: async () => {},
     auth: { db: raw.db, config, email },
-    customers: { tokens: TOKEN_KEYS, cardAppUrl: CARD_APP_URL, store, jobs: pgBossQueue(boss, started) },
+    customers: { tokens: TOKEN_KEYS, cardAppUrl: CARD_APP_URL, store, jobs: pgBossQueue(boss, started), captcha: FAKE_CAPTCHA },
   });
   const handle: DbHandle = {
     ...raw,

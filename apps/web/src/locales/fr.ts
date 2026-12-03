@@ -296,6 +296,7 @@ export const fr = {
     selfSignup: 'Inscription libre des clients (QR « Rejoindre »)',
     voidWindow: 'Délai d’annulation d’une visite par l’équipe (minutes)',
     voidWindowHint: 'De 0 à 60 minutes. Les responsables peuvent annuler plus tard.',
+    joinPoster: { title: 'Rejoignez le programme de fidélité de {{business}}', qr: 'Code QR d’inscription', print: 'Imprimer l’affiche' },
   },
   reauth: {
     title: 'Confirmez votre mot de passe',

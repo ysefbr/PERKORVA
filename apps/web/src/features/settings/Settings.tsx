@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { useForm, type FieldValues, type UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { QRCode } from '@lp/ui/qr';
 import { z } from 'zod';
 import { api } from '../../lib/api.js';
 import { applyServerErrors, errorMessage } from '../../lib/forms.js';
@@ -191,7 +192,28 @@ function CardAndRulesSection() {
           </Button>
         </div>
       </form>
+      {settings.selfSignupEnabled ? <JoinPoster /> : null}
     </Section>
+  );
+}
+
+/** B-17 "Join" poster: the self sign-up QR (C-08) to print and display at the counter. */
+const CARD_APP_URL = (import.meta.env.VITE_CARD_APP_URL as string | undefined) ?? 'http://localhost:5175';
+function JoinPoster() {
+  const { t } = useTranslation();
+  const d = useTenantDetails();
+  const url = `${CARD_APP_URL.replace(/\/$/, '')}/j/${d.tenant.slug}`;
+  return (
+    <div className="mt-4 flex flex-col items-center gap-2 rounded-xl border border-neutral-200 p-4 text-center print:border-0 dark:border-neutral-700">
+      <p className="text-lg font-semibold">{t('settings.joinPoster.title', { business: d.tenant.name })}</p>
+      <QRCode value={url} label={t('settings.joinPoster.qr')} className="w-48" />
+      <p className="text-sm" dir="ltr">
+        {url}
+      </p>
+      <Button variant="secondary" className="print:hidden" onClick={() => window.print()}>
+        {t('settings.joinPoster.print')}
+      </Button>
+    </div>
   );
 }
 

@@ -60,6 +60,12 @@ describe('loadEnv — credential separation (plan §3.1, §5.9, §27.3)', () => 
     }
   });
 
+  it('requires a real Turnstile secret in staging and production only (EXT-11)', () => {
+    expect(() => loadEnv('api-tenant', { ...tenantEnv, APP_ENV: 'production' })).toThrow(/TURNSTILE_SECRET_KEY/);
+    expect(loadEnv('api-tenant', { ...tenantEnv, APP_ENV: 'staging', TURNSTILE_SECRET_KEY: 'secret' }).TURNSTILE_SECRET_KEY).toBe('secret');
+    expect(loadEnv('api-tenant', tenantEnv).TURNSTILE_SECRET_KEY).toBeUndefined();
+  });
+
   it('requires SURFACE to match the process kind', () => {
     expect(() => loadEnv('api-tenant', { ...tenantEnv, SURFACE: 'platform' })).toThrow(EnvError);
   });

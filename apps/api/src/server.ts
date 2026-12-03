@@ -3,6 +3,7 @@ import { buildApp, type Surface } from './app.js';
 import { loadEnv } from './config/env.js';
 import { platformAuthConfig, tenantAuthConfig } from './core/auth/config.js';
 import { tokenKeysFromEnv } from './core/crypto/tokens.js';
+import { TURNSTILE_TEST_SECRET, turnstileVerifier } from './core/captcha/turnstile.js';
 import { createDb } from './core/db/pool.js';
 import { createBoss, pgBossQueue } from './core/jobs/boss.js';
 import { LocalObjectStore } from './core/storage/object-store.js';
@@ -41,6 +42,7 @@ function boot() {
     cardAppUrl: env.CARD_APP_URL,
     store: new LocalObjectStore(env.OBJECT_STORE_DIR),
     jobs: pgBossQueue(boss, boss.start()),
+    captcha: turnstileVerifier(env.TURNSTILE_SECRET_KEY ?? TURNSTILE_TEST_SECRET),
   };
   return { env, logger, handle, auth: { db: handle.db, config, email }, customers };
 }

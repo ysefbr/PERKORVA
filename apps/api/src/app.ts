@@ -6,7 +6,7 @@ import { errorHandler, notFoundHandler } from './core/http/problem.js';
 import { requestContext } from './core/http/request-context.js';
 import { meRouter, platformAuthRouter, tenantAuthRouter } from './modules/auth/auth.routes.js';
 import type { AuthDeps } from './modules/auth/auth.service.js';
-import { publicCardRouter } from './modules/card/index.js';
+import { publicCardRouter, publicJoinRouter } from './modules/card/index.js';
 import { customersRouter, exportsRouter, qrRouter, type CustomerDeps } from './modules/customers/index.js';
 import { branchesRouter } from './modules/branches/index.js';
 import { categoryChangeRouter } from './modules/category-change/index.js';
@@ -70,6 +70,7 @@ export function buildApp({ surface, logger, ping, auth, customers }: AppDeps): E
     const customerDeps: CustomerDeps | undefined = surface === 'tenant' && customers ? { ...customers, db: auth.db } : undefined;
     // Public card API: bearer `Card` token, its own CORS, OUTSIDE the session chain (§4.4).
     if (customerDeps) app.use('/api/v1/public/card', publicCardRouter(customerDeps));
+    if (customerDeps) app.use('/api/v1/public/join', publicJoinRouter(customerDeps));
     // Session-cookie surfaces: credentialed CORS for one origin, exact-Origin guard, session loading.
     // Public card endpoints and webhooks (later phases) are mounted OUTSIDE this chain (§4.4).
     app.use(base, cors(auth.config), originGuard(auth.config), authenticate(auth.db, auth.config));

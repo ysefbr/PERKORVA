@@ -9,6 +9,11 @@
       "source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./money": {
+      "source": "./src/money.ts",
+      "types": "./dist/money.d.ts",
+      "default": "./dist/money.js"
     }
   },
   "scripts": {

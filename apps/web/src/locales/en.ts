@@ -296,6 +296,7 @@ export const en: Messages = {
     selfSignup: 'Customer self sign-up ("Join" QR)',
     voidWindow: 'Staff visit void window (minutes)',
     voidWindowHint: '0 to 60 minutes. Managers can void later.',
+    joinPoster: { title: 'Join the {{business}} loyalty program', qr: 'Sign-up QR code', print: 'Print the poster' },
   },
   reauth: {
     title: 'Confirm your password',

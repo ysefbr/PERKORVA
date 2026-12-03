@@ -297,6 +297,7 @@ export const ar: Messages = {
     selfSignup: 'تسجيل العملاء الذاتي (رمز QR «انضم»)',
     voidWindow: 'مهلة إلغاء الزيارة للفريق (بالدقائق)',
     voidWindowHint: 'من 0 إلى 60 دقيقة. يمكن للمسؤولين الإلغاء لاحقًا.',
+    joinPoster: { title: 'انضم إلى برنامج الولاء لدى {{business}}', qr: 'رمز QR للتسجيل', print: 'طباعة الملصق' },
   },
   reauth: {
     title: 'أكّد كلمة المرور',
@@ -604,7 +605,7 @@ export const ar: Messages = {
       cycle: 'البطاقة',
       points: 'النقاط',
       types: { visit_earn: 'زيارة', visit_reversal: 'إلغاء زيارة', manual_adjustment: 'تعديل', recalc_reversal: 'إعادة احتساب (سحب)', recalc_rebook: 'إعادة احتساب (نقل)' },
-      kinds: { goodwill: 'مبادرة', correction: 'تصحيح', migration: 'نقل رصيد سابق', partial_refund: 'استرجاع جزئي' },
+      kinds: { goodwill: 'مبادرة', correction: 'تصحيح', migration: 'نقل تقدّم سابق', partial_refund: 'استرجاع جزئي' },
     },
   },
 };

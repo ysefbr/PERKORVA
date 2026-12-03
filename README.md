@@ -28,9 +28,14 @@ cp .env.example .env              # dev-only credentials
 DATABASE_URL_OWNER=postgres://lp_owner:dev_owner_pw@localhost:54329/loyalty npm run db:migrate
 npm run dev:api                   # http://localhost:3000/healthz (loads the root .env)
 npm run dev:web                   # http://localhost:5173 (proxies /api to :3000, same-origin)
-npm run dev:card                  # http://localhost:5175 customer card (/c/<token>; proxies /api)
+npm run dev:card                  # http://localhost:5175 customer card (/c/<token>, /j/<slug>; proxies /api)
 npm run dev:worker -w @lp/api     # background jobs (customer exports)
 ```
+
+The customer card runs on Preact (ADR 0010). Its service worker is active only in a production build:
+`npm run build -w @lp/card && npx vite preview --port 5175` (inside `apps/card`). The sign-up page uses
+Cloudflare's always-pass Turnstile test site key unless `VITE_TURNSTILE_SITE_KEY` is set; the dashboard's
+"Join" poster links to `VITE_CARD_APP_URL` (default `http://localhost:5175`).
 
 With `EMAIL_MODE=log`, verification and reset links are logged only at `LOG_LEVEL=debug` (they carry single-use tokens).
 

@@ -1,1 +1,1 @@
-export { publicCardRouter } from './card.routes.js';
+export { publicCardRouter, publicJoinRouter } from './card.routes.js';

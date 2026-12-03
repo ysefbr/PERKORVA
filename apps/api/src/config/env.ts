@@ -46,6 +46,12 @@ const schemas = {
     /** Customer card app base URL (card.DOMAIN); card links are `${CARD_APP_URL}/c/{token}`. */
     CARD_APP_URL: z.string().url(),
     OBJECT_STORE_DIR: z.string().min(1).default('.data/objects'),
+    /** Cloudflare Turnstile secret for self sign-up (EXT-11). Required in staging and production. */
+    TURNSTILE_SECRET_KEY: z.string().min(1).optional(),
+  }).superRefine((e, ctx) => {
+    if ((e.APP_ENV === 'staging' || e.APP_ENV === 'production') && !e.TURNSTILE_SECRET_KEY) {
+      ctx.addIssue({ code: 'custom', path: ['TURNSTILE_SECRET_KEY'], message: 'required in staging and production' });
+    }
   }),
   'api-platform': common.extend({
     SURFACE: z.literal('platform'),
