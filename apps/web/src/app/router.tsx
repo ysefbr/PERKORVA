@@ -22,6 +22,8 @@ const Settings = lazy(() => import('../features/settings/Settings.js').then((m) 
 const Locations = lazy(() => import('../features/locations/Locations.js').then((m) => ({ default: m.Locations })));
 const ServicesStep = lazy(() => import('../onboarding/OnboardingSteps.js').then((m) => ({ default: m.ServicesStep })));
 const TeamStep = lazy(() => import('../onboarding/OnboardingSteps.js').then((m) => ({ default: m.TeamStep })));
+const LoyaltyStep = lazy(() => import('../onboarding/OnboardingSteps.js').then((m) => ({ default: m.LoyaltyStep })));
+const LoyaltySettings = lazy(() => import('../features/loyalty/LoyaltySettings.js').then((m) => ({ default: m.LoyaltySettings })));
 const Services = lazy(() => import('../features/services/Services.js').then((m) => ({ default: m.Services })));
 const Team = lazy(() => import('../features/team/Team.js').then((m) => ({ default: m.Team })));
 const CategoryChange = lazy(() => import('../features/settings/CategoryChange.js').then((m) => ({ default: m.CategoryChange })));
@@ -70,12 +72,14 @@ export const router = createBrowserRouter([
           { path: 'onboarding/details', element: page(DetailsStep) },
           { path: 'onboarding/services', element: page(ServicesStep) },
           { path: 'onboarding/plan', element: page(PlanStep) },
+          { path: 'onboarding/loyalty', element: page(LoyaltyStep) },
           { path: 'onboarding/team', element: page(TeamStep) },
           { path: 'onboarding/finish', element: page(FinishStep) },
           { path: 'settings', element: page(Settings) },
           { path: 'settings/locations', element: page(Locations) },
           { path: 'settings/category', element: page(CategoryChange) },
           { path: 'services', element: page(Services) },
+          { path: 'loyalty', element: page(LoyaltySettings) },
           { path: 'team', element: page(Team) },
           { path: 'scan', element: page(Scanner) },
           { path: 'customers', element: page(Customers) },

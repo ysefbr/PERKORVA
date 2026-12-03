@@ -1,6 +1,6 @@
 # Phase 6 status (plan §28 P6 — loyalty engine)
 
-Updated 2026-12-03.
+Updated 2026-12-03 (screens added).
 
 ## Done and verified (backend)
 
@@ -26,9 +26,18 @@ Totals: **165 database tests** and the unit suites pass; lint and typecheck clea
 - [x] The §11.15 worked examples pass as integration tests.
 - [x] A plan without `per_amount` cannot create such a version.
 
-## Not done yet: frontend
+## Done: Phase 6 screens
 
-B-12 rules form and preview, the onboarding loyalty and activate steps, profile cycles and ledger tabs, and the loyalty section of the category-change preview.
+| Screen | Route | What |
+| --- | --- | --- |
+| B-12 | `/t/:slug/loyalty` | Summary in plain words, activate / pause with confirmation, rules form adapting to the earning model (models outside the plan locked), eligible services (points per service for `per_service`), reward type fields, validity, cooldown presets, category template shortcut, live server preview, "keeps previous rules" confirmation, version history |
+| B-02 step 6 | `/t/:slug/onboarding/loyalty` | Template cards ("10 visites → Coupe offerte") or start from scratch, then the same form |
+| B-02 step 8 | `/t/:slug/onboarding/finish` | Summary and "Activate the program", then register the first customer or open the scanner |
+| B-07 | `/t/:slug/customers/:id` | Progress (`ProgressDisplay`: dots ≤ 20, bar above), available rewards, Rewards / Cards (cycles) / Movements (ledger) / Consent tabs |
+| Elsewhere | — | Progress and rewards in the customer list and after a scan (with the cooldown time); loyalty section in the category-change preview; "Finish setting up" on the home page; progress and rewards on the customer card |
+
+Verified: typecheck, lint, every literal translation key present in fr (en/ar typed against fr), production builds (initial JS ≈ 177 KB gzip), and a smoke run through the web and card proxies (template → preview → save v1 → activate → visit → cooldown → profile tabs → card → category-change preview).
+Not yet checked by hand in a browser.
 
 ## Configuration
 

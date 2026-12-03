@@ -10,7 +10,8 @@ import { z } from 'zod';
 import { api } from '../lib/api.js';
 import { applyServerErrors, errorMessage } from '../lib/forms.js';
 import { useTenantDetails } from '../lib/outlet.js';
-import { useInvalidateTenant, useOnboarding, usePlans } from '../lib/queries.js';
+import { useInvalidateTenant, useOnboarding, usePlans, useProgram } from '../lib/queries.js';
+import { describeRules } from '../features/loyalty/LoyaltySettings.js';
 import { Stepper } from './Stepper.js';
 
 /** `/t/:slug/onboarding`: resume at the first unfinished step (B-02 "resume at onboarding_step"). */
@@ -21,7 +22,18 @@ export function OnboardingResume() {
   if (status.isPending) return <Spinner label={t('common.loading')} />;
   if (status.isError) return <Alert tone="danger">{errorMessage(t, status.error)}</Alert>;
   const done = (key: string) => status.data.checklist.find((c) => c.key === key)?.done;
-  const next = !done('business_details') ? 'details' : !done('services') ? 'services' : !done('plan') ? 'plan' : 'team';
+  const pending = status.data.status === 'pending';
+  const next = !done('business_details')
+    ? 'details'
+    : !done('services') && pending
+      ? 'services'
+      : !done('plan')
+        ? 'plan'
+        : !done('loyalty')
+          ? 'loyalty'
+          : !done('team') && !done('activate')
+            ? 'team'
+            : 'finish';
   return <Navigate to={`/t/${slug}/onboarding/${next}`} replace />;
 }
 
@@ -129,10 +141,10 @@ export function PlanStep() {
     mutationFn: (planCode: string) => api(`/t/${d.tenant.slug}/onboarding/start-trial`, { method: 'POST', body: { planCode, billingInterval: interval } }),
     onSuccess: async () => {
       await invalidate();
-      void navigate(`/t/${d.tenant.slug}/onboarding/team`, { replace: true });
+      void navigate(`/t/${d.tenant.slug}/onboarding/loyalty`, { replace: true });
     },
   });
-  if (d.tenant.status !== 'pending') return <Navigate to={`/t/${d.tenant.slug}/onboarding/team`} replace />;
+  if (d.tenant.status !== 'pending') return <Navigate to={`/t/${d.tenant.slug}/onboarding/loyalty`} replace />;
   return (
     <>
       <Stepper current="plan" />
@@ -178,25 +190,62 @@ export function PlanStep() {
   );
 }
 
-/** End of the P3 wizard: summary and what comes next. */
+/** B-02 step 8 "Activate" (§14.1 step 9): summary, then the program goes live and onboarding ends. */
 export function FinishStep() {
   const { t, i18n } = useTranslation();
   const d = useTenantDetails();
+  const program = useProgram(d.tenant.slug);
+  const invalidate = useInvalidateTenant(d.tenant.slug);
+  const activate = useMutation({
+    mutationFn: () => api(`/t/${d.tenant.slug}/onboarding/activate-program`, { method: 'POST' }),
+    onSuccess: () => invalidate(),
+  });
+  if (program.isPending) return <Spinner label={t('common.loading')} />;
+  const v = program.data?.version ?? null;
+  const live = program.data?.status === 'active' && d.tenant.onboardingStep === 'done';
   return (
     <>
       <Stepper current="finish" />
-      <h1 className="mb-4 text-2xl font-semibold">{t('onboarding.finish.title')}</h1>
+      <h1 className="mb-4 text-2xl font-semibold">{live ? t('onboarding.finish.title') : t('onboarding.finish.activateTitle')}</h1>
       <Card className="flex flex-col gap-2">
         <p>
           <strong>{d.tenant.name}</strong> · {d.category.name}
         </p>
         {d.entitlements.planCode ? <p>{t('onboarding.finish.plan', { plan: d.entitlements.planCode })}</p> : null}
         {d.tenant.trialEndsAt ? <p>{t('banner.trial', { date: new Date(d.tenant.trialEndsAt).toLocaleDateString(i18n.language) })}</p> : null}
+        {v ? <p>{describeRules(t, i18n.language, d.tenant.currency, v)}</p> : null}
       </Card>
-      <p className="my-4">{t('onboarding.finish.next')}</p>
-      <Link to={`/t/${d.tenant.slug}`} className="inline-flex min-h-12 items-center rounded-lg bg-brand-600 px-4 font-medium text-white">
-        {t('onboarding.finish.open')}
-      </Link>
+      {activate.isError ? (
+        <div className="mt-4">
+          <Alert tone="danger">{errorMessage(t, activate.error)}</Alert>
+        </div>
+      ) : null}
+      {!v ? (
+        <div className="mt-4 flex flex-col items-start gap-3">
+          <Alert tone="warning">{t('onboarding.finish.noProgram')}</Alert>
+          <Link to={`/t/${d.tenant.slug}/onboarding/loyalty`} className="underline">
+            {t('onboarding.steps.loyalty')}
+          </Link>
+        </div>
+      ) : live ? (
+        <>
+          <p className="my-4">{t('onboarding.finish.next')}</p>
+          <div className="flex flex-wrap gap-3">
+            <Link to={`/t/${d.tenant.slug}/customers/new`} className="inline-flex min-h-12 items-center rounded-lg bg-brand-600 px-4 font-medium text-white">
+              {t('home.nextCustomer')}
+            </Link>
+            <Link to={`/t/${d.tenant.slug}/scan`} className="inline-flex min-h-12 items-center rounded-lg px-4 font-medium ring-1 ring-current/20">
+              {t('nav.scan')}
+            </Link>
+          </div>
+        </>
+      ) : (
+        <div className="mt-4">
+          <Button disabled={activate.isPending} onClick={() => activate.mutate()}>
+            {t('onboarding.finish.activate')}
+          </Button>
+        </div>
+      )}
     </>
   );
 }

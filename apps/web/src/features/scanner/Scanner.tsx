@@ -1,4 +1,5 @@
-import { Alert, Badge, Button, Card, Input, Spinner } from '@lp/ui';
+import { Alert, Badge, Button, Card, Input, ProgressDisplay, Spinner } from '@lp/ui';
+import { progressLabel } from '../customers/LoyaltyTabs.js';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -66,7 +67,7 @@ function ManualSearch() {
 
 /** B-04 Scanner (`/t/:slug/scan`, qr:resolve). Resolution never records a visit (that is B-08, P6). */
 export function Scanner() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const d = useTenantDetails();
   const slug = d.tenant.slug;
   const video = useRef<HTMLVideoElement>(null);
@@ -76,7 +77,7 @@ export function Scanner() {
   const [torch, setTorch] = useState(false);
 
   const resolve = useMutation({
-    mutationFn: (payload: string) => api<QrResolution>(`/t/${slug}/qr/resolve`, { method: 'POST', body: { payload } }),
+    mutationFn: (payload: string) => api<QrResolution>(`/t/${slug}/qr/resolve?locale=${i18n.language}`, { method: 'POST', body: { payload } }),
   });
   const resolveRef = useRef(resolve.mutate);
   resolveRef.current = resolve.mutate;
@@ -157,6 +158,13 @@ export function Scanner() {
             </p>
             <span className="font-mono">{resolve.data.customer.memberCode}</span>
           </div>
+          {resolve.data.progress ? <ProgressDisplay earned={resolve.data.progress.earnedPoints} required={resolve.data.progress.requiredPoints} label={progressLabel(t, resolve.data.progress)} /> : null}
+          {resolve.data.availableRewards.map((r) => (
+            <p key={r.id} className="flex items-center gap-2">
+              <Badge tone="success">{t('loyalty.rewardStatus.available')}</Badge> {r.text}
+            </p>
+          ))}
+          {resolve.data.cooldownUntil ? <Alert tone="info">{t('scanner.cooldown', { time: new Date(resolve.data.cooldownUntil).toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit' }) })}</Alert> : null}
           <div className="flex flex-wrap gap-2">
             <Link to={`/t/${slug}/customers/${resolve.data.customer.id}`} className="inline-flex min-h-12 items-center rounded-lg bg-brand-600 px-4 font-medium text-white">
               {t('customers.openProfile')}

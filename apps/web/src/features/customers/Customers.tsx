@@ -76,7 +76,7 @@ export function Customers() {
     queryKey: [...keys.customers(slug), q, filter],
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) => {
-      const p = new URLSearchParams({ limit: '25' });
+      const p = new URLSearchParams({ limit: '25', locale: i18n.language });
       if (q) p.set('q', q);
       if (filter === 'active' || filter === 'deactivated') p.set('status', filter);
       if (filter === 'inactive') p.set('inactiveDays', String(INACTIVE_DAYS));
@@ -147,7 +147,15 @@ export function Customers() {
                   <span dir="ltr">{c.phoneMasked ?? '—'}</span> · <span className="font-mono">{c.memberCode}</span>
                 </span>
               </span>
-              <span className="text-sm text-neutral-500">{t('customers.lastVisit', { date: formatDate(c.lastVisitAt, i18n.language) })}</span>
+              <span className="flex flex-col items-end text-sm">
+                {c.progress ? (
+                  <span dir="auto">
+                    {c.progress.earnedPoints}/{c.progress.requiredPoints} {c.progress.unitLabelPlural}
+                    {c.availableRewards?.length ? <Badge tone="success">{t('loyalty.rewardsCount', { count: c.availableRewards.length })}</Badge> : null}
+                  </span>
+                ) : null}
+                <span className="text-neutral-500">{t('customers.lastVisit', { date: formatDate(c.lastVisitAt, i18n.language) })}</span>
+              </span>
             </Link>
           </li>
         ))}

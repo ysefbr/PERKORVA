@@ -14,6 +14,10 @@ export const resources = {
         memberCode: 'Code membre',
         qrLabel: 'Mon code QR de fidélité',
         show: 'Montrez ce code à chaque passage.',
+        progress: '{{earned}} sur {{required}} {{unit}} avant : {{reward}}',
+        paused: 'Le programme est en pause : vos récompenses restent utilisables.',
+        rewards: 'Vos récompenses',
+        until: 'Jusqu’au {{date}}',
       },
       errors: {
         GENERIC: 'Un problème est survenu. Réessayez plus tard.',
@@ -36,6 +40,10 @@ export const resources = {
         memberCode: 'رمز العضو',
         qrLabel: 'رمز QR الخاص ببطاقة الولاء',
         show: 'اعرض هذا الرمز في كل زيارة.',
+        progress: '{{earned}} من {{required}} {{unit}} قبل: {{reward}}',
+        paused: 'البرنامج متوقف مؤقتًا: تبقى مكافآتك صالحة.',
+        rewards: 'مكافآتك',
+        until: 'حتى {{date}}',
       },
       errors: {
         GENERIC: 'حدث خطأ. حاول مرة أخرى لاحقًا.',
@@ -58,6 +66,10 @@ export const resources = {
         memberCode: 'Member code',
         qrLabel: 'My loyalty QR code',
         show: 'Show this code on every visit.',
+        progress: '{{earned}} of {{required}} {{unit}} before: {{reward}}',
+        paused: 'The program is paused: your rewards stay valid.',
+        rewards: 'Your rewards',
+        until: 'Until {{date}}',
       },
       errors: {
         GENERIC: 'Something went wrong. Please try again later.',

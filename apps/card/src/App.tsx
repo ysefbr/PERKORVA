@@ -1,4 +1,4 @@
-import { CategoryIcon, LanguageSwitcher, Spinner } from '@lp/ui';
+import { CategoryIcon, LanguageSwitcher, ProgressDisplay, Spinner } from '@lp/ui';
 import { QRCode } from '@lp/ui/qr';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -23,13 +23,16 @@ interface CardData {
   category: { iconKey: string };
   program: { status: string };
   qrValue: string | null;
+  progress: { earnedPoints: number; requiredPoints: number; unitLabelSingular: string; unitLabelPlural: string } | null;
+  nextRewardText: string | null;
+  rewards: { available: { id: string; text: string; expiresAt: string | null }[] };
 }
 
 type State = { kind: 'loading' } | { kind: 'ok'; card: CardData } | { kind: 'error'; code: string };
 
-async function fetchCard(token: string): Promise<State> {
+async function fetchCard(token: string, locale: string): Promise<State> {
   try {
-    const res = await fetch(`${API}/api/v1/public/card`, {
+    const res = await fetch(`${API}/api/v1/public/card?locale=${locale}`, {
       headers: { Accept: 'application/json', Authorization: `Card ${token}` },
       credentials: 'omit',
       cache: 'no-store',
@@ -43,7 +46,8 @@ async function fetchCard(token: string): Promise<State> {
 }
 
 function CardView({ card }: { card: CardData }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const p = card.progress;
   const colors = card.business.colors;
   const style = colors?.primaryColor ? { backgroundColor: colors.primaryColor, color: colors.foregroundColor ?? '#fff' } : undefined;
   const ended = card.program.status === 'ended';
@@ -56,6 +60,14 @@ function CardView({ card }: { card: CardData }) {
           <h1 className="text-xl font-semibold">{card.business.name}</h1>
         </div>
         <p className="text-lg">{t('card.hello', { name: card.customer.firstName })}</p>
+        {p && !ended ? (
+          <ProgressDisplay
+            earned={p.earnedPoints}
+            required={p.requiredPoints}
+            label={t('card.progress', { earned: p.earnedPoints, required: p.requiredPoints, unit: p.requiredPoints === 1 ? p.unitLabelSingular : p.unitLabelPlural, reward: card.nextRewardText ?? '' })}
+          />
+        ) : null}
+        {card.program.status === 'paused' ? <p className="rounded-lg bg-white/15 p-3 text-sm">{t('card.paused')}</p> : null}
         {ended ? (
           <p className="rounded-lg bg-white/15 p-3">{t('errors.PROGRAM_ENDED')}</p>
         ) : card.qrValue ? (
@@ -68,6 +80,19 @@ function CardView({ card }: { card: CardData }) {
         </p>
       </section>
       {!ended && card.qrValue ? <p className="text-center">{t('card.show')}</p> : null}
+      {card.rewards.available.length ? (
+        <section className="flex flex-col gap-2">
+          <h2 className="font-semibold">{t('card.rewards')}</h2>
+          <ul className="flex flex-col gap-2">
+            {card.rewards.available.map((r) => (
+              <li key={r.id} className="rounded-lg border border-success-600 bg-success-600/10 p-3">
+                <p className="font-medium">{r.text}</p>
+                {r.expiresAt ? <p className="text-sm">{t('card.until', { date: new Date(r.expiresAt).toLocaleDateString(i18n.language) })}</p> : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       {address || card.business.phone ? (
         <section className="flex flex-col gap-1 text-sm text-neutral-600 dark:text-neutral-400">
           {address ? <p>{address}</p> : null}
@@ -85,14 +110,14 @@ function CardView({ card }: { card: CardData }) {
 }
 
 export function App() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const token = TOKEN_PATH.exec(window.location.pathname)?.[1] ?? null;
   const [state, setState] = useState<State>({ kind: 'loading' });
 
   useEffect(() => {
     if (!token) return;
     let active = true;
-    const load = () => void fetchCard(token).then((s) => active && setState(s));
+    const load = () => void fetchCard(token, i18n.language).then((s) => active && setState(s));
     load();
     // Refresh when the customer comes back to the page (the QR may have been replaced).
     const onVisible = () => document.visibilityState === 'visible' && load();
@@ -101,7 +126,7 @@ export function App() {
       active = false;
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [token]);
+  }, [token, i18n.language]);
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-[480px] flex-col gap-6 px-4 py-8">

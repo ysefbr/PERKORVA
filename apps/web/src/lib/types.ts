@@ -194,6 +194,7 @@ export interface CategoryChangePreview {
   attributesRestored: AttributeImpact[];
   attributesMissing: AttributeImpact[];
   capabilities: { gained: string[]; lost: string[]; blocking: string[] };
+  loyalty: { unchanged: boolean; summary: { status: string; versionNo: number; earningModel: EarningModel; requiredPoints: number; unitLabelPlural: string; rewardText: string } | null };
   previewHash: string;
 }
 
@@ -219,6 +220,8 @@ export interface CustomerListItem {
   memberCode: string;
   lastVisitAt: string | null;
   status: CustomerStatus;
+  progress?: Progress | null;
+  availableRewards?: AvailableReward[];
 }
 
 export interface Customer extends CustomerListItem {
@@ -240,6 +243,8 @@ export interface CredentialState {
 
 export interface CustomerDetails {
   customer: Customer;
+  progress: Progress | null;
+  availableRewards: AvailableReward[];
   credentials: { qr: CredentialState | null; cardLink: CredentialState | null };
 }
 
@@ -259,6 +264,9 @@ export interface ConsentEvent {
 
 export interface QrResolution {
   customer: { id: string; firstName: string; lastName: string | null; memberCode: string; status: CustomerStatus };
+  progress: Progress | null;
+  availableRewards: AvailableReward[];
+  cooldownUntil: string | null;
 }
 
 export interface ExportJob {
@@ -266,4 +274,110 @@ export interface ExportJob {
   status: 'queued' | 'running' | 'ready' | 'failed' | 'expired';
   rowCount: number | null;
   downloadUrl: string | null;
+}
+
+// ───────────── P6: loyalty ─────────────
+
+export type EarningModel = 'per_visit' | 'per_service' | 'per_amount';
+export type RewardType = 'free_service' | 'discount_percent' | 'discount_amount' | 'custom';
+
+export type RewardRule =
+  | { type: 'free_service'; serviceId: string | null; name: string; description?: string | null }
+  | { type: 'discount_percent'; percent: number; name: string; description?: string | null }
+  | { type: 'discount_amount'; amountMinor: number; name: string; description?: string | null }
+  | { type: 'custom'; name: string; description?: string | null };
+
+/** ProgramRulesInput (§19.6) as the form reads and writes it. */
+export interface ProgramRules {
+  earningModel: EarningModel;
+  pointsPerVisit?: number | null;
+  amountUnitMinor?: number | null;
+  pointsPerAmountUnit?: number | null;
+  maxPointsPerVisit?: number | null;
+  amountReviewThresholdMinor?: number | null;
+  requiredPoints: number;
+  unitLabelSingular: string | null;
+  unitLabelPlural: string | null;
+  allServicesEligible: boolean;
+  eligibleServices: { serviceId: string; points?: number | null }[];
+  reward: RewardRule;
+  rewardValidityDays: number | null;
+  minMinutesBetweenVisits: number;
+  sourceTemplateId?: string | null;
+}
+
+export interface ProgramVersion extends ProgramRules {
+  id: string;
+  versionNo: number;
+  createdAt: string;
+  rewardText: string;
+}
+
+export interface LoyaltyProgram {
+  id: string;
+  status: 'draft' | 'active' | 'paused';
+  activatedAt: string | null;
+  pausedAt: string | null;
+  version: ProgramVersion | null;
+}
+
+export interface LoyaltyTemplate {
+  id: string;
+  code: string;
+  isDefault: boolean;
+  name: string | null;
+  earningModel: EarningModel;
+  availableInPlan: boolean;
+  rewardText: string;
+  rules: ProgramRules;
+}
+
+export interface ProgramPreview {
+  pointsForSample: number;
+  capped: boolean;
+  visitsToReward: number | null;
+  rewardText: string;
+  earningModelAvailable: boolean;
+  sample: { serviceIds: string[]; eligibleAmountMinor: number | null };
+}
+
+export interface Progress {
+  cycleId: string;
+  sequenceNo: number;
+  earnedPoints: number;
+  requiredPoints: number;
+  unitLabelSingular: string;
+  unitLabelPlural: string;
+  rewardText: string;
+}
+
+export interface AvailableReward {
+  id: string;
+  type: RewardType;
+  name: string;
+  text: string;
+  issuedAt: string;
+  expiresAt: string | null;
+}
+
+export interface RewardDetail {
+  id: string;
+  cycleId: string;
+  type: RewardType;
+  text: string;
+  status: 'available' | 'redeemed' | 'expired' | 'cancelled';
+  issuedAt: string;
+  expiresAt: string | null;
+  redeemedAt: string | null;
+  expiredAt: string | null;
+  cancelledAt: string | null;
+  cancelKind: 'staff' | 'recalculation' | null;
+  cancelReason: string | null;
+}
+
+export interface CustomerLoyaltyDetail {
+  progress: Progress | null;
+  cycles: { id: string; sequenceNo: number; status: 'active' | 'completed' | 'superseded'; earnedPoints: number; requiredPoints: number; startedAt: string; completedAt: string | null; supersededAt: string | null; rewardId: string | null }[];
+  ledger: { id: string; cycleId: string; type: string; points: number; visitId: string | null; adjustmentKind: string | null; reason: string | null; effectiveAt: string; createdAt: string; recalculationId: string | null }[];
+  rewards: RewardDetail[];
 }

@@ -9,8 +9,9 @@ import { api, isApiError } from '../lib/api.js';
 import { errorMessage } from '../lib/forms.js';
 import { checkPriceAndDuration, millimesToInput, needsPrice } from '../lib/format.js';
 import { useTenantDetails } from '../lib/outlet.js';
-import { useCategoryTemplates, useInvalidateTenant, useOnboarding, useRoster } from '../lib/queries.js';
-import type { AttributeDefinition, PriceType } from '../lib/types.js';
+import { useCategoryTemplates, useInvalidateTenant, useLoyaltyTemplates, useOnboarding, useProgram, useRoster, useServices } from '../lib/queries.js';
+import { RulesForm } from '../features/loyalty/RulesForm.js';
+import type { AttributeDefinition, PriceType, ProgramRules } from '../lib/types.js';
 import { Stepper } from './Stepper.js';
 
 const PRICE_TYPES: PriceType[] = ['fixed', 'from', 'variable', 'free'];
@@ -97,7 +98,7 @@ export function ServicesStep() {
     },
   });
 
-  if (d.tenant.status !== 'pending') return <Navigate to={`/t/${d.tenant.slug}/onboarding/team`} replace />;
+  if (d.tenant.status !== 'pending') return <Navigate to={`/t/${d.tenant.slug}/onboarding/loyalty`} replace />;
   if (templates.isPending || status.isPending || rows === null) return <Spinner label={t('common.loading')} />;
   const alreadyDone = status.data?.checklist.find((c) => c.key === 'services')?.done;
   const update = (key: string, patch: Partial<Row>) => setRows((rs) => rs!.map((r) => (r.key === key ? { ...r, ...patch, error: undefined } : r)));
@@ -225,6 +226,75 @@ export function TeamStep() {
           </Link>
         </div>
       </div>
+    </>
+  );
+}
+
+/** B-02 step 6: pick a category template (or start from scratch), adjust, save version 1 (§14.1 step 7). */
+export function LoyaltyStep() {
+  const { t } = useTranslation();
+  const d = useTenantDetails();
+  const navigate = useNavigate();
+  const program = useProgram(d.tenant.slug);
+  const templates = useLoyaltyTemplates(d.tenant.slug);
+  const services = useServices(d.tenant.slug);
+  const [chosen, setChosen] = useState<{ rules: ProgramRules | null } | null>(null);
+  if (d.tenant.status === 'pending') return <Navigate to={`/t/${d.tenant.slug}/onboarding`} replace />;
+  if (program.isPending || templates.isPending || services.isPending) return <Spinner label={t('common.loading')} />;
+  const next = `/t/${d.tenant.slug}/onboarding/team`;
+  const active = services.data?.items.filter((s) => s.status === 'active') ?? [];
+  const existing = program.data?.version ?? null;
+  return (
+    <>
+      <Stepper current="loyalty" />
+      <h1 className="mb-2 text-2xl font-semibold">{t('onboarding.loyalty.title')}</h1>
+      <p className="mb-4 text-neutral-600 dark:text-neutral-400">{t('loyalty.thresholdExplained')}</p>
+      {existing && !chosen ? (
+        <Alert tone="success">
+          {t('onboarding.loyalty.saved')}{' '}
+          <Link className="underline" to={next}>
+            {t('common.continue')}
+          </Link>
+        </Alert>
+      ) : null}
+      {!chosen ? (
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {templates.data?.items.map((tpl) => (
+            <button
+              key={tpl.id}
+              type="button"
+              disabled={!tpl.availableInPlan}
+              onClick={() => setChosen({ rules: tpl.rules })}
+              className="flex min-h-24 flex-col items-start gap-1 rounded-lg border border-neutral-200 p-4 text-start hover:bg-neutral-50 disabled:opacity-50 dark:border-neutral-700 dark:hover:bg-neutral-800"
+            >
+              <span className="font-semibold">{tpl.name}</span>
+              <span className="text-sm text-neutral-600 dark:text-neutral-400">
+                {t('onboarding.loyalty.templateLine', { required: tpl.rules.requiredPoints, unit: tpl.rules.unitLabelPlural, reward: tpl.rewardText })}
+              </span>
+              {!tpl.availableInPlan ? <span className="text-sm text-warning-600">{t('errors.EARNING_MODEL_NOT_IN_PLAN')}</span> : null}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => setChosen({ rules: existing })}
+            className="flex min-h-24 flex-col items-start justify-center gap-1 rounded-lg border border-dashed border-neutral-300 p-4 text-start dark:border-neutral-600"
+          >
+            <span className="font-semibold">{existing ? t('loyalty.change') : t('onboarding.loyalty.scratch')}</span>
+          </button>
+        </div>
+      ) : (
+        <Card className="mt-4">
+          <RulesForm
+            initial={chosen.rules}
+            services={active}
+            allowedModels={templates.data?.allowedModels ?? ['per_visit']}
+            hasVersion={false}
+            submitLabel={t('common.continue')}
+            onCancel={() => setChosen(null)}
+            onSaved={() => void navigate(next)}
+          />
+        </Card>
+      )}
     </>
   );
 }

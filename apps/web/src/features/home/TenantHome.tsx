@@ -1,4 +1,4 @@
-import { Card } from '@lp/ui';
+import { Alert, Card } from '@lp/ui';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { can } from '../../lib/queries.js';
@@ -15,6 +15,14 @@ export function TenantHome() {
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-2xl font-semibold">{t('home.welcome', { name: d.tenant.name })}</h1>
+      {d.tenant.onboardingStep !== 'done' && d.membership.role === 'owner' ? (
+        <Alert tone="info">
+          {t('home.finishSetup')}{' '}
+          <Link className="underline" to={`/t/${d.tenant.slug}/onboarding`}>
+            {t('common.continue')}
+          </Link>
+        </Alert>
+      ) : null}
       <div className="grid gap-4 sm:grid-cols-2">
         <Card>
           <h2 className="mb-2 font-semibold">{t('home.plan')}</h2>

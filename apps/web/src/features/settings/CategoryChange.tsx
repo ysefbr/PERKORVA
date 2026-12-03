@@ -90,6 +90,14 @@ function Preview({ to, onDone, onCancel }: { to: string; onDone: () => void; onC
           {p.capabilities.lost.length ? t('categoryChange.lost', { list: p.capabilities.lost.join(', ') }) : null}
         </p>
       ) : null}
+      <div>
+        <h3 className="font-medium">{t('categoryChange.loyaltyTitle')}</h3>
+        <p className="text-sm">
+          {p.loyalty.summary
+            ? t('categoryChange.loyaltyUnchanged', { required: p.loyalty.summary.requiredPoints, unit: p.loyalty.summary.unitLabelPlural, reward: p.loyalty.summary.rewardText, version: p.loyalty.summary.versionNo })
+            : t('categoryChange.loyaltyNone')}
+        </p>
+      </div>
       {blocked ? <Alert tone="danger">{t('errors.CATEGORY_CHANGE_BLOCKED')}</Alert> : null}
       <Field id="cc-reason" label={t('categoryChange.reason')}>
         <textarea

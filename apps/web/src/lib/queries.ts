@@ -8,6 +8,8 @@ import type {
   CategoryTemplates,
   ChecklistItem,
   Invitation,
+  LoyaltyProgram,
+  LoyaltyTemplate,
   Me,
   Member,
   Plan,
@@ -30,6 +32,8 @@ export const keys = {
   invitations: (slug: string) => ['t', slug, 'invitations'] as const,
   customers: (slug: string) => ['t', slug, 'customers'] as const,
   templates: (code: string, locale: string) => ['templates', code, locale] as const,
+  program: (slug: string, locale: string) => ['t', slug, 'loyalty', 'program', locale] as const,
+  loyaltyTemplates: (slug: string, locale: string) => ['t', slug, 'loyalty', 'templates', locale] as const,
 };
 
 export function useMe() {
@@ -98,6 +102,19 @@ export function useCategoryTemplates(code: string) {
     queryKey: keys.templates(code, i18n.language),
     queryFn: () => api<CategoryTemplates>(`/categories/${code}/templates?locale=${i18n.language}`),
     staleTime: 3_600_000,
+  });
+}
+
+export function useProgram(slug: string) {
+  const { i18n } = useTranslation();
+  return useQuery({ queryKey: keys.program(slug, i18n.language), queryFn: () => api<LoyaltyProgram>(`/t/${slug}/loyalty/program?locale=${i18n.language}`) });
+}
+
+export function useLoyaltyTemplates(slug: string) {
+  const { i18n } = useTranslation();
+  return useQuery({
+    queryKey: keys.loyaltyTemplates(slug, i18n.language),
+    queryFn: () => api<{ items: LoyaltyTemplate[]; allowedModels: string[] }>(`/t/${slug}/loyalty/templates?locale=${i18n.language}`),
   });
 }
 

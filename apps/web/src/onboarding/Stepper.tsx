@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
-/** Wizard steps delivered so far (§14.1). The loyalty step (P6) goes between plan and team. */
-export const STEPS = ['category', 'business', 'details', 'services', 'plan', 'team', 'finish'] as const;
+/** Wizard steps (§14.1, B-02): the last one activates the program. */
+export const STEPS = ['category', 'business', 'details', 'services', 'plan', 'loyalty', 'team', 'finish'] as const;
 export type Step = (typeof STEPS)[number];
 
 export function Stepper({ current }: { current: Step }) {

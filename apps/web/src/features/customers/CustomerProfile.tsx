@@ -12,6 +12,7 @@ import { can, useBranches, useInvalidateTenant } from '../../lib/queries.js';
 import { isCancelled, useReauth } from '../../lib/reauth.js';
 import type { ConsentEvent, Customer, CustomerDetails, Handoff } from '../../lib/types.js';
 import { HandoffPanel } from './Handoff.js';
+import { LoyaltyTabs } from './LoyaltyTabs.js';
 import { ConsentFields } from './RegisterCustomer.js';
 
 const LOCALE_NAMES = { fr: 'Français', ar: 'العربية', en: 'English' } as const;
@@ -389,8 +390,11 @@ export function CustomerProfile() {
         </Card>
       ) : null}
 
-      <section className="flex flex-col gap-2">
-        <h2 className="font-semibold">{t('customers.consent.history')}</h2>
+      {anonymized ? null : (
+        <LoyaltyTabs
+          customerId={c.id}
+          consent={
+        <section className="flex flex-col gap-2">
         {consent.data?.items.length ? (
           <ul className="flex flex-col gap-1 text-sm">
             {consent.data.items.map((e, i) => (
@@ -404,6 +408,9 @@ export function CustomerProfile() {
           <p className="text-sm text-neutral-500">—</p>
         )}
       </section>
+          }
+        />
+      )}
     </div>
   );
 }
