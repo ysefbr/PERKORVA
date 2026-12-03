@@ -21,7 +21,7 @@ export function OnboardingResume() {
   if (status.isPending) return <Spinner label={t('common.loading')} />;
   if (status.isError) return <Alert tone="danger">{errorMessage(t, status.error)}</Alert>;
   const done = (key: string) => status.data.checklist.find((c) => c.key === key)?.done;
-  const next = !done('business_details') ? 'details' : !done('plan') ? 'plan' : 'finish';
+  const next = !done('business_details') ? 'details' : !done('services') ? 'services' : !done('plan') ? 'plan' : 'team';
   return <Navigate to={`/t/${slug}/onboarding/${next}`} replace />;
 }
 
@@ -62,7 +62,7 @@ export function DetailsStep() {
       }),
     onSuccess: async () => {
       await invalidate();
-      void navigate(`/t/${d.tenant.slug}/onboarding/plan`);
+      void navigate(`/t/${d.tenant.slug}/onboarding/services`);
     },
     onError: (e) => applyServerErrors(e, form.setError, t),
   });
@@ -95,7 +95,7 @@ export function DetailsStep() {
           <Button type="submit" disabled={save.isPending}>
             {t('common.continue')}
           </Button>
-          <Link to={`/t/${d.tenant.slug}/onboarding/plan`} className="inline-flex min-h-12 items-center px-4 underline">
+          <Link to={`/t/${d.tenant.slug}/onboarding/services`} className="inline-flex min-h-12 items-center px-4 underline">
             {t('common.skip')}
           </Link>
         </div>
@@ -129,10 +129,10 @@ export function PlanStep() {
     mutationFn: (planCode: string) => api(`/t/${d.tenant.slug}/onboarding/start-trial`, { method: 'POST', body: { planCode, billingInterval: interval } }),
     onSuccess: async () => {
       await invalidate();
-      void navigate(`/t/${d.tenant.slug}/onboarding/finish`, { replace: true });
+      void navigate(`/t/${d.tenant.slug}/onboarding/team`, { replace: true });
     },
   });
-  if (d.tenant.status !== 'pending') return <Navigate to={`/t/${d.tenant.slug}/onboarding/finish`} replace />;
+  if (d.tenant.status !== 'pending') return <Navigate to={`/t/${d.tenant.slug}/onboarding/team`} replace />;
   return (
     <>
       <Stepper current="plan" />

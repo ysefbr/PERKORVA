@@ -10,6 +10,11 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./qr": {
+      "source": "./src/qr.tsx",
+      "types": "./dist/qr.d.ts",
+      "default": "./dist/qr.js"
+    },
     "./styles.css": "./src/styles.css"
   },
   "scripts": {
@@ -23,9 +28,11 @@
   "dependencies": {
     "i18next": "^25.0.0",
     "lucide-react": "^0.577.0",
+    "qrcode": "^1.5.4",
     "react-i18next": "^15.5.0"
   },
   "devDependencies": {
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.1.0",
     "react": "^19.1.0",
     "vitest": "^3.2.0"

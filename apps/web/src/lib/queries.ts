@@ -1,7 +1,20 @@
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, isApiError, setCsrfToken } from './api.js';
-import type { Branch, Category, ChecklistItem, Me, Plan, TenantDetails } from './types.js';
+import type {
+  AttributeDefinition,
+  Branch,
+  Category,
+  CategoryTemplates,
+  ChecklistItem,
+  Invitation,
+  Me,
+  Member,
+  Plan,
+  Service,
+  StaffMember,
+  TenantDetails,
+} from './types.js';
 
 /** Query keys: tenant data starts with ['t', slug] so switching business can drop it (plan §20). */
 export const keys = {
@@ -11,6 +24,12 @@ export const keys = {
   tenant: (slug: string, locale: string) => ['t', slug, 'tenant', locale] as const,
   onboarding: (slug: string) => ['t', slug, 'onboarding'] as const,
   branches: (slug: string) => ['t', slug, 'branches'] as const,
+  services: (slug: string, locale: string) => ['t', slug, 'services', locale] as const,
+  roster: (slug: string) => ['t', slug, 'roster'] as const,
+  members: (slug: string) => ['t', slug, 'members'] as const,
+  invitations: (slug: string) => ['t', slug, 'invitations'] as const,
+  customers: (slug: string) => ['t', slug, 'customers'] as const,
+  templates: (code: string, locale: string) => ['templates', code, locale] as const,
 };
 
 export function useMe() {
@@ -55,6 +74,32 @@ export const useOnboarding = (slug: string) =>
 
 export const useBranches = (slug: string) =>
   useQuery({ queryKey: keys.branches(slug), queryFn: () => api<{ items: Branch[] }>(`/t/${slug}/branches`) });
+
+export function useServices(slug: string) {
+  const { i18n } = useTranslation();
+  return useQuery({
+    queryKey: keys.services(slug, i18n.language),
+    queryFn: () => api<{ items: Service[]; attributeDefinitions: AttributeDefinition[] }>(`/t/${slug}/services?locale=${i18n.language}`),
+  });
+}
+
+export const useRoster = (slug: string, enabled = true) =>
+  useQuery({ queryKey: keys.roster(slug), queryFn: () => api<{ items: StaffMember[] }>(`/t/${slug}/staff-members`), enabled });
+
+export const useMembers = (slug: string, enabled = true) =>
+  useQuery({ queryKey: keys.members(slug), queryFn: () => api<{ items: Member[] }>(`/t/${slug}/members`), enabled });
+
+export const useInvitations = (slug: string, enabled = true) =>
+  useQuery({ queryKey: keys.invitations(slug), queryFn: () => api<{ items: Invitation[] }>(`/t/${slug}/invitations`), enabled });
+
+export function useCategoryTemplates(code: string) {
+  const { i18n } = useTranslation();
+  return useQuery({
+    queryKey: keys.templates(code, i18n.language),
+    queryFn: () => api<CategoryTemplates>(`/categories/${code}/templates?locale=${i18n.language}`),
+    staleTime: 3_600_000,
+  });
+}
 
 /** Drops every other business's cached data when switching (plan §20). */
 export function forgetOtherTenants(qc: QueryClient, slug: string) {

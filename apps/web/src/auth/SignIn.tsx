@@ -27,7 +27,8 @@ export function SignIn() {
     onSuccess: (me) => {
       setCsrfToken(me.csrfToken);
       qc.setQueryData(keys.me, me);
-      void navigate('/', { replace: true });
+      // Back to a pending invitation after the sign-in detour (B-01 "Accept invitation").
+      void navigate(sessionStorage.getItem('lp.invitation') ? '/accept-invitation' : '/', { replace: true });
     },
     onError: (e) => {
       if (isApiError(e, 'MFA_REQUIRED')) setNeedsTotp(true);

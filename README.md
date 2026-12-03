@@ -28,6 +28,8 @@ cp .env.example .env              # dev-only credentials
 DATABASE_URL_OWNER=postgres://lp_owner:dev_owner_pw@localhost:54329/loyalty npm run db:migrate
 npm run dev:api                   # http://localhost:3000/healthz (loads the root .env)
 npm run dev:web                   # http://localhost:5173 (proxies /api to :3000, same-origin)
+npm run dev:card                  # http://localhost:5175 customer card (/c/<token>; proxies /api)
+npm run dev:worker -w @lp/api     # background jobs (customer exports)
 ```
 
 With `EMAIL_MODE=log`, verification and reset links are logged only at `LOG_LEVEL=debug` (they carry single-use tokens).

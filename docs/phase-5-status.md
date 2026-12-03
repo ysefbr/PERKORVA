@@ -1,6 +1,6 @@
 # Phase 5 status (plan §28 P5 — customers and credentials)
 
-Updated 2026-12-03.
+Updated 2026-12-03 (screens added).
 
 ## Done and verified (backend)
 
@@ -15,16 +15,23 @@ Updated 2026-12-03.
 
 Totals: **93 database tests** plus unit tests passing; lint and typecheck clean.
 
+## Done: Phase 5 screens (ADR 0008)
+
+| Screen | Route | What |
+| --- | --- | --- |
+| B-04 Scanner | `/t/:slug/scan` | Camera (`BarcodeDetector`, zxing fallback), torch, vibration, 3-second repeat guard, card-link hint, not-found → search, manual search |
+| B-05 Customers | `/t/:slug/customers` | Search (phone digits, member code, name), filters (active, no visit for 45 days, deactivated, all), paging, export (request → progress → download) |
+| B-06 Registration | `/t/:slug/customers/new` | DEC-21 phone rule, consent unticked, Idempotency-Key, `PHONE_EXISTS` → open profile, full-panel handoff QR hidden after 2 minutes |
+| B-07 Profile | `/t/:slug/customers/:id` | Details, edit (changed fields only), new QR / card link with reason and handoff, deactivate / reactivate, anonymize (owner, re-auth, type the first name), credential status, consent history |
+| Card | `card…/c/:token` | Business, first name, member code, QR; every §19.9 error state |
+
+Verified: typecheck, lint, production builds, and a smoke run through the web and card proxies: register → handoff link → card page → card QR → scanner resolve → rotate (old link 410, old QR 404) → export CSV.
+
 ## Acceptance (§28 P5)
 
 - [x] The same phone is accepted at two businesses and rejected twice in one.
 - [x] Cross-format tokens → `422`; rotated QR → `404`.
-- [ ] Field test in 3 categories: needs the scanner and card screens below.
-
-## Not done yet: frontend
-
-- P5: customers list/create with the handoff QR (B-04/B-05), scanner (camera + manual), minimal card app page.
-- P4 (carried over): services (B-14), team (B-15), accept invitation, category change (B-17), onboarding steps 4 and 7.
+- [ ] Field test in 3 categories: the screens are ready; this needs real phones, real people and three businesses.
 
 ## Configuration change
 

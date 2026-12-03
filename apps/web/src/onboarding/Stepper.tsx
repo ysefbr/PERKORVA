@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
-/** Steps delivered so far (P3). Services (P4), loyalty (P6) and team (P4) insert themselves later. */
-export const STEPS = ['category', 'business', 'details', 'plan', 'finish'] as const;
+/** Wizard steps delivered so far (§14.1). The loyalty step (P6) goes between plan and team. */
+export const STEPS = ['category', 'business', 'details', 'services', 'plan', 'team', 'finish'] as const;
 export type Step = (typeof STEPS)[number];
 
 export function Stepper({ current }: { current: Step }) {

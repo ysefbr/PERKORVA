@@ -2,7 +2,8 @@
  * API client (plan §20): cookies with `credentials: 'include'`, the CSRF token on every non-GET,
  * problem+json → ApiError. In development Vite proxies /api to the API, so requests are same-origin.
  */
-const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? '';
+export const API_BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? '';
+const BASE = API_BASE;
 
 export interface ProblemError {
   path: string;
@@ -26,9 +27,9 @@ export const setCsrfToken = (token: string | null | undefined) => {
   csrfToken = token ?? null;
 };
 
-export async function api<T>(path: string, init: { method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'; body?: unknown } = {}): Promise<T> {
+export async function api<T>(path: string, init: { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown; headers?: Record<string, string> } = {}): Promise<T> {
   const method = init.method ?? 'GET';
-  const headers: Record<string, string> = { Accept: 'application/json' };
+  const headers: Record<string, string> = { Accept: 'application/json', ...init.headers };
   if (init.body !== undefined) headers['Content-Type'] = 'application/json';
   if (method !== 'GET' && csrfToken) headers['X-CSRF-Token'] = csrfToken;
   let res: Response;
@@ -49,3 +50,9 @@ export async function api<T>(path: string, init: { method?: 'GET' | 'POST' | 'PA
 }
 
 export const isApiError = (e: unknown, code?: string): e is ApiError => e instanceof ApiError && (code === undefined || e.code === code);
+
+/**
+ * Idempotency key for one logical submission (plan §10.5): keep it across retries of the same
+ * request and make a new one after success, so a double tap or a lost response never duplicates.
+ */
+export const newIdempotencyKey = () => crypto.randomUUID();

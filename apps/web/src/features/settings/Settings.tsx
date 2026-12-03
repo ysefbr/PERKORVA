@@ -1,10 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { contrastRatio, MIN_CONTRAST } from '@lp/contracts';
-import { Alert, Button, Card, Checkbox, Field, Input, Select } from '@lp/ui';
+import { Alert, Button, Card, CategoryIcon, Checkbox, Field, Input, Select } from '@lp/ui';
 import { useMutation } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useForm, type FieldValues, type UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import { z } from 'zod';
 import { api } from '../../lib/api.js';
 import { applyServerErrors, errorMessage } from '../../lib/forms.js';
@@ -194,7 +195,7 @@ function CardAndRulesSection() {
   );
 }
 
-/** B-17 Business settings (P3 sections: profile, branding, customer card, staff rules). */
+/** B-17 Business settings: profile, business category, branding, customer card, staff rules. */
 export function Settings() {
   const { t } = useTranslation();
   const d = useTenantDetails();
@@ -203,6 +204,20 @@ export function Settings() {
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold">{t('settings.title')}</h1>
       <ProfileSection />
+      <Card className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <CategoryIcon iconKey={d.category.iconKey} className="size-7 text-brand-600" />
+          <div>
+            <h2 className="font-semibold">{t('categoryChange.title')}</h2>
+            <p className="text-sm text-neutral-600 dark:text-neutral-400">{d.category.name}</p>
+          </div>
+        </div>
+        {d.membership.permissions.includes('tenant:category') ? (
+          <Link to={`/t/${d.tenant.slug}/settings/category`} className="inline-flex min-h-12 items-center rounded-lg px-4 font-medium ring-1 ring-current/20">
+            {t('categoryChange.open')}
+          </Link>
+        ) : null}
+      </Card>
       <BrandingSection />
       <CardAndRulesSection />
     </div>

@@ -39,6 +39,10 @@ export function Shell() {
 
   const nav = [
     { to: `/t/${slug}`, label: t('nav.home'), end: true, show: true },
+    { to: `/t/${slug}/scan`, label: t('nav.scan'), end: true, show: can(d, 'qr:resolve') },
+    { to: `/t/${slug}/customers`, label: t('nav.customers'), end: false, show: can(d, 'customers:read') },
+    { to: `/t/${slug}/services`, label: t('nav.services'), end: true, show: can(d, 'catalog:read') },
+    { to: `/t/${slug}/team`, label: t('nav.team'), end: true, show: can(d, 'staff:read') },
     { to: `/t/${slug}/settings/locations`, label: t('nav.locations'), end: false, show: can(d, 'branches:manage') },
     { to: `/t/${slug}/settings`, label: t('nav.settings'), end: true, show: can(d, 'tenant:update') },
   ].filter((n) => n.show && !inOnboarding);

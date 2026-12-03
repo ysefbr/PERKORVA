@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import { can } from '../../lib/queries.js';
 import { useTenantDetails } from '../../lib/outlet.js';
 
-/** Temporary business home until the dashboard (B-03) and scanner arrive with visits (P6). */
+/** Temporary business home until the dashboard (B-03) arrives with visits (P6). */
 export function TenantHome() {
   const { t } = useTranslation();
   const d = useTenantDetails();
@@ -29,6 +29,27 @@ export function TenantHome() {
       <Card>
         <h2 className="mb-2 font-semibold">{t('home.nextTitle')}</h2>
         <ul className="list-inside list-disc">
+          {can(d, 'customers:create') ? (
+            <li>
+              <Link className="underline" to={`/t/${d.tenant.slug}/customers/new`}>
+                {t('home.nextCustomer')}
+              </Link>
+            </li>
+          ) : null}
+          {can(d, 'services:manage') ? (
+            <li>
+              <Link className="underline" to={`/t/${d.tenant.slug}/services`}>
+                {t('home.nextServices')}
+              </Link>
+            </li>
+          ) : null}
+          {can(d, 'staff:manage') ? (
+            <li>
+              <Link className="underline" to={`/t/${d.tenant.slug}/team`}>
+                {t('home.nextTeam')}
+              </Link>
+            </li>
+          ) : null}
           {can(d, 'tenant:update') ? (
             <li>
               <Link className="underline" to={`/t/${d.tenant.slug}/settings`}>

@@ -15,6 +15,8 @@
     "@lp/contracts": "*",
     "@lp/ui": "*",
     "@tanstack/react-query": "^5.108.4",
+    "@zxing/browser": "^0.2.1",
+    "@zxing/library": "^0.23.0",
     "i18next": "^25.0.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",

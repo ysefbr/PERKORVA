@@ -6,6 +6,7 @@ import { Register } from '../auth/Register.js';
 import { SignIn } from '../auth/SignIn.js';
 import { ForgotPassword, ResetPassword } from '../auth/PasswordReset.js';
 import { VerifyEmail } from '../auth/VerifyEmail.js';
+import { AcceptInvitation } from '../auth/AcceptInvitation.js';
 import { BusinessChooser, Home, NotFound, RequireAuth } from './guards.js';
 import { Shell } from './Shell.js';
 
@@ -19,6 +20,15 @@ const FinishStep = lazy(() => import('../onboarding/TenantOnboarding.js').then((
 const TenantHome = lazy(() => import('../features/home/TenantHome.js').then((m) => ({ default: m.TenantHome })));
 const Settings = lazy(() => import('../features/settings/Settings.js').then((m) => ({ default: m.Settings })));
 const Locations = lazy(() => import('../features/locations/Locations.js').then((m) => ({ default: m.Locations })));
+const ServicesStep = lazy(() => import('../onboarding/OnboardingSteps.js').then((m) => ({ default: m.ServicesStep })));
+const TeamStep = lazy(() => import('../onboarding/OnboardingSteps.js').then((m) => ({ default: m.TeamStep })));
+const Services = lazy(() => import('../features/services/Services.js').then((m) => ({ default: m.Services })));
+const Team = lazy(() => import('../features/team/Team.js').then((m) => ({ default: m.Team })));
+const CategoryChange = lazy(() => import('../features/settings/CategoryChange.js').then((m) => ({ default: m.CategoryChange })));
+const Customers = lazy(() => import('../features/customers/Customers.js').then((m) => ({ default: m.Customers })));
+const RegisterCustomer = lazy(() => import('../features/customers/RegisterCustomer.js').then((m) => ({ default: m.RegisterCustomer })));
+const CustomerProfile = lazy(() => import('../features/customers/CustomerProfile.js').then((m) => ({ default: m.CustomerProfile })));
+const Scanner = lazy(() => import('../features/scanner/Scanner.js').then((m) => ({ default: m.Scanner })));
 
 function Loading() {
   const { t } = useTranslation();
@@ -43,6 +53,7 @@ export const router = createBrowserRouter([
   { path: '/verify-email', element: <VerifyEmail /> },
   { path: '/forgot-password', element: <ForgotPassword /> },
   { path: '/reset-password', element: <ResetPassword /> },
+  { path: '/accept-invitation', element: <AcceptInvitation /> },
   {
     element: authed,
     children: [
@@ -57,10 +68,19 @@ export const router = createBrowserRouter([
           { index: true, element: page(TenantHome) },
           { path: 'onboarding', element: page(OnboardingResume) },
           { path: 'onboarding/details', element: page(DetailsStep) },
+          { path: 'onboarding/services', element: page(ServicesStep) },
           { path: 'onboarding/plan', element: page(PlanStep) },
+          { path: 'onboarding/team', element: page(TeamStep) },
           { path: 'onboarding/finish', element: page(FinishStep) },
           { path: 'settings', element: page(Settings) },
           { path: 'settings/locations', element: page(Locations) },
+          { path: 'settings/category', element: page(CategoryChange) },
+          { path: 'services', element: page(Services) },
+          { path: 'team', element: page(Team) },
+          { path: 'scan', element: page(Scanner) },
+          { path: 'customers', element: page(Customers) },
+          { path: 'customers/new', element: page(RegisterCustomer) },
+          { path: 'customers/:id', element: page(CustomerProfile) },
         ],
       },
     ],
