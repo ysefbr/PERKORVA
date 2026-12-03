@@ -95,6 +95,38 @@ export function permissionsFor(role: TenantRole, extra: readonly string[] = []):
 export const PLATFORM_ROLES = ['super_admin', 'support', 'billing_admin'] as const;
 export type PlatformRoleName = (typeof PLATFORM_ROLES)[number];
 
+/** Platform permission matrix (plan §6.3). */
+export const PLATFORM_PERMISSIONS = [
+  'platform:analytics',
+  'platform:revenue',
+  'platform:tenants:read',
+  'platform:tenant_data:read',
+  'platform:tenants:status',
+  'platform:categories',
+  'platform:approvals',
+  'platform:tenants:purge',
+  'platform:plans',
+  'platform:billing',
+  'platform:support_actions',
+  'platform:users',
+  'platform:audit',
+  'platform:wallet_health',
+  'platform:config',
+] as const;
+export type PlatformPermission = (typeof PLATFORM_PERMISSIONS)[number];
+
+export const PLATFORM_ROLE_PERMISSIONS: Readonly<Record<PlatformRoleName, readonly PlatformPermission[]>> = {
+  super_admin: PLATFORM_PERMISSIONS,
+  support: ['platform:analytics', 'platform:tenants:read', 'platform:tenant_data:read', 'platform:support_actions', 'platform:audit', 'platform:wallet_health'],
+  billing_admin: ['platform:analytics', 'platform:revenue', 'platform:tenants:read', 'platform:tenants:status', 'platform:billing', 'platform:audit'],
+};
+
+export function platformPermissionsFor(roles: readonly PlatformRoleName[]): Set<PlatformPermission> {
+  const set = new Set<PlatformPermission>();
+  for (const r of roles) for (const p of PLATFORM_ROLE_PERMISSIONS[r] ?? []) set.add(p);
+  return set;
+}
+
 /** Tenant statuses and the policies that gate actions on them (plan §14.3). */
 export const TENANT_STATUSES = ['pending', 'trial', 'active', 'past_due', 'suspended', 'cancelled', 'archived'] as const;
 export type TenantStatus = (typeof TENANT_STATUSES)[number];

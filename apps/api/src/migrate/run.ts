@@ -49,7 +49,11 @@ export async function runMigrations(ownerUrl: string, logger: Logger, dir: strin
         `grant usage on schema ${JOB_SCHEMA} to lp_app;
          grant select, insert, update, delete on all tables in schema ${JOB_SCHEMA} to lp_app;
          grant usage, select on all sequences in schema ${JOB_SCHEMA} to lp_app;
-         grant execute on all functions in schema ${JOB_SCHEMA} to lp_app;`,
+         grant execute on all functions in schema ${JOB_SCHEMA} to lp_app;
+         -- §5.5: admin-api may SEND jobs (manual payments, reprocessing); it never consumes them (ADR 0012).
+         grant usage on schema ${JOB_SCHEMA} to lp_platform;
+         grant select on all tables in schema ${JOB_SCHEMA} to lp_platform;
+         grant insert on ${JOB_SCHEMA}.job to lp_platform;`,
       )
       .execute(db);
     logger.info('migrations complete');

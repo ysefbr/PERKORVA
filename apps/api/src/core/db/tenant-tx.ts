@@ -3,7 +3,7 @@ import type { Database } from './schema.js';
 import { clock } from './clock.js';
 import { retryTransient, type RetryOptions } from './retry.js';
 
-export type ActorType = 'user' | 'system' | 'customer';
+export type ActorType = 'user' | 'system' | 'customer' | 'platform';
 
 export interface TenantTxContext {
   tenantId: string;

@@ -497,3 +497,74 @@ export interface AuditItem {
   reason: string | null;
   metadata: Record<string, unknown>;
 }
+
+// ── Billing (B-16, plan §19.8) ──
+export interface BillingView {
+  tenantStatus: string;
+  graceEndsAt: string | null;
+  subscription: {
+    id: string;
+    status: 'incomplete' | 'trialing' | 'active' | 'past_due' | 'suspended' | 'cancelled' | 'expired';
+    interval: 'month' | 'year';
+    priceMinor: number;
+    currency: string;
+    trialEndsAt: string | null;
+    currentPeriodStart: string;
+    currentPeriodEnd: string;
+    cancelAtPeriodEnd: boolean;
+    graceEndsAt: string | null;
+    pendingChange: { planCode: string; planName: string; interval: 'month' | 'year' } | null;
+  } | null;
+  plan: { code: string; name: string; prices: { month: number | null; year: number | null }; currency: string } | null;
+  entitlements: Record<string, unknown>;
+  usage: Record<'customers' | 'seats' | 'branches' | 'services', { current: number; limit: number | null }>;
+  earningModels: { allowed: string[]; inUse: string | null };
+  openInvoices: { id: string; number: string; kind: string; totalMinor: number; amountDueMinor: number; currency: string; dueAt: string | null; issuedAt: string }[];
+  recentPayments: { id: string; status: PaymentStatus; method: string; amountMinor: number; currency: string; createdAt: string; succeededAt: string | null; invoiceNumber: string }[];
+  gatewayAvailable: boolean;
+  invoicesBlocked: boolean;
+  specimenInvoices: boolean;
+}
+
+export type PaymentStatus = 'pending' | 'succeeded' | 'failed' | 'needs_review' | 'refunded' | 'partially_refunded';
+
+export interface InvoiceRow {
+  id: string;
+  number: string;
+  documentType: 'invoice' | 'credit_note';
+  kind: string;
+  specimen: boolean;
+  status: 'issued' | 'paid' | 'void' | 'uncollectible';
+  currency: string;
+  totalMinor: number;
+  amountPaidMinor: number;
+  amountCreditedMinor: number;
+  periodStart: string | null;
+  periodEnd: string | null;
+  issuedAt: string;
+  dueAt: string | null;
+  correctsNumber: string | null;
+  planName: string | null;
+}
+
+export interface PaymentRow {
+  id: string;
+  invoiceNumber: string;
+  method: string;
+  status: PaymentStatus;
+  amountMinor: number;
+  refundedMinor: number;
+  currency: string;
+  reference: string | null;
+  createdAt: string;
+  succeededAt: string | null;
+}
+
+export interface TransferInstructions {
+  invoiceId: string;
+  invoiceNumber: string;
+  amountDueMinor: number;
+  currency: string;
+  reference: string;
+  bankDetails: { bankName: string | null; accountHolder: string | null; rib: string | null; iban: string | null } | null;
+}

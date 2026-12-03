@@ -370,8 +370,9 @@ describe('RLS catalog (§26.4 #1, §26.13)', () => {
       from pg_class c join pg_namespace n on n.oid = c.relnamespace
       where n.nspname = 'public' and c.relkind = 'r'
         and exists (select 1 from information_schema.columns k where k.table_schema = 'public' and k.table_name = c.relname and k.column_name = 'tenant_id')
-        and c.relname not in ('trial_grants', 'rls_probe')`.execute(platform.db);
-    // trial_grants keys abuse hashes across tenants (P3, identity-scoped); rls_probe is a test fixture.
+        and c.relname not in ('trial_grants', 'payment_events', 'rls_probe')`.execute(platform.db);
+    // trial_grants keys abuse hashes across tenants (P3, identity-scoped); payment_events is global
+    // (G in §5.5: raw webhooks stored BEFORE tenant resolution); rls_probe is a test fixture.
     expect(rows.length).toBeGreaterThan(20);
     expect(rows.filter((r) => !r.rls || !r.force || !r.policy)).toEqual([]);
   });

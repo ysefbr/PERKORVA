@@ -25,6 +25,19 @@ const key32 = z
   .string()
   .refine((s) => Buffer.from(s, 'base64').length >= 32, 'must be base64 encoding at least 32 bytes');
 
+/**
+ * Payment gateway (plan §15.5, ADR 0012): `none` until DEC-12/EXT-04 pick and verify a real gateway;
+ * `fake` is the development and test gateway and is refused in production.
+ */
+const payments = {
+  PAYMENT_PROVIDER: z.enum(['none', 'fake']).default('none'),
+  /** HMAC secret of the fake gateway's webhooks (development only). */
+  FAKE_GATEWAY_SECRET: z.string().min(16).optional(),
+};
+const noFakeInProduction = (e: { APP_ENV: string; PAYMENT_PROVIDER: string }, ctx: z.RefinementCtx) => {
+  if (e.APP_ENV === 'production' && e.PAYMENT_PROVIDER === 'fake') ctx.addIssue({ code: 'custom', path: ['PAYMENT_PROVIDER'], message: 'the fake gateway is not allowed in production' });
+};
+
 const common = z.object({
   APP_ENV: z.enum(['development', 'test', 'staging', 'production']).default('development'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
@@ -48,10 +61,14 @@ const schemas = {
     OBJECT_STORE_DIR: z.string().min(1).default('.data/objects'),
     /** Cloudflare Turnstile secret for self sign-up (EXT-11). Required in staging and production. */
     TURNSTILE_SECRET_KEY: z.string().min(1).optional(),
+    /** Public base URL of this API (gateway webhook URLs). */
+    PUBLIC_API_URL: z.string().url().default('http://localhost:3000'),
+    ...payments,
   }).superRefine((e, ctx) => {
     if ((e.APP_ENV === 'staging' || e.APP_ENV === 'production') && !e.TURNSTILE_SECRET_KEY) {
       ctx.addIssue({ code: 'custom', path: ['TURNSTILE_SECRET_KEY'], message: 'required in staging and production' });
     }
+    noFakeInProduction(e, ctx);
   }),
   'api-platform': common.extend({
     SURFACE: z.literal('platform'),
@@ -60,11 +77,18 @@ const schemas = {
     ADMIN_ORIGIN: origin,
     CSRF_SECRET: key32,
     MFA_ENCRYPTION_KEY_V1: key32,
-  }),
+    OBJECT_STORE_DIR: z.string().min(1).default('.data/objects'),
+    ...payments,
+  }).superRefine(noFakeInProduction),
   worker: common.extend({
     DATABASE_URL_APP: postgresUrl,
     OBJECT_STORE_DIR: z.string().min(1).default('.data/objects'),
-  }),
+    /** Staff app base URL for links in billing emails. */
+    PUBLIC_APP_URL: z.string().url().default('http://localhost:5173'),
+    PUBLIC_API_URL: z.string().url().default('http://localhost:3000'),
+    EMAIL_MODE: z.enum(['log', 'capture']).default('log'),
+    ...payments,
+  }).superRefine(noFakeInProduction),
   migrate: common.extend({
     DATABASE_URL_OWNER: postgresUrl,
   }),

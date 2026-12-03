@@ -288,11 +288,13 @@ export interface PlanEntitlementsTable {
   updated_at: Generated<Date>;
 }
 
+export type SubscriptionStatus = 'incomplete' | 'trialing' | 'active' | 'past_due' | 'suspended' | 'cancelled' | 'expired';
+
 export interface SubscriptionsTable {
   id: string;
   tenant_id: string;
   plan_id: string;
-  status: 'trialing' | 'active' | 'past_due' | 'suspended' | 'cancelled' | 'expired';
+  status: SubscriptionStatus;
   billing_interval: 'month' | 'year';
   price_minor: string | number;
   currency: string;
@@ -704,6 +706,131 @@ export interface RewardsTable {
   updated_at: Generated<Date>;
 }
 
+type Money = ColumnType<string, string | number, string | number>;
+type MoneyDefault = ColumnType<string, string | number | undefined, string | number>;
+
+export interface InvoiceNumberSeriesTable {
+  series_key: string;
+  document_type: 'invoice' | 'credit_note';
+  year: number;
+  prefix: string;
+  next_number: ColumnType<string, string | number | undefined, string | number>;
+  updated_at: Generated<Date>;
+}
+
+export interface InvoicesTable {
+  id: string;
+  tenant_id: string;
+  subscription_id: string;
+  document_type: WithDefault<'invoice' | 'credit_note'>;
+  corrects_invoice_id: Nullable<string>;
+  number: Nullable<string>;
+  status: WithDefault<'draft' | 'issued' | 'paid' | 'void' | 'uncollectible'>;
+  currency: string;
+  subtotal_minor: Money;
+  tax_minor: Money;
+  stamp_duty_minor: MoneyDefault;
+  total_minor: Money;
+  amount_paid_minor: MoneyDefault;
+  amount_credited_minor: MoneyDefault;
+  period_start: Nullable<Date>;
+  period_end: Nullable<Date>;
+  issued_at: Nullable<Date>;
+  due_at: Nullable<Date>;
+  paid_at: Nullable<Date>;
+  voided_at: Nullable<Date>;
+  void_reason: Nullable<string>;
+  billing_snapshot: unknown;
+  pdf_object_key: Nullable<string>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export type InvoiceLineKind = 'subscription' | 'proration_charge' | 'proration_credit' | 'adjustment' | 'refund';
+
+export interface InvoiceLinesTable {
+  id: string;
+  tenant_id: string;
+  invoice_id: string;
+  line_no: number;
+  kind: InvoiceLineKind;
+  description: string;
+  quantity: WithDefault<number>;
+  unit_price_minor: Money;
+  tax_rate_bp: number;
+  tax_minor: Money;
+  line_total_minor: Money;
+  period_start: Nullable<Date>;
+  period_end: Nullable<Date>;
+  created_at: Generated<Date>;
+}
+
+export type PaymentMethod = 'manual_transfer' | 'manual_cash' | 'manual_cheque' | 'gateway';
+export type PaymentStatusDb = 'pending' | 'succeeded' | 'failed' | 'needs_review' | 'refunded' | 'partially_refunded';
+
+export interface PaymentsTable {
+  id: string;
+  tenant_id: string;
+  invoice_id: string;
+  method: PaymentMethod;
+  provider: Nullable<string>;
+  provider_payment_ref: Nullable<string>;
+  manual_reference: Nullable<string>;
+  amount_minor: Money;
+  currency: string;
+  status: WithDefault<PaymentStatusDb>;
+  refunded_minor: MoneyDefault;
+  received_at: Nullable<Date>;
+  succeeded_at: Nullable<Date>;
+  failure_reason: Nullable<string>;
+  recorded_by_user_id: Nullable<string>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface RefundsTable {
+  id: string;
+  tenant_id: string;
+  payment_id: string;
+  credit_note_id: string;
+  amount_minor: Money;
+  method: 'provider' | 'manual_transfer' | 'manual_cash';
+  provider_refund_ref: Nullable<string>;
+  status: WithDefault<'pending' | 'succeeded' | 'failed'>;
+  reason: string;
+  created_by_user_id: string;
+  completed_at: Nullable<Date>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface PaymentEventsTable {
+  id: string;
+  provider: string;
+  dedupe_key: string;
+  received_at: Generated<Date>;
+  http_method: string;
+  headers: unknown;
+  payload: unknown;
+  provider_ref: Nullable<string>;
+  verification: WithDefault<'pending' | 'verified' | 'rejected' | 'unmatched'>;
+  payment_id: Nullable<string>;
+  tenant_id: Nullable<string>;
+  processing_attempts: WithDefault<number>;
+  processed_at: Nullable<Date>;
+  error: Nullable<string>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface UsageRecordsTable {
+  tenant_id: string;
+  metric: 'customers' | 'seats' | 'branches' | 'services' | 'visits' | 'points_earned' | 'wallet_passes';
+  value: number;
+  recorded_on: string;
+  created_at: Generated<Date>;
+}
+
 export interface Database {
   users: UsersTable;
   sessions: SessionsTable;
@@ -747,4 +874,11 @@ export interface Database {
   visit_services: VisitServicesTable;
   loyalty_ledger_entries: LoyaltyLedgerEntriesTable;
   rewards: RewardsTable;
+  invoice_number_series: InvoiceNumberSeriesTable;
+  invoices: InvoicesTable;
+  invoice_lines: InvoiceLinesTable;
+  payments: PaymentsTable;
+  refunds: RefundsTable;
+  payment_events: PaymentEventsTable;
+  usage_records: UsageRecordsTable;
 }

@@ -97,7 +97,7 @@ async function nameTaken(tx: Tx, tenantId: string, name: string, exceptId?: stri
   return (await q.executeTakeFirst()) !== undefined;
 }
 
-const countActive = (tx: Tx, tenantId: string) => async () =>
+export const countActiveServices = (tx: Tx, tenantId: string) => async () =>
   (await tx.selectFrom('services').select(sql<number>`count(*)::int`.as('n')).where('tenant_id', '=', tenantId).where('status', '=', 'active').executeTakeFirstOrThrow()).n;
 
 // ───────────────────────────── writes ─────────────────────────────
@@ -234,7 +234,7 @@ export function createService(db: Kysely<Database>, t: TenantContext, userId: st
       const facts = await tenantFacts(tx, t.tenantId);
       const status = body.status ?? 'active';
       if (status === 'active') {
-        const limited = await checkLimit(tx, t.tenantId, 'services_limit', await effectiveEntitlements(tx, t.tenantId, now), countActive(tx, t.tenantId));
+        const limited = await checkLimit(tx, t.tenantId, 'services_limit', await effectiveEntitlements(tx, t.tenantId, now), countActiveServices(tx, t.tenantId));
         if (limited) return limited;
       }
       if (body.sourceTemplateId) {
@@ -280,7 +280,7 @@ export function updateService(db: Kysely<Database>, t: TenantContext, userId: st
       const facts = await tenantFacts(tx, t.tenantId);
 
       if (body.status === 'active' && current.status === 'archived') {
-        const limited = await checkLimit(tx, t.tenantId, 'services_limit', await effectiveEntitlements(tx, t.tenantId, now), countActive(tx, t.tenantId));
+        const limited = await checkLimit(tx, t.tenantId, 'services_limit', await effectiveEntitlements(tx, t.tenantId, now), countActiveServices(tx, t.tenantId));
         if (limited) return limited;
       }
       // §11.4: the current program version's free-service reward must stay an active service.
@@ -458,7 +458,7 @@ export async function createOnboardingServices(db: Kysely<Database>, t: TenantCo
       }
       await lockLimit(tx, t.tenantId, 'services_limit');
       const allowance = await onboardingServicesAllowance(tx);
-      const current = await countActive(tx, t.tenantId)();
+      const current = await countActiveServices(tx, t.tenantId)();
       if (allowance !== null && current + planned.length > allowance) {
         return rejected(402, 'PLAN_LIMIT_REACHED', { key: 'services_limit', limit: allowance, current });
       }

@@ -66,6 +66,12 @@ describe('loadEnv — credential separation (plan §3.1, §5.9, §27.3)', () => 
     expect(loadEnv('api-tenant', tenantEnv).TURNSTILE_SECRET_KEY).toBeUndefined();
   });
 
+  it('refuses the fake payment gateway in production (ADR 0012)', () => {
+    expect(() => loadEnv('api-tenant', { ...tenantEnv, APP_ENV: 'production', TURNSTILE_SECRET_KEY: 's', PAYMENT_PROVIDER: 'fake' })).toThrow(/PAYMENT_PROVIDER/);
+    expect(loadEnv('api-tenant', { ...tenantEnv, PAYMENT_PROVIDER: 'fake' }).PAYMENT_PROVIDER).toBe('fake');
+    expect(loadEnv('api-tenant', tenantEnv).PAYMENT_PROVIDER).toBe('none');
+  });
+
   it('requires SURFACE to match the process kind', () => {
     expect(() => loadEnv('api-tenant', { ...tenantEnv, SURFACE: 'platform' })).toThrow(EnvError);
   });

@@ -13,6 +13,7 @@ import { createBoss, pgBossQueue } from '../../src/core/jobs/boss.js';
 import { LocalObjectStore } from '../../src/core/storage/object-store.js';
 import type { TokenKeys } from '../../src/core/crypto/tokens.js';
 import { TEST_DB } from './env.js';
+import { FakeProvider, type BillingDeps } from '../../src/modules/billing/index.js';
 
 export const APP_ORIGIN = 'https://app.test.invalid';
 export const ADMIN_ORIGIN = 'https://admin.test.invalid';
@@ -26,7 +27,15 @@ export interface TestApp {
   email: CaptureEmailSender;
   handle: DbHandle;
   store: LocalObjectStore;
+  /** Billing dependencies bound to this app's database role (jobs run with them in tests). */
+  billing: BillingDeps;
+  fake: FakeProvider;
 }
+
+/** One fake gateway state store for every test app, so the tenant API, jobs and admin-api agree. */
+const FAKE_STORE = new LocalObjectStore(mkdtempSync(join(tmpdir(), 'lp-fake-gw-')));
+export const FAKE_SECRET = 'test-fake-gateway-secret-0123456789';
+export const API_URL = 'https://api.test.invalid';
 
 export const CARD_APP_URL = 'https://card.test.invalid';
 /** Turnstile stand-in: this token passes, any other fails (no network in tests). */
@@ -39,19 +48,23 @@ export const TOKEN_KEYS: TokenKeys = {
   qrVersion: 1,
 };
 
-export function tenantApp(opts: { poolMax?: number } = {}): TestApp {
+export function tenantApp(opts: { poolMax?: number; allowUnconfirmedTax?: boolean; noGateway?: boolean } = {}): TestApp {
   const raw = createDb(TEST_DB.app, { max: opts.poolMax ?? 4 });
   const email = new CaptureEmailSender();
   const config = tenantAuthConfig({ allowedOrigin: APP_ORIGIN, csrfSecret: KEY, mfaKey: KEY, publicAppUrl: APP_ORIGIN });
   const boss = createBoss(TEST_DB.app, { migrate: false, supervise: false, schedule: false });
   const started = boss.start();
   const store = new LocalObjectStore(mkdtempSync(join(tmpdir(), 'lp-store-')));
+  const jobs = pgBossQueue(boss, started);
+  const fake = new FakeProvider(FAKE_STORE, FAKE_SECRET, API_URL);
+  const billingNoDb = { allowUnconfirmedTax: opts.allowUnconfirmedTax ?? true, provider: opts.noGateway ? null : fake, store, jobs, appUrl: APP_ORIGIN, apiUrl: API_URL };
   const app = buildApp({
     surface: 'tenant',
     logger: silent,
     ping: async () => {},
     auth: { db: raw.db, config, email },
-    customers: { tokens: TOKEN_KEYS, cardAppUrl: CARD_APP_URL, store, jobs: pgBossQueue(boss, started), captcha: FAKE_CAPTCHA },
+    customers: { tokens: TOKEN_KEYS, cardAppUrl: CARD_APP_URL, store, jobs, captcha: FAKE_CAPTCHA },
+    billing: billingNoDb,
   });
   const handle: DbHandle = {
     ...raw,
@@ -61,15 +74,28 @@ export function tenantApp(opts: { poolMax?: number } = {}): TestApp {
       await raw.close();
     },
   };
-  return { app, email, handle, store };
+  return { app, email, handle, store, billing: { ...billingNoDb, db: raw.db }, fake };
 }
 
-export function platformApp(): TestApp {
-  const handle = createDb(TEST_DB.platform, { max: 4 });
+export function platformApp(opts: { allowUnconfirmedTax?: boolean } = {}): TestApp {
+  const raw = createDb(TEST_DB.platform, { max: 4 });
   const email = new CaptureEmailSender();
   const config = platformAuthConfig({ allowedOrigin: ADMIN_ORIGIN, csrfSecret: KEY, mfaKey: KEY });
-  const app = buildApp({ surface: 'platform', logger: silent, ping: async () => {}, auth: { db: handle.db, config, email } });
-  return { app, email, handle, store: new LocalObjectStore(mkdtempSync(join(tmpdir(), 'lp-store-'))) };
+  const boss = createBoss(TEST_DB.platform, { migrate: false, supervise: false, schedule: false });
+  const started = boss.start();
+  const store = new LocalObjectStore(mkdtempSync(join(tmpdir(), 'lp-store-')));
+  const fake = new FakeProvider(FAKE_STORE, FAKE_SECRET, API_URL);
+  const billingNoDb = { allowUnconfirmedTax: opts.allowUnconfirmedTax ?? true, provider: fake, store, jobs: pgBossQueue(boss, started), appUrl: APP_ORIGIN, apiUrl: API_URL };
+  const app = buildApp({ surface: 'platform', logger: silent, ping: async () => {}, auth: { db: raw.db, config, email }, billing: billingNoDb });
+  const handle: DbHandle = {
+    ...raw,
+    close: async () => {
+      await started.catch(() => undefined);
+      await boss.stop({ graceful: false, wait: true });
+      await raw.close();
+    },
+  };
+  return { app, email, handle, store, billing: { ...billingNoDb, db: raw.db }, fake };
 }
 
 export const uniqueEmail = () => `user-${randomUUID().slice(0, 8)}@example.com`;

@@ -14,7 +14,7 @@ import type { AuditItem } from '../../lib/types.js';
  * B-18 Audit history (`/t/:slug/audit`, audit:read): filters and a plain-language timeline. Each
  * action has a sentence; unknown actions fall back to their code. Details expand to the raw diff.
  */
-const GROUPS = ['visit', 'reward', 'loyalty', 'customer', 'member', 'invitation', 'service', 'branch', 'tenant', 'subscription', 'security'] as const;
+const GROUPS = ['visit', 'reward', 'loyalty', 'customer', 'member', 'invitation', 'service', 'branch', 'tenant', 'subscription', 'billing', 'security'] as const;
 
 export function Audit() {
   const { t, i18n } = useTranslation();

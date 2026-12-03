@@ -6,7 +6,15 @@ import type { Logger } from 'pino';
  */
 export interface EmailMessage {
   to: string;
-  template: 'email_verify' | 'password_reset' | 'invitation';
+  template:
+    | 'email_verify'
+    | 'password_reset'
+    | 'invitation'
+    | 'billing_invoice_issued'
+    | 'billing_payment_received'
+    | 'billing_payment_failed'
+    | 'billing_trial_ending'
+    | 'billing_past_due';
   locale: 'fr' | 'ar' | 'en';
   link: string;
   /** Template variables (e.g. the business name of an invitation). */

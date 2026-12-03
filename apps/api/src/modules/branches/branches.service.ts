@@ -27,7 +27,7 @@ export type BranchView = ReturnType<typeof toView>;
 
 const ctxOf = (t: TenantContext, userId: string) => ({ tenantId: t.tenantId, userId, actorType: 'user' as const });
 
-const countActive = (tx: Transaction<Database>, tenantId: string) => async () =>
+export const countActiveBranches = (tx: Transaction<Database>, tenantId: string) => async () =>
   (await tx.selectFrom('branches').select(sql<number>`count(*)::int`.as('n')).where('tenant_id', '=', tenantId).where('status', '=', 'active').executeTakeFirstOrThrow()).n;
 
 async function nameTaken(tx: Transaction<Database>, tenantId: string, name: string, exceptId?: string): Promise<boolean> {
@@ -59,7 +59,7 @@ export function createBranch(db: Kysely<Database>, t: TenantContext, userId: str
     withTenantTx(db, ctxOf(t, userId), async (tx, now) => {
       const locked = await lockTenant(tx, t.tenantId, 'operate');
       if (isOutcome(locked)) return locked;
-      const limited = await checkLimit(tx, t.tenantId, 'branches_limit', await effectiveEntitlements(tx, t.tenantId, now), countActive(tx, t.tenantId));
+      const limited = await checkLimit(tx, t.tenantId, 'branches_limit', await effectiveEntitlements(tx, t.tenantId, now), countActiveBranches(tx, t.tenantId));
       if (limited) return limited;
       if (await nameTaken(tx, t.tenantId, body.name)) return rejected(409, 'NAME_TAKEN', { field: 'name' });
 
@@ -112,12 +112,12 @@ export function updateBranch(
       if (!current) return rejected(404, 'BRANCH_NOT_FOUND');
 
       if (body.status === 'active' && current.status === 'closed') {
-        const limited = await checkLimit(tx, t.tenantId, 'branches_limit', await effectiveEntitlements(tx, t.tenantId, now), countActive(tx, t.tenantId));
+        const limited = await checkLimit(tx, t.tenantId, 'branches_limit', await effectiveEntitlements(tx, t.tenantId, now), countActiveBranches(tx, t.tenantId));
         if (limited) return limited;
       }
       if (body.status === 'closed' && current.status === 'active') {
         await lockLimit(tx, t.tenantId, 'branches_limit');
-        if ((await countActive(tx, t.tenantId)()) <= 1) return rejected(409, 'INVALID_TRANSITION', { reason: 'last_active_branch' });
+        if ((await countActiveBranches(tx, t.tenantId)()) <= 1) return rejected(409, 'INVALID_TRANSITION', { reason: 'last_active_branch' });
       }
       if (body.name !== undefined && (await nameTaken(tx, t.tenantId, body.name, id))) return rejected(409, 'NAME_TAKEN', { field: 'name' });
 

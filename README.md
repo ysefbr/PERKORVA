@@ -29,8 +29,18 @@ DATABASE_URL_OWNER=postgres://lp_owner:dev_owner_pw@localhost:54329/loyalty npm 
 npm run dev:api                   # http://localhost:3000/healthz (loads the root .env)
 npm run dev:web                   # http://localhost:5173 (proxies /api to :3000, same-origin)
 npm run dev:card                  # http://localhost:5175 customer card (/c/<token>, /j/<slug>; proxies /api)
-npm run dev:worker -w @lp/api     # background jobs (customer exports)
+npm run dev:worker -w @lp/api     # background jobs (exports, loyalty, billing: webhooks, PDFs, lifecycle)
+npm run dev:platform -w @lp/api   # admin-api on :3001 — reads `.env.platform` (see .env.example), never `.env`
+npm run dev -w @lp/admin          # http://localhost:5174 platform console (proxies /api to :3001)
 ```
+
+Billing in development (ADR 0012): `PAYMENT_PROVIDER=fake` enables a local gateway. "Pay online" in the
+Subscription screen opens `http://localhost:3000/dev/fake-gateway/<ref>`; "Pay" sends a signed webhook and the
+worker confirms the payment with a status check, as a real gateway would. Invoices are **specimens** until the
+tax rules are confirmed and the seller identity is set (EXT-05, DEC-03); in production they are blocked instead.
+Create a platform admin with
+`DATABASE_URL_OWNER=… MFA_ENCRYPTION_KEY_V1=<same key as .env.platform> PLATFORM_ADMIN_PASSWORD=… npm run create-platform-admin -w @lp/api -- <email> "<name>"`
+and add the printed `otpauth://` URI to an authenticator app.
 
 The customer card runs on Preact (ADR 0010). Its service worker is active only in a production build:
 `npm run build -w @lp/card && npx vite preview --port 5175` (inside `apps/card`). The sign-up page uses

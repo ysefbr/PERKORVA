@@ -49,6 +49,7 @@ export function Shell() {
     { to: `/t/${slug}/settings/locations`, label: t('nav.locations'), end: false, show: can(d, 'branches:manage') },
     { to: `/t/${slug}/settings`, label: t('nav.settings'), end: true, show: can(d, 'tenant:update') },
     { to: `/t/${slug}/audit`, label: t('nav.audit'), end: true, show: can(d, 'audit:read') },
+    { to: `/t/${slug}/billing`, label: t('nav.billing'), end: false, show: can(d, 'billing:read') },
   ].filter((n) => n.show && !inOnboarding);
 
   return (
@@ -129,6 +130,7 @@ function OfflineBanner() {
 
 function StatusBanner({ details }: { details: TenantDetails }) {
   const { t, i18n } = useTranslation();
+  const billing = can(details, 'billing:read') ? <NavLink className="ms-2 font-semibold underline" to={`/t/${details.tenant.slug}/billing`}>{t('banner.payNow')}</NavLink> : null;
   const { status, trialEndsAt } = details.tenant;
   if (status === 'trial' && trialEndsAt) {
     return (
@@ -140,7 +142,10 @@ function StatusBanner({ details }: { details: TenantDetails }) {
   if (status === 'past_due' || status === 'suspended' || status === 'cancelled') {
     return (
       <div className="px-4 pt-4">
-        <Alert tone={status === 'past_due' ? 'warning' : 'danger'}>{t(`banner.${status}`)}</Alert>
+        <Alert tone={status === 'past_due' ? 'warning' : 'danger'}>
+          {t(`banner.${status}`)}
+          {billing}
+        </Alert>
       </div>
     );
   }

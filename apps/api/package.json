@@ -3,9 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "API (SURFACE=tenant|platform), worker and migrator — plan §3.",
+  "description": "API (SURFACE=tenant|platform), worker and migrator \u2014 plan \u00a73.",
   "scripts": {
     "dev": "node --env-file-if-exists=../../.env --conditions=source --import tsx --watch src/server.ts",
+    "dev:platform": "node --env-file-if-exists=../../.env.platform --conditions=source --import tsx --watch src/server.ts",
     "dev:worker": "node --env-file-if-exists=../../.env --conditions=source --import tsx --watch src/worker.ts",
     "migrate": "node --conditions=source --import tsx src/migrate.ts",
     "build": "tsc -p tsconfig.build.json && node -e \"require('fs').copyFileSync('src/core/auth/breached-passwords.txt','dist/src/core/auth/breached-passwords.txt')\"",

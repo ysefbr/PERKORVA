@@ -19,6 +19,7 @@ import { onboardingRouter, tenantOnboardingRouter } from './modules/onboarding/i
 import { plansRouter } from './modules/plans/index.js';
 import { tenantProfileRouter } from './modules/tenants/index.js';
 import { resolveTenant } from './core/tenancy/index.js';
+import { fakeGatewayRouter, FakeProvider, platformBillingRouter, tenantBillingRouter, webhooksRouter, type BillingDeps } from './modules/billing/index.js';
 
 export type Surface = 'tenant' | 'platform';
 
@@ -31,13 +32,15 @@ export interface AppDeps {
   auth?: AuthDeps;
   /** Customer credentials, storage and jobs (tenant surface, P5). */
   customers?: Omit<CustomerDeps, 'db'>;
+  /** Subscriptions and billing (P9): tenant billing + webhooks, or the platform billing API. */
+  billing?: Omit<BillingDeps, 'db'>;
 }
 
 /**
  * Builds the HTTP app for one surface (plan §3.1, §3.3, §4). SURFACE=tenant serves api.DOMAIN;
  * SURFACE=platform serves admin-api.DOMAIN and mounts ONLY /api/v1/platform/*.
  */
-export function buildApp({ surface, logger, ping, auth, customers }: AppDeps): Express {
+export function buildApp({ surface, logger, ping, auth, customers, billing }: AppDeps): Express {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
@@ -49,6 +52,12 @@ export function buildApp({ surface, logger, ping, auth, customers }: AppDeps): E
       contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } },
     }),
   );
+  const billingDeps: BillingDeps | undefined = auth && billing ? { ...billing, db: auth.db } : undefined;
+  // Payment webhooks: raw body (signatures), no session, no CORS — mounted BEFORE the JSON parser (§15.6).
+  if (surface === 'tenant' && billingDeps) {
+    app.use('/webhooks/payments', webhooksRouter(billingDeps));
+    if (billingDeps.provider instanceof FakeProvider) app.use('/dev/fake-gateway', fakeGatewayRouter(billingDeps, billingDeps.provider));
+  }
   app.use(express.json({ limit: '100kb' }));
 
   app.get('/healthz', (_req, res) => {
@@ -100,9 +109,11 @@ export function buildApp({ surface, logger, ping, auth, customers }: AppDeps): E
       tenantRoutes.use('/', analyticsRouter(auth.db));
       tenantRoutes.use('/', categoryChangeRouter(auth.db));
       tenantRoutes.use('/', tenantProfileRouter(auth.db));
+      if (billingDeps) tenantRoutes.use('/billing', tenantBillingRouter(billingDeps));
       app.use('/api/v1/t/:slug', requireSession, resolveTenant(auth.db), tenantRoutes);
     } else {
       app.use('/api/v1/platform/auth', platformAuthRouter(auth));
+      if (billingDeps) app.use('/api/v1/platform', platformBillingRouter(billingDeps));
     }
   }
 

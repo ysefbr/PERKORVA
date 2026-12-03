@@ -9,6 +9,7 @@ import { createBoss, pgBossQueue } from './core/jobs/boss.js';
 import { LocalObjectStore } from './core/storage/object-store.js';
 import { CaptureEmailSender, LogEmailSender } from './core/email/email.js';
 import { createLogger } from './core/logging/logger.js';
+import { providerFromEnv } from './modules/billing/index.js';
 
 const surface: Surface = process.env.SURFACE === 'platform' ? 'platform' : 'tenant';
 const b64 = (s: string) => Buffer.from(s, 'base64');
@@ -23,7 +24,20 @@ function boot() {
       csrfSecret: b64(env.CSRF_SECRET),
       mfaKey: b64(env.MFA_ENCRYPTION_KEY_V1).subarray(0, 32),
     });
-    return { env, logger, handle, auth: { db: handle.db, config, email: new LogEmailSender(logger) } };
+    // admin-api only SENDS jobs (manual payments, reprocessing); the worker consumes them.
+    const boss = createBoss(env.DATABASE_URL_PLATFORM, { migrate: false, supervise: false, schedule: false });
+    boss.on('error', (err) => logger.error({ err }, 'pg-boss error'));
+    const store = new LocalObjectStore(env.OBJECT_STORE_DIR);
+    const billing = {
+      allowUnconfirmedTax: env.APP_ENV !== 'production',
+      provider: providerFromEnv(env, store, ''),
+      store,
+      jobs: pgBossQueue(boss, boss.start()),
+      appUrl: '',
+      apiUrl: '',
+      logger,
+    };
+    return { env, logger, handle, auth: { db: handle.db, config, email: new LogEmailSender(logger) }, billing };
   }
   const env = loadEnv('api-tenant');
   const logger = createLogger(env.LOG_LEVEL, { service: 'api', env: env.APP_ENV });
@@ -44,7 +58,16 @@ function boot() {
     jobs: pgBossQueue(boss, boss.start()),
     captcha: turnstileVerifier(env.TURNSTILE_SECRET_KEY ?? TURNSTILE_TEST_SECRET),
   };
-  return { env, logger, handle, auth: { db: handle.db, config, email }, customers };
+  const billing = {
+    allowUnconfirmedTax: env.APP_ENV !== 'production',
+    provider: providerFromEnv(env, customers.store, env.PUBLIC_API_URL),
+    store: customers.store,
+    jobs: customers.jobs,
+    appUrl: env.PUBLIC_APP_URL,
+    apiUrl: env.PUBLIC_API_URL,
+    logger,
+  };
+  return { env, logger, handle, auth: { db: handle.db, config, email }, customers, billing };
 }
 
 const booted = boot();
@@ -54,6 +77,7 @@ const app = buildApp({
   logger,
   auth,
   ...('customers' in booted ? { customers: booted.customers } : {}),
+  billing: booted.billing,
   ping: async () => {
     await sql`select 1`.execute(handle.db);
   },

@@ -33,6 +33,8 @@ const CustomerProfile = lazy(() => import('../features/customers/CustomerProfile
 const Scanner = lazy(() => import('../features/scanner/Scanner.js').then((m) => ({ default: m.Scanner })));
 const Visits = lazy(() => import('../features/visits/Visits.js').then((m) => ({ default: m.Visits })));
 const Rewards = lazy(() => import('../features/rewards/Rewards.js').then((m) => ({ default: m.Rewards })));
+const Billing = lazy(() => import('../features/billing/Billing.js').then((m) => ({ default: m.Billing })));
+const BillingReturn = lazy(() => import('../features/billing/Billing.js').then((m) => ({ default: m.BillingReturn })));
 const Audit = lazy(() => import('../features/audit/Audit.js').then((m) => ({ default: m.Audit })));
 
 function Loading() {
@@ -88,6 +90,8 @@ export const router = createBrowserRouter([
           { path: 'visits', element: page(Visits) },
           { path: 'rewards', element: page(Rewards) },
           { path: 'audit', element: page(Audit) },
+          { path: 'billing', element: page(Billing) },
+          { path: 'billing/return', element: page(BillingReturn) },
           { path: 'customers', element: page(Customers) },
           { path: 'customers/new', element: page(RegisterCustomer) },
           { path: 'customers/:id', element: page(CustomerProfile) },
