@@ -15,7 +15,7 @@ import type { CaptchaVerifier } from '../../core/captcha/turnstile.js';
 import { checkLimit, effectiveEntitlements, isOutcome, lockTenant, type TenantContext } from '../../core/tenancy/index.js';
 import { cardLinkUrl, credentialStatus, issueCredentials, revokeCredentials, type CredentialDeps } from './credentials.js';
 import type { CreateCustomerBody, ListCustomersQuery, UpdateCustomerBody } from './customers.schemas.js';
-import { loyaltyFor, scanContext } from '../loyalty/index.js';
+import { lastServiceIds, loyaltyFor, scanContext } from '../loyalty/index.js';
 
 /**
  * Customers (plan §13.1–§13.6, §19.5). Loyalty fields (progress, rewards, cooldown) are filled by the
@@ -143,6 +143,11 @@ export async function listCustomers(deps: CustomerDeps, t: TenantContext, userId
       const since = new Date(now.getTime() - q.inactiveDays * 86_400_000);
       query = query.where('status', '=', 'active').where((eb) => eb.or([eb('last_visit_at', '<', since), eb.and([eb('last_visit_at', 'is', null), eb('created_at', '<', since)])]));
     }
+    if (q.hasReward) {
+      query = query.where((eb) =>
+        eb.exists(eb.selectFrom('rewards as r').select('r.id').whereRef('r.tenant_id', '=', 'customers.tenant_id').whereRef('r.customer_id', '=', 'customers.id').where('r.status', '=', 'available')),
+      );
+    }
     const cursor = decodeCursor(q.cursor);
     if (cursor) query = query.where(sql<boolean>`(created_at, id) < (${new Date(cursor.c)}, ${cursor.i}::uuid)`);
     const rows = await query.orderBy('created_at', 'desc').orderBy('id', 'desc').limit(q.limit + 1).execute();
@@ -170,7 +175,7 @@ export async function getCustomer(deps: CustomerDeps, t: TenantContext, userId: 
     const c = await tx.selectFrom('customers').selectAll().where('tenant_id', '=', t.tenantId).where('id', '=', id).executeTakeFirst();
     if (!c) return rejected(404, 'CUSTOMER_NOT_FOUND');
     const loyalty = (await loyaltyFor(tx, t.tenantId, [id], locale)).get(id)!;
-    return ok({ customer: customerView(c), progress: loyalty.progress, availableRewards: loyalty.availableRewards, credentials: await credentialStatus(tx, t.tenantId, id), wallet: null });
+    return ok({ customer: customerView(c), progress: loyalty.progress, availableRewards: loyalty.availableRewards, lastServiceIds: await lastServiceIds(tx, t.tenantId, id), credentials: await credentialStatus(tx, t.tenantId, id), wallet: null });
   });
 }
 
@@ -502,6 +507,7 @@ export async function resolveQr(deps: CustomerDeps, t: TenantContext, userId: st
       availableRewards: loyalty.availableRewards,
       cooldownUntil: scan.cooldownUntil,
       earningModel: scan.earningModel,
+      lastServiceIds: await lastServiceIds(tx, t.tenantId, cred.id),
     });
   });
 }

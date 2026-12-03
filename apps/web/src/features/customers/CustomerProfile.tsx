@@ -13,6 +13,8 @@ import { isCancelled, useReauth } from '../../lib/reauth.js';
 import type { ConsentEvent, Customer, CustomerDetails, Handoff } from '../../lib/types.js';
 import { HandoffPanel } from './Handoff.js';
 import { LoyaltyTabs } from './LoyaltyTabs.js';
+import { VisitSheet } from '../visits/VisitSheet.js';
+import { AdjustDialog } from '../visits/VisitDialogs.js';
 import { ConsentFields } from './RegisterCustomer.js';
 
 const LOCALE_NAMES = { fr: 'Français', ar: 'العربية', en: 'English' } as const;
@@ -254,6 +256,8 @@ export function CustomerProfile() {
   const slug = d.tenant.slug;
   const branches = useBranches(slug);
   const invalidate = useInvalidateTenant(slug);
+  const [sheet, setSheet] = useState(false);
+  const [adjusting, setAdjusting] = useState(false);
   const [mode, setMode] = useState<'view' | 'edit' | 'rotate' | 'deactivate' | 'reactivate' | 'anonymize'>('view');
   const details = useQuery({ queryKey: ['t', slug, 'customer', id], queryFn: () => api<CustomerDetails>(`/t/${slug}/customers/${id}`) });
   const consent = useQuery({ queryKey: ['t', slug, 'customer', id, 'consent'], queryFn: () => api<{ items: ConsentEvent[] }>(`/t/${slug}/customers/${id}/consent-history`) });
@@ -334,6 +338,12 @@ export function CustomerProfile() {
 
       {!anonymized && mode === 'view' ? (
         <div className="flex flex-wrap gap-2">
+          {c.status === 'active' && can(d, 'visits:create') ? <Button onClick={() => setSheet(true)}>{t('visit.record')}</Button> : null}
+          {c.status === 'active' && can(d, 'loyalty:adjust') ? (
+            <Button variant="secondary" onClick={() => setAdjusting(true)}>
+              {t('adjust.title')}
+            </Button>
+          ) : null}
           {c.status === 'active' && can(d, 'customers:update') ? (
             <Button variant="secondary" onClick={() => setMode('edit')}>
               {t('common.edit')}
@@ -357,6 +367,8 @@ export function CustomerProfile() {
         </div>
       ) : null}
 
+      {sheet ? <VisitSheet customerId={c.id} source="manual_search" onClose={() => setSheet(false)} /> : null}
+      {adjusting ? <AdjustDialog customerId={c.id} onClose={() => setAdjusting(false)} /> : null}
       {mode === 'rotate' ? <RotateDialog customer={c} onClose={() => setMode('view')} /> : null}
       {mode === 'anonymize' ? <AnonymizeDialog customer={c} onClose={() => setMode('view')} /> : null}
       {mode === 'deactivate' || mode === 'reactivate' ? (
@@ -393,6 +405,7 @@ export function CustomerProfile() {
       {anonymized ? null : (
         <LoyaltyTabs
           customerId={c.id}
+          customerName={fullName(c)}
           consent={
         <section className="flex flex-col gap-2">
         {consent.data?.items.length ? (

@@ -1,4 +1,5 @@
-import { formatMillimes, parseMillimes } from '@lp/contracts';
+// Money helpers only: the subpath keeps the zod schemas of the contracts index out of the shared chunk.
+import { formatMillimes, parseMillimes } from '@lp/contracts/money';
 import type { TFunction } from 'i18next';
 import type { PriceType } from './types.js';
 

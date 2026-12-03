@@ -7,7 +7,8 @@ import { Link, useSearchParams } from 'react-router';
 import { api, isApiError, newIdempotencyKey } from '../../lib/api.js';
 import { errorMessage } from '../../lib/forms.js';
 import { useTenantDetails } from '../../lib/outlet.js';
-import { useBranches, useInvalidateTenant } from '../../lib/queries.js';
+import { can, useBranches, useInvalidateTenant } from '../../lib/queries.js';
+import { VisitSheet } from '../visits/VisitSheet.js';
 import type { Customer, Handoff } from '../../lib/types.js';
 import { HandoffPanel } from './Handoff.js';
 
@@ -60,6 +61,7 @@ function RegisterForm({ onAnother }: { onAnother: () => void }) {
   const [locale, setLocale] = useState('');
   const [consent, setConsent] = useState<{ granted: boolean; channels: string[] }>({ granted: false, channels: [] });
   const [touched, setTouched] = useState(false);
+  const [sheet, setSheet] = useState<string | null>(null);
 
   const create = useMutation({
     mutationFn: () =>
@@ -86,12 +88,14 @@ function RegisterForm({ onAnother }: { onAnother: () => void }) {
     const c = create.data.customer;
     return (
       <Card>
+        {sheet ? <VisitSheet customerId={sheet} source="manual_search" onClose={() => setSheet(null)} /> : null}
         <HandoffPanel
           handoff={create.data}
           name={c.firstName}
           after={
             <div className="flex flex-wrap gap-3">
-              <Link to={`/t/${slug}/customers/${c.id}`} className="inline-flex min-h-12 items-center rounded-lg bg-brand-600 px-4 font-medium text-white">
+              {can(d, 'visits:create') ? <Button onClick={() => setSheet(c.id)}>{t('visit.recordNow')}</Button> : null}
+              <Link to={`/t/${slug}/customers/${c.id}`} className="inline-flex min-h-12 items-center rounded-lg px-4 font-medium ring-1 ring-current/20">
                 {t('customers.openProfile')}
               </Link>
               <Button variant="secondary" onClick={onAnother}>

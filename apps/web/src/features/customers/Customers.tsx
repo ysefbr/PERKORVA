@@ -10,8 +10,7 @@ import { useTenantDetails } from '../../lib/outlet.js';
 import { can, keys } from '../../lib/queries.js';
 import type { CustomerListItem, ExportJob } from '../../lib/types.js';
 
-type Filter = 'active' | 'inactive' | 'deactivated' | 'all';
-const INACTIVE_DAYS = 45;
+type Filter = 'active' | 'reward' | 'inactive' | 'deactivated' | 'all';
 
 function useDebounced<T>(value: T, ms = 300): T {
   const [v, setV] = useState(value);
@@ -79,7 +78,8 @@ export function Customers() {
       const p = new URLSearchParams({ limit: '25', locale: i18n.language });
       if (q) p.set('q', q);
       if (filter === 'active' || filter === 'deactivated') p.set('status', filter);
-      if (filter === 'inactive') p.set('inactiveDays', String(INACTIVE_DAYS));
+      if (filter === 'inactive') p.set('inactiveDays', String(d.settings.inactiveCustomerDays));
+      if (filter === 'reward') p.set('hasReward', 'true');
       if (pageParam) p.set('cursor', pageParam);
       return api<{ items: CustomerListItem[]; nextCursor: string | null }>(`/t/${slug}/customers?${p.toString()}`);
     },
@@ -89,7 +89,8 @@ export function Customers() {
   const digits = q.replace(/\D/g, '');
   const chips: { id: Filter; label: string }[] = [
     { id: 'active', label: t('customers.filters.active') },
-    { id: 'inactive', label: t('customers.filters.inactive', { days: INACTIVE_DAYS }) },
+    { id: 'reward', label: t('customers.filters.reward') },
+    { id: 'inactive', label: t('customers.filters.inactive', { days: d.settings.inactiveCustomerDays }) },
     { id: 'deactivated', label: t('customers.filters.deactivated') },
     { id: 'all', label: t('customers.filters.all') },
   ];

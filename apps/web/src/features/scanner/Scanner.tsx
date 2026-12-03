@@ -1,4 +1,6 @@
-import { Alert, Badge, Button, Card, Input, ProgressDisplay, Spinner } from '@lp/ui';
+import { Alert, Badge, Button, Card, Input, ProgressDisplay, Select, Spinner } from '@lp/ui';
+import { useCurrentBranch } from '../../lib/branch.js';
+import { VisitSheet } from '../visits/VisitSheet.js';
 import { progressLabel } from '../customers/LoyaltyTabs.js';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
@@ -14,7 +16,7 @@ import { startCamera, type Camera } from './camera.js';
 const REPEAT_MS = 3000;
 
 /** Manual search: name, phone digits or member code (also the fallback when the camera is denied). */
-function ManualSearch() {
+function ManualSearch({ onPick }: { onPick: ((customerId: string) => void) | null }) {
   const { t } = useTranslation();
   const d = useTenantDetails();
   const slug = d.tenant.slug;
@@ -53,11 +55,12 @@ function ManualSearch() {
       ) : null}
       <ul className="flex flex-col gap-2">
         {results.data?.items.map((c) => (
-          <li key={c.id}>
-            <Link to={`/t/${slug}/customers/${c.id}`} className="flex min-h-12 items-center justify-between rounded-lg border border-neutral-200 px-3 dark:border-neutral-700">
+          <li key={c.id} className="flex items-center gap-2">
+            <Link to={`/t/${slug}/customers/${c.id}`} className="flex min-h-12 flex-1 items-center justify-between rounded-lg border border-neutral-200 px-3 dark:border-neutral-700">
               <span>{[c.firstName, c.lastName].filter(Boolean).join(' ')}</span>
               <span className="font-mono text-sm">{c.memberCode}</span>
             </Link>
+            {onPick && c.status === 'active' ? <Button onClick={() => onPick(c.id)}>{t('visit.record')}</Button> : null}
           </li>
         ))}
       </ul>
@@ -65,7 +68,7 @@ function ManualSearch() {
   );
 }
 
-/** B-04 Scanner (`/t/:slug/scan`, qr:resolve). Resolution never records a visit (that is B-08, P6). */
+/** B-04 Scanner (`/t/:slug/scan`, qr:resolve): a successful scan opens the B-08 visit sheet. */
 export function Scanner() {
   const { t, i18n } = useTranslation();
   const d = useTenantDetails();
@@ -76,8 +79,16 @@ export function Scanner() {
   const [cameraState, setCameraState] = useState<'starting' | 'on' | 'denied' | 'unavailable'>('starting');
   const [torch, setTorch] = useState(false);
 
+  const recorder = can(d, 'visits:create');
+  const branch = useCurrentBranch();
+  const [sheet, setSheet] = useState<{ customerId: string; source: 'qr_scan' | 'manual_search' } | null>(null);
+  const sheetOpen = useRef(false);
+  sheetOpen.current = sheet !== null;
   const resolve = useMutation({
     mutationFn: (payload: string) => api<QrResolution>(`/t/${slug}/qr/resolve?locale=${i18n.language}`, { method: 'POST', body: { payload } }),
+    onSuccess: (r) => {
+      if (recorder && r.customer.status === 'active') setSheet({ customerId: r.customer.id, source: 'qr_scan' });
+    },
   });
   const resolveRef = useRef(resolve.mutate);
   resolveRef.current = resolve.mutate;
@@ -85,6 +96,7 @@ export function Scanner() {
   useEffect(() => {
     let cancelled = false;
     const onCode = (value: string) => {
+      if (sheetOpen.current) return; // one customer at a time: ignore codes while the visit sheet is open
       const now = Date.now();
       // The same code is ignored for 3 seconds (B-04), so one presentation is one lookup.
       if (last.current && last.current.value === value && now - last.current.at < REPEAT_MS) return;
@@ -114,6 +126,15 @@ export function Scanner() {
     <div className="mx-auto flex w-full max-w-md flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">{t('scanner.title')}</h1>
+        {branch.branches.length > 1 ? (
+          <Select aria-label={t('visit.location')} className="w-auto" value={branch.branchId ?? ''} onChange={(e) => branch.choose(e.target.value)}>
+            {branch.branches.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
+          </Select>
+        ) : null}
         {cameraState === 'on' && camera.current?.torchAvailable ? (
           <Button
             variant="secondary"
@@ -166,7 +187,8 @@ export function Scanner() {
           ))}
           {resolve.data.cooldownUntil ? <Alert tone="info">{t('scanner.cooldown', { time: new Date(resolve.data.cooldownUntil).toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit' }) })}</Alert> : null}
           <div className="flex flex-wrap gap-2">
-            <Link to={`/t/${slug}/customers/${resolve.data.customer.id}`} className="inline-flex min-h-12 items-center rounded-lg bg-brand-600 px-4 font-medium text-white">
+            {recorder && resolve.data.customer.status === 'active' ? <Button onClick={() => setSheet({ customerId: resolve.data.customer.id, source: 'qr_scan' })}>{t('visit.record')}</Button> : null}
+            <Link to={`/t/${slug}/customers/${resolve.data.customer.id}`} className="inline-flex min-h-12 items-center rounded-lg px-4 font-medium ring-1 ring-current/20">
               {t('customers.openProfile')}
             </Link>
             <Button
@@ -184,8 +206,20 @@ export function Scanner() {
 
       <section className="flex flex-col gap-2">
         <h2 className="font-semibold">{t('scanner.manual')}</h2>
-        <ManualSearch />
+        <ManualSearch onPick={recorder ? (id) => setSheet({ customerId: id, source: 'manual_search' }) : null} />
       </section>
+      {sheet ? (
+        <VisitSheet
+          key={sheet.customerId}
+          customerId={sheet.customerId}
+          source={sheet.source}
+          onClose={() => {
+            setSheet(null);
+            resolve.reset();
+            last.current = null;
+          }}
+        />
+      ) : null}
     </div>
   );
 }

@@ -148,3 +148,19 @@ export async function scanContext(tx: Tx, tenantId: string, customerId: string, 
   }
   return { earningModel: active?.earning_model ?? p.earning_model, cooldownUntil: until };
 }
+
+/** Services of the customer's last confirmed visit: the visit form's default selection (B-08). */
+export async function lastServiceIds(tx: Tx, tenantId: string, customerId: string): Promise<string[]> {
+  const v = await tx
+    .selectFrom('visits')
+    .select('id')
+    .where('tenant_id', '=', tenantId)
+    .where('customer_id', '=', customerId)
+    .where('status', '=', 'confirmed')
+    .orderBy('occurred_at', 'desc')
+    .limit(1)
+    .executeTakeFirst();
+  if (!v) return [];
+  const lines = await tx.selectFrom('visit_services').select('service_id').where('tenant_id', '=', tenantId).where('visit_id', '=', v.id).execute();
+  return lines.map((l) => l.service_id);
+}

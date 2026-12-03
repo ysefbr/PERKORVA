@@ -93,3 +93,8 @@ export function Spinner({ label }: { label: string }) {
     </div>
   );
 }
+
+/** Loading placeholder shaped like the final content (plan §21.4: skeletons, spinners only in buttons). */
+export function Skeleton({ className = '' }: { className?: string }) {
+  return <div aria-hidden="true" className={`animate-pulse rounded-lg bg-neutral-200 dark:bg-neutral-700 ${className}`} />;
+}

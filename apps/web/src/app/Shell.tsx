@@ -1,6 +1,6 @@
 import { Alert, CategoryIcon, LanguageSwitcher, Spinner } from '@lp/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router';
 import { api, isApiError, setCsrfToken } from '../lib/api.js';
@@ -41,11 +41,14 @@ export function Shell() {
     { to: `/t/${slug}`, label: t('nav.home'), end: true, show: true },
     { to: `/t/${slug}/scan`, label: t('nav.scan'), end: true, show: can(d, 'qr:resolve') },
     { to: `/t/${slug}/customers`, label: t('nav.customers'), end: false, show: can(d, 'customers:read') },
+    { to: `/t/${slug}/visits`, label: t('nav.visits'), end: true, show: can(d, 'visits:read') },
+    { to: `/t/${slug}/rewards`, label: t('nav.rewards'), end: true, show: can(d, 'customers:read') },
     { to: `/t/${slug}/loyalty`, label: t('nav.loyalty'), end: true, show: can(d, 'loyalty:read') },
     { to: `/t/${slug}/services`, label: t('nav.services'), end: true, show: can(d, 'catalog:read') },
     { to: `/t/${slug}/team`, label: t('nav.team'), end: true, show: can(d, 'staff:read') },
     { to: `/t/${slug}/settings/locations`, label: t('nav.locations'), end: false, show: can(d, 'branches:manage') },
     { to: `/t/${slug}/settings`, label: t('nav.settings'), end: true, show: can(d, 'tenant:update') },
+    { to: `/t/${slug}/audit`, label: t('nav.audit'), end: true, show: can(d, 'audit:read') },
   ].filter((n) => n.show && !inOnboarding);
 
   return (
@@ -93,10 +96,33 @@ export function Shell() {
           ))}
         </nav>
       ) : null}
+      <OfflineBanner />
       <StatusBanner details={d} />
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-6">
         <Outlet context={d} />
       </main>
+    </div>
+  );
+}
+
+/** §21.4 "Offline (business app)": a banner; queued changes wait for the network (TanStack networkMode). */
+function OfflineBanner() {
+  const { t } = useTranslation();
+  const online = useSyncExternalStore(
+    (cb) => {
+      window.addEventListener('online', cb);
+      window.addEventListener('offline', cb);
+      return () => {
+        window.removeEventListener('online', cb);
+        window.removeEventListener('offline', cb);
+      };
+    },
+    () => navigator.onLine,
+  );
+  if (online) return null;
+  return (
+    <div className="px-4 pt-4">
+      <Alert tone="warning">{t('banner.offline')}</Alert>
     </div>
   );
 }

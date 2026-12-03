@@ -245,6 +245,7 @@ export interface CustomerDetails {
   customer: Customer;
   progress: Progress | null;
   availableRewards: AvailableReward[];
+  lastServiceIds: string[];
   credentials: { qr: CredentialState | null; cardLink: CredentialState | null };
 }
 
@@ -267,6 +268,7 @@ export interface QrResolution {
   progress: Progress | null;
   availableRewards: AvailableReward[];
   cooldownUntil: string | null;
+  lastServiceIds: string[];
 }
 
 export interface ExportJob {
@@ -380,4 +382,118 @@ export interface CustomerLoyaltyDetail {
   cycles: { id: string; sequenceNo: number; status: 'active' | 'completed' | 'superseded'; earnedPoints: number; requiredPoints: number; startedAt: string; completedAt: string | null; supersededAt: string | null; rewardId: string | null }[];
   ledger: { id: string; cycleId: string; type: string; points: number; visitId: string | null; adjustmentKind: string | null; reason: string | null; effectiveAt: string; createdAt: string; recalculationId: string | null }[];
   rewards: RewardDetail[];
+}
+
+// ───────────── P8: visits, rewards, analytics, audit ─────────────
+
+export type ReviewFlag = 'above_review_threshold' | 'amount_increased' | 'capped' | 'cooldown_overridden';
+
+export interface Visit {
+  id: string;
+  customerId: string;
+  branchId: string;
+  occurredAt: string;
+  source: 'qr_scan' | 'manual_search';
+  points: number;
+  capped: boolean;
+  programVersionId: string | null;
+  amountMinor: number | null;
+  eligibleAmountMinor: number | null;
+  suggestedEligibleAmountMinor: number | null;
+  amountSource: 'suggested' | 'entered_no_suggestion' | 'override' | null;
+  amountOverrideReason: string | null;
+  currency: string | null;
+  reviewFlags: ReviewFlag[];
+  reviewStatus: 'not_required' | 'pending' | 'accepted' | 'voided';
+  reviewNote: string | null;
+  status: 'confirmed' | 'voided';
+  voidEffect: 'no_points' | 'reversed' | 'recalculated' | 'written_off_settled' | null;
+  voidedAt: string | null;
+  voidReason: string | null;
+  recordedByMembershipId: string;
+  performedByStaffMemberId: string | null;
+  customer: { id: string; name: string | null; memberCode: string } | null;
+  services: { serviceId: string; name: string; quantity: number; eligible: boolean }[];
+  branchName: string | null;
+  performerName: string | null;
+  recordedByName: string | null;
+}
+
+export interface VisitQuote {
+  points: number;
+  capped: boolean;
+  completesRewards: number;
+  cooldownUntil: string | null;
+  suggestedEligibleAmountMinor: number | null;
+  amountRequired: boolean;
+  amountClassification: { source: 'suggested' | 'entered_no_suggestion' | 'override'; increased: boolean; reasonRequired: boolean } | null;
+  reviewFlags: ReviewFlag[];
+  earningModel: EarningModel;
+  programStatus: 'active' | 'paused' | 'draft';
+}
+
+export interface RecordedVisit {
+  visit: Visit;
+  pointsEarned: number;
+  capped: boolean;
+  reviewStatus: Visit['reviewStatus'];
+  progress: Progress | null;
+  rewardsIssued: AvailableReward[];
+  availableRewards: AvailableReward[];
+}
+
+export interface VoidPreview {
+  case: 'NC' | 'A' | 'B' | 'C';
+  effect: NonNullable<Visit['voidEffect']>;
+  progressAfter: { earnedPoints: number; requiredPoints: number } | null;
+  rewardsAffected: { cancelled: string[]; issued: number; settled: string[] };
+  droppedAdjustments: string[];
+  requiresAcknowledgement: boolean;
+  allowed: boolean;
+}
+
+export interface RewardRow extends RewardDetail {
+  customerId: string;
+  name: string;
+  amountMinor: number | null;
+  currency: string | null;
+  redeemedValueMinor: number | null;
+  redeemedBranchId: string | null;
+  customerName: string | null;
+  redeemedBranchName: string | null;
+  redeemedByName: string | null;
+}
+
+export interface Overview {
+  unitLabelPlural: string | null;
+  inactiveDays: number;
+  customers: number;
+  newCustomers30d: number;
+  activeCustomers60d: number;
+  visitsToday: number;
+  visitsSameDayLastWeek: number;
+  visitsMonth: number;
+  pointsMonth: number;
+  rewardsAvailable: number;
+  rewardsRedeemed30d: number;
+  rewardsExpiring7d: number;
+  pendingReviews: number;
+  inactiveCustomers: number;
+  writeOffsMonth: number;
+  retention90d: number | null;
+  advanced: boolean;
+}
+
+export interface AuditItem {
+  id: string;
+  at: string;
+  action: string;
+  actorType: 'user' | 'platform' | 'system' | 'customer';
+  actorMembershipId: string | null;
+  actorName: string | null;
+  targetType: string | null;
+  targetId: string | null;
+  targetName: string | null;
+  reason: string | null;
+  metadata: Record<string, unknown>;
 }

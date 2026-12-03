@@ -11,6 +11,7 @@ import { customersRouter, exportsRouter, qrRouter, type CustomerDeps } from './m
 import { branchesRouter } from './modules/branches/index.js';
 import { categoryChangeRouter } from './modules/category-change/index.js';
 import { loyaltyRouter } from './modules/loyalty/index.js';
+import { analyticsRouter } from './modules/analytics/index.js';
 import { onboardingServicesRouter, servicesRouter } from './modules/services/index.js';
 import { invitationsRouter, membersRouter, publicInvitationsRouter, rosterRouter } from './modules/team/index.js';
 import { categoriesRouter } from './modules/categories/index.js';
@@ -96,6 +97,7 @@ export function buildApp({ surface, logger, ping, auth, customers }: AppDeps): E
         tenantRoutes.use('/qr', qrRouter(customerDeps));
       }
       tenantRoutes.use('/', loyaltyRouter(auth.db));
+      tenantRoutes.use('/', analyticsRouter(auth.db));
       tenantRoutes.use('/', categoryChangeRouter(auth.db));
       tenantRoutes.use('/', tenantProfileRouter(auth.db));
       app.use('/api/v1/t/:slug', requireSession, resolveTenant(auth.db), tenantRoutes);

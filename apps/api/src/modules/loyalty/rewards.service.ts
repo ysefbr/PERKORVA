@@ -54,7 +54,28 @@ export function listRewards(db: Kysely<Database>, t: TenantContext, userId: stri
     if (f.rewardType) q = q.where('reward_type', '=', f.rewardType as never);
     if (f.expiringWithinDays) q = q.where('status', '=', 'available').where('expires_at', '<=', new Date(now.getTime() + f.expiringWithinDays * 86_400_000));
     const rows = await q.orderBy('issued_at', 'desc').limit(f.limit).execute();
-    return ok({ items: rows.map((r) => rewardView(r, locale)), nextCursor: null });
+    const uniq = (xs: (string | null)[]) => [...new Set(xs.filter((x): x is string => x !== null))];
+    const [customers, branches, members] = rows.length
+      ? await Promise.all([
+          tx.selectFrom('customers').select(['id', 'first_name', 'last_name', 'status']).where('tenant_id', '=', t.tenantId).where('id', 'in', uniq(rows.map((r) => r.customer_id))).execute(),
+          uniq(rows.map((r) => r.redeemed_branch_id)).length ? tx.selectFrom('branches').select(['id', 'name']).where('tenant_id', '=', t.tenantId).where('id', 'in', uniq(rows.map((r) => r.redeemed_branch_id))).execute() : Promise.resolve([]),
+          uniq(rows.map((r) => r.redeemed_by_membership_id)).length
+            ? tx.selectFrom('v_member_profiles').select(['membership_id', 'display_name']).where('tenant_id', '=', t.tenantId).where('membership_id', 'in', uniq(rows.map((r) => r.redeemed_by_membership_id))).execute()
+            : Promise.resolve([]),
+        ])
+      : [[], [], []];
+    return ok({
+      items: rows.map((r) => {
+        const c = customers.find((x) => x.id === r.customer_id);
+        return {
+          ...rewardView(r, locale),
+          customerName: c && c.status !== 'anonymized' ? [c.first_name, c.last_name].filter(Boolean).join(' ') : null,
+          redeemedBranchName: branches.find((b) => b.id === r.redeemed_branch_id)?.name ?? null,
+          redeemedByName: members.find((m) => m.membership_id === r.redeemed_by_membership_id)?.display_name ?? null,
+        };
+      }),
+      nextCursor: null,
+    });
   });
 }
 

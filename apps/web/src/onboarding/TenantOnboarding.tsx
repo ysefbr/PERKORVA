@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { formatMillimes, type Money } from '@lp/contracts';
+import { formatMillimes, type Money } from '@lp/contracts/money';
 import { Alert, Button, Card, Field, Input, Spinner } from '@lp/ui';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';

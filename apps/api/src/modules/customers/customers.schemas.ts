@@ -43,6 +43,8 @@ export const ListCustomersQuery = z.strictObject({
   q: z.string().trim().min(1).max(80).optional(),
   status: z.enum(['active', 'deactivated', 'anonymized']).optional(),
   inactiveDays: z.coerce.number().int().min(1).max(3650).optional(),
+  /** B-05 chip: customers with at least one available reward. */
+  hasReward: z.enum(['true']).optional(),
   homeBranchId: z.uuid().optional(),
   cursor: z.string().max(200).optional(),
   limit: z.coerce.number().int().min(1).max(50).default(25),

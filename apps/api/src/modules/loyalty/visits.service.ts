@@ -371,11 +371,44 @@ export function listVisits(db: Kysely<Database>, t: TenantContext, userId: strin
     const rows = await q.orderBy('occurred_at', 'desc').orderBy('id', 'desc').limit(f.limit + 1).execute();
     const page = rows.slice(0, f.limit);
     const last = page.at(-1);
+    const names = await visitNames(tx, t.tenantId, page);
     return ok({
-      items: page.map(visitView),
+      items: page.map((v) => ({ ...visitView(v), ...names(v) })),
       nextCursor: rows.length > f.limit && last ? Buffer.from(`${last.occurred_at.toISOString()}|${last.id}`).toString('base64url') : null,
     });
   });
+}
+
+/** Display names for visit rows (B-09 columns): customer, services, location, performer, recorder. */
+export async function visitNames(tx: Tx, tenantId: string, visits: Selectable<VisitsTable>[]) {
+  if (!visits.length) return () => ({ customer: null, services: [], branchName: null, performerName: null, recordedByName: null });
+  const ids = visits.map((v) => v.id);
+  const uniq = (xs: (string | null)[]) => [...new Set(xs.filter((x): x is string => x !== null))];
+  const [customers, lines, branches, staff, members] = await Promise.all([
+    tx.selectFrom('customers').select(['id', 'first_name', 'last_name', 'status', 'member_code']).where('tenant_id', '=', tenantId).where('id', 'in', uniq(visits.map((v) => v.customer_id))).execute(),
+    tx
+      .selectFrom('visit_services as l')
+      .innerJoin('services as s', (j) => j.onRef('s.tenant_id', '=', 'l.tenant_id').onRef('s.id', '=', 'l.service_id'))
+      .select(['l.visit_id', 'l.service_id', 's.name', 'l.quantity', 'l.eligible'])
+      .where('l.tenant_id', '=', tenantId)
+      .where('l.visit_id', 'in', ids)
+      .execute(),
+    tx.selectFrom('branches').select(['id', 'name']).where('tenant_id', '=', tenantId).where('id', 'in', uniq(visits.map((v) => v.branch_id))).execute(),
+    uniq(visits.map((v) => v.performed_by_staff_member_id)).length
+      ? tx.selectFrom('staff_members').select(['id', 'display_name']).where('tenant_id', '=', tenantId).where('id', 'in', uniq(visits.map((v) => v.performed_by_staff_member_id))).execute()
+      : Promise.resolve([]),
+    tx.selectFrom('v_member_profiles').select(['membership_id', 'display_name']).where('tenant_id', '=', tenantId).where('membership_id', 'in', uniq(visits.map((v) => v.recorded_by_membership_id))).execute(),
+  ]);
+  return (v: Selectable<VisitsTable>) => {
+    const c = customers.find((x) => x.id === v.customer_id);
+    return {
+      customer: c ? { id: c.id, name: c.status === 'anonymized' ? null : [c.first_name, c.last_name].filter(Boolean).join(' '), memberCode: c.member_code } : null,
+      services: lines.filter((l) => l.visit_id === v.id).map((l) => ({ serviceId: l.service_id, name: l.name, quantity: l.quantity, eligible: l.eligible })),
+      branchName: branches.find((b) => b.id === v.branch_id)?.name ?? null,
+      performerName: staff.find((x) => x.id === v.performed_by_staff_member_id)?.display_name ?? null,
+      recordedByName: members.find((m) => m.membership_id === v.recorded_by_membership_id)?.display_name ?? null,
+    };
+  };
 }
 
 /** GET /t/{slug}/visits/{id}: the visit, its lines and its ledger entries. */
@@ -394,8 +427,9 @@ export function getVisit(db: Kysely<Database>, t: TenantContext, userId: string,
         .orderBy('id')
         .execute(),
     ]);
+    const names = (await visitNames(tx, t.tenantId, [v]))(v);
     return ok({
-      visit: visitView(v),
+      visit: { ...visitView(v), ...names },
       lines: lines.map((l) => ({ serviceId: l.service_id, quantity: l.quantity, unitPriceMinor: l.unit_price_minor === null ? null : Number(l.unit_price_minor), eligible: l.eligible, points: l.points })),
       ledgerEntries: entries.map((e) => ({ id: e.id, cycleId: e.cycle_id, type: e.entry_type, points: e.points, effectiveAt: e.effective_at, recalculationId: e.recalculation_id, adjustmentKind: e.adjustment_kind, refundAmountMinor: e.refund_amount_minor === null ? null : Number(e.refund_amount_minor) })),
     });

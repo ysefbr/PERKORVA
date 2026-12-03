@@ -1,5 +1,5 @@
 import { Alert, Badge, Button, Card, Dialog, Select, Spinner } from '@lp/ui';
-import { formatMillimes } from '@lp/contracts';
+import { formatMillimes } from '@lp/contracts/money';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';

@@ -31,6 +31,9 @@ const Customers = lazy(() => import('../features/customers/Customers.js').then((
 const RegisterCustomer = lazy(() => import('../features/customers/RegisterCustomer.js').then((m) => ({ default: m.RegisterCustomer })));
 const CustomerProfile = lazy(() => import('../features/customers/CustomerProfile.js').then((m) => ({ default: m.CustomerProfile })));
 const Scanner = lazy(() => import('../features/scanner/Scanner.js').then((m) => ({ default: m.Scanner })));
+const Visits = lazy(() => import('../features/visits/Visits.js').then((m) => ({ default: m.Visits })));
+const Rewards = lazy(() => import('../features/rewards/Rewards.js').then((m) => ({ default: m.Rewards })));
+const Audit = lazy(() => import('../features/audit/Audit.js').then((m) => ({ default: m.Audit })));
 
 function Loading() {
   const { t } = useTranslation();
@@ -82,6 +85,9 @@ export const router = createBrowserRouter([
           { path: 'loyalty', element: page(LoyaltySettings) },
           { path: 'team', element: page(Team) },
           { path: 'scan', element: page(Scanner) },
+          { path: 'visits', element: page(Visits) },
+          { path: 'rewards', element: page(Rewards) },
+          { path: 'audit', element: page(Audit) },
           { path: 'customers', element: page(Customers) },
           { path: 'customers/new', element: page(RegisterCustomer) },
           { path: 'customers/:id', element: page(CustomerProfile) },
