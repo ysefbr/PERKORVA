@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, NavLink, Outlet, useNavigate } from 'react-router';
+import { platformPermissionsFor, type PlatformPermission } from '@lp/contracts';
 import { api, ApiError, errorText, isApiError, setCsrf } from './lib/api.js';
 
 /** A-01 and the console shell (plan §24): platform session with TOTP; navigation by permission. */
@@ -12,9 +13,10 @@ export interface Me {
   csrfToken: string;
 }
 
-const BILLING_ROLES = ['super_admin', 'billing_admin'];
-export const canBilling = (me: Me) => me.platformRoles.some((r) => BILLING_ROLES.includes(r));
-export const canPlans = (me: Me) => me.platformRoles.includes('super_admin');
+/** Client-side mirror of the §6.3 matrix, for navigation only (the API enforces it). */
+export const can = (me: Me, p: PlatformPermission) => platformPermissionsFor(me.platformRoles).has(p);
+export const canBilling = (me: Me) => can(me, 'platform:billing');
+export const canPlans = (me: Me) => can(me, 'platform:plans');
 
 const MeContext = createContext<Me | null>(null);
 export const useMe = () => useContext(MeContext)!;
@@ -156,11 +158,22 @@ export function Shell() {
   });
   if (me.isPending) return <Spinner label={t('common.loading')} />;
   if (me.isError) return <Navigate to="/sign-in" replace />;
+  const m = me.data;
   const nav = [
-    { to: '/subscriptions', label: t('nav.subscriptions'), show: canBilling(me.data) },
-    { to: '/payments', label: t('nav.payments'), show: canBilling(me.data) },
-    { to: '/invoices', label: t('nav.invoices'), show: canBilling(me.data) },
-    { to: '/plans', label: t('nav.plans'), show: canPlans(me.data) },
+    { to: '/dashboard', label: t('nav.dashboard'), show: can(m, 'platform:analytics') },
+    { to: '/tenants', label: t('nav.tenants'), show: can(m, 'platform:tenants:read') },
+    { to: '/subscriptions', label: t('nav.subscriptions'), show: canBilling(m) },
+    { to: '/payments', label: t('nav.payments'), show: canBilling(m) },
+    { to: '/invoices', label: t('nav.invoices'), show: canBilling(m) },
+    { to: '/plans', label: t('nav.plans'), show: canPlans(m) },
+    { to: '/categories', label: t('nav.categories'), show: can(m, 'platform:categories') },
+    { to: '/loyalty-monitor', label: t('nav.monitor'), show: can(m, 'platform:analytics') },
+    { to: '/approvals', label: t('nav.approvals'), show: can(m, 'platform:approvals') },
+    { to: '/support', label: t('nav.support'), show: can(m, 'platform:support_actions') },
+    { to: '/users', label: t('nav.users'), show: can(m, 'platform:users') },
+    { to: '/audit', label: t('nav.audit'), show: can(m, 'platform:audit') },
+    { to: '/operations', label: t('nav.operations'), show: can(m, 'platform:wallet_health') },
+    { to: '/config', label: t('nav.config'), show: can(m, 'platform:config') },
   ].filter((n) => n.show);
   return (
     <MeContext.Provider value={me.data}>
@@ -177,9 +190,9 @@ export function Shell() {
             </button>
           </div>
         </header>
-        <nav aria-label={t('nav.main')} className="flex gap-1 border-b border-neutral-200 px-4 dark:border-neutral-700">
+        <nav aria-label={t('nav.main')} className="flex gap-1 overflow-x-auto border-b border-neutral-200 px-4 dark:border-neutral-700">
           {nav.map((n) => (
-            <NavLink key={n.to} to={n.to} className={({ isActive }) => `min-h-12 px-3 py-3 ${isActive ? 'border-b-2 border-brand-600 font-semibold' : ''}`}>
+            <NavLink key={n.to} to={n.to} className={({ isActive }) => `min-h-12 whitespace-nowrap px-3 py-3 ${isActive ? 'border-b-2 border-brand-600 font-semibold' : ''}`}>
               {n.label}
             </NavLink>
           ))}

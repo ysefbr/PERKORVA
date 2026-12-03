@@ -5352,6 +5352,8 @@ flowchart LR
   P6 --> P11["P11 Wallet passes (optional)<br/>· 5.5 wk effort"] --> P13
   P8 --> P12["P12 Notifications + advanced analytics · 2.5 wk"] --> P13
   P13 --> P14["P14 Category extensions (post-MVP)"]
+  P14 --> P15["P15 Public website + landing page · 2.5 wk"]
+  W(["DEC-24 name, DEC-02 domain,<br/>EXT-15 website content"]) -.-> P15
   C(["Class C prerequisites:<br/>domain, name, legal entity, tax, legal, PITR, approvals"]) -.-> P13
 ```
 
@@ -5514,6 +5516,129 @@ Chosen from pilot evidence [DEC-33], each following the extension contract (§3.
 | `vehicles` | Car wash / detailing | Own tables; optional `vehicle_id` on visits through an approved additive FK |
 | `prepaid_packages` | Fitness, massage | Own tables; consumption records a visit |
 | Redeemable points wallet (loyalty, not a category) | Any | Separate program kind, catalog and burn entries (§11.17); requires an ADR [DEC-32] |
+
+#### P15 — Public website and landing page (2.5 weeks)
+
+The last phase. It builds the public marketing site at `DOMAIN` (with `www.DOMAIN` redirecting to it). The site is the front door: it explains the product, shows plans and prices, and sends business owners to sign up at `app.DOMAIN`.
+
+**Start condition:** DEC-24 (product name) and DEC-02 (domain) answered, and EXT-15 (website content) delivered. Engineering can build the skeleton and page templates with `{PRODUCT}` placeholders before that.
+
+##### P15.1 Goals
+
+1. A visitor understands in **under 10 seconds** what the product is: a loyalty platform for service businesses that runs on a QR card, not booking or POS software.
+2. A business owner reaches **"Start free trial"** from any page in one click, with the chosen plan and language carried into sign-up.
+3. The site ranks for loyalty-card searches in French and Arabic in Tunisia: server-rendered HTML, fast and indexable.
+4. The site **never promises deferred features** (§1.5, §29).
+
+##### P15.2 Architecture
+
+| Concern | Choice | Reason |
+| --- | --- | --- |
+| App | New workspace `apps/site` | Same monorepo and toolchain; reuses `packages/ui` tokens and components |
+| Rendering | **Static pre-rendering at build time**: Vite builds React pages, and a small build script renders every route × locale to HTML with `react-dom/server`. Interactive parts (language switch, monthly/yearly price toggle, contact form, mobile menu) hydrate as small islands | Full HTML for search engines; near-zero JavaScript; **no new framework**, so the §2 stack rule is kept. Recorded in an ADR |
+| Rejected | Next.js, Astro; client-only SPA | A new framework for one app (needs an ADR and adds a second React model); an SPA hurts SEO and LCP |
+| Hosting | Fourth Vercel project, root dir `apps/site`, apex `DOMAIN` + `www` redirect | Same host as the other front-ends (§3.1) |
+| Data | At build time it fetches `GET /plans` and `GET /categories` (§19) server to server and writes a typed snapshot. No runtime API calls except the contact form | Pages stay static and fast; prices cannot drift from billing |
+| Price updates | When a platform admin changes a plan (A-05), the runbook says to trigger the site's Vercel deploy hook. Automating this with a `site.rebuild` call from `admin-api` is optional | A plan change is rare; avoids coupling in the MVP |
+| Cookies | **None.** The site sets no cookies. Staff and admin cookies are `__Host-` (host-only), so the apex site never sees them | No cookie banner; no session leakage |
+| Analytics | Cookieless and privacy-friendly [DEC-38] | Fits INPDP and EXT-06 without a consent banner |
+| Errors | Sentry (as the other apps) | §2 |
+| Env vars | `VITE_API_URL`, `VITE_TURNSTILE_SITE_KEY`, `VITE_APP_URL` (`https://app.DOMAIN`), `VITE_APP_ENV`, `VITE_SENTRY_DSN`; build-only `SITE_API_URL` for the snapshot | Only public values reach the browser (§27) |
+
+**Monorepo addition (§3.2):**
+
+```text
+apps/site/
+  src/
+    pages/            home, features, how-it-works, businesses/[category], pricing, customers, contact, legal/*, 404
+    islands/          LanguageSwitch, PriceToggle, ContactForm, MobileMenu (the only hydrated code)
+    content/          fr.ts, ar.ts, en.ts: typed page copy, validated by a Zod schema at build time
+    snapshot/         plans.json, categories.json (generated at build time, not committed)
+  scripts/
+    prerender.ts      renders every route × locale to dist/{locale}/…/index.html
+    sitemap.ts        sitemap.xml with hreflang alternates; robots.txt per environment
+  vercel.json         headers (CSP, HSTS), redirects, www → apex, / → /fr/ by Accept-Language
+```
+
+##### P15.3 Pages (each in `fr`, `ar` (RTL) and `en`; URLs `/{locale}/…`)
+
+| Page | Route | Content | Primary action |
+| --- | --- | --- | --- |
+| Home | `/` | Hero with the scope sentence ("{PRODUCT} rewards your regular customers with a digital loyalty card. Keep your booking and payment tools."); **how it works in 3 steps** (customer shows QR → staff confirm the visit → reward unlocks automatically); the three earning models in plain words (per visit, per service, per amount spent); a phone mock-up of the customer card; a strip of categories; a pricing teaser; FAQ; final call to action | Start free trial |
+| Features | `/features` | Customer card (PWA, offline, Apple/Google Wallet **only when the P11 flags are on in production**); scanner; reward types; review of declared amounts; analytics; staff roles; multi-location; data export and privacy | Start free trial |
+| How it works | `/how-it-works` | Onboarding in under 15 minutes, step by step with real screenshots from staging; what the business keeps using (booking, payments) | Start free trial |
+| For your business | `/businesses/{categorySlug}` (one page per active category) | Generated from **one generic template** + `GET /categories` (name, description, `iconKey`) + per-category copy from EXT-15 keyed by category code (example rewards, example program). No category-code conditionals in code (the §3.6 lint rule applies). A category added in A-02 gets a page on the next build, using generic copy if none was written | Start free trial with the category pre-selected |
+| Pricing | `/pricing` | Plan cards from the snapshot: name, monthly price in TND, trial days, entitlements in plain words (earning models, seats, services, wallet passes, custom branding, advanced analytics); VAT note per EXT-05; billing FAQ (manual payment / gateway as DEC-12 allows, cancellation, downgrades) | Start free trial with the plan pre-selected |
+| For customers | `/customers` | For people who received a card link: what the card is, how to add it to the home screen, "lost your card? ask the business to send a new link", privacy and opt-out. No sign-in | — |
+| Contact | `/contact` | Contact form (name, business name, category, phone, email, message, preferred language, Turnstile) + direct email and WhatsApp click-to-chat link [DEC-39] | Send |
+| Legal | `/legal/terms`, `/legal/privacy`, `/legal/dpa`, `/legal/imprint` | Texts from EXT-06, including the statement that amounts are declared by businesses and that the platform is not a POS (§29). The dashboard, card app and emails link to these URLs | — |
+| Not found | `404` | Localized, with links home and to sign-up | — |
+
+**Sign-up hand-off:** every "Start free trial" links to `https://app.DOMAIN/register?plan={code}&category={code}&lang={locale}`. B-01 (Register) and B-02 (steps 1 and 5) read these as **hints only**: they preselect the category and plan, and are ignored if unknown or not active. This is the only change to `apps/web` in P15.
+
+##### P15.4 Contact endpoint (the only backend work)
+
+| Endpoint | Input | Success | Errors |
+| --- | --- | --- | --- |
+| `POST /public/contact` (public, Turnstile, 5/h/IP, 20/day/IP) | `name`, `businessName`, `categoryCode?`, `phone?` (E.164 via `libphonenumber-js`), `email`, `message` (≤ 2,000 chars), `locale`, `turnstileToken` | `202` | `VALIDATION_FAILED`, `RATE_LIMITED` (existing codes) |
+
+- Sends one email to the sales inbox (`CONTACT_INBOX` env var) through the existing email adapter, with a reply-to set to the visitor. If the provider fails, the endpoint returns `503` and the form shows the direct email and WhatsApp link instead.
+- **No new table** (the catalog stays at 57) and no job (job payloads must carry a `tenantId`, §5). Nothing is stored except the email in the sales inbox; this is stated in the privacy policy.
+- CORS: non-credentialed CORS for `https://DOMAIN` on this one route only. The rest of `/public/*` keeps `card.DOMAIN` only (§4).
+- Bodies are logged redacted (pino), like the other public routes.
+
+##### P15.5 Design and content rules
+
+- **Brand:** the neutral {PRODUCT} identity (§21.1 rule 3): one accent, neutral greys, line icons, no industry stock photos on shared pages. Category pages use the category's line icon and the screenshots of a demo business in that category.
+- **Copy:** written by EXT-15, reviewed in Arabic by EXT-13. Short sentences, owner language ("your regular customers", "a free coffee after 8 visits"), never internal terms ("tenant", "earning model", "ledger").
+- **Scope honesty:** the §29 review checklist applies to the site. No booking, POS, inventory, vehicles, packages, points wallet, SMS/WhatsApp campaigns or native apps. Wallet features are mentioned only when enabled in production.
+- **Forbidden-terms check:** the existing check runs on `apps/site/src/content` ("balance", "catalog", "spend your points"; industry terms are allowed only in per-category copy).
+- **Testimonials and logos** only from pilot businesses (EXT-12) with written permission on file.
+- **Accessibility:** WCAG 2.2 AA, keyboard navigation, `prefers-reduced-motion`, correct `lang`/`dir` per page.
+
+##### P15.6 SEO and sharing
+
+- Per page and locale: `<title>`, meta description, canonical URL, `hreflang` alternates (fr, ar, en, `x-default` → fr).
+- Open Graph and Twitter cards with one static share image per locale.
+- `sitemap.xml` and `robots.txt` generated at build time. **Staging and PR previews send `noindex`** (header and `robots.txt`).
+- Structured data: `Organization` and `SoftwareApplication` with `offers` from the plan snapshot; `FAQPage` on Home and Pricing.
+- `/` redirects to `/fr/`, `/ar/` or `/en/` by `Accept-Language` (default `fr`) with a `Vary` header; the language switch keeps the current page.
+
+##### P15.7 Security headers (`vercel.json`)
+
+- Strict CSP: `default-src 'self'`; `script-src 'self'` + `challenges.cloudflare.com` (Turnstile) + the analytics host; `connect-src` the API host for the contact form; `frame-ancestors 'none'`.
+- HSTS with `includeSubDomains; preload` **only after** every subdomain serves HTTPS (it affects `app`, `card`, `admin`, `api`, `assets`).
+- `X-Content-Type-Options`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` denying camera, microphone and geolocation.
+
+##### P15.8 Work breakdown
+
+| Week | Work |
+| --- | --- |
+| 1 | `apps/site` workspace, pre-render and island scripts, ADR; layout, header, footer, language switch with RTL; plan and category snapshot; Vercel project on the staging domain with `noindex`; CI (build, lint, type-check, tests) |
+| 2 | All pages with placeholder copy, then EXT-15 copy as it arrives; pricing from the snapshot; category template; screenshots from staging; sign-up hints in B-01/B-02; `POST /public/contact` with tests |
+| 0.5 | SEO (meta, hreflang, sitemap, structured data); headers and CSP; Lighthouse and accessibility fixes; Arabic review; production DNS for apex and `www`; launch |
+
+##### P15.9 Tests
+
+- **Unit:** content schema (every key in every locale, no empty strings); price formatting (TND, 3 decimals) matching the dashboard formatter.
+- **API (Supertest):** contact validation, Turnstile failure, rate limits, CORS only for `DOMAIN` on this route, redacted logs, `503` path with a failing email fake.
+- **E2E (Playwright), per locale:** every page renders with no console errors; `dir="rtl"` on Arabic; each "Start free trial" lands on Register with the plan/category preselected; contact form happy path against the fake email adapter; 404 page.
+- **Link check:** no broken internal links; legal links from the dashboard, card app and email templates resolve.
+- **Lighthouse CI** on Home, Pricing and one category page (mobile, throttled 4G).
+- **Bundle check:** total JavaScript on Home ≤ 50 KB gzipped; no code from `apps/web`, `apps/admin` or `apps/card`.
+- **Forbidden-terms and §29 scope checklist** on all site content.
+
+##### P15.10 Acceptance
+
+- [ ] All pages live at `DOMAIN` in fr, ar and en; `www` redirects to the apex; staging and previews are `noindex`.
+- [ ] Lighthouse mobile ≥ 95 for Performance, Accessibility, Best Practices and SEO; LCP < 1.2 s on throttled 4G.
+- [ ] Prices and plans on `/pricing` match `GET /plans` exactly (automated comparison in CI).
+- [ ] One click from any page reaches Register with the plan, category and language preselected.
+- [ ] Every active category has a page, including an admin-created one (generic copy), with no category-code conditionals.
+- [ ] Contact form delivers to the sales inbox; Turnstile and rate limits enforced; nothing stored server-side.
+- [ ] No cookies set (checked in Playwright); CSP has no violations.
+- [ ] Legal pages carry the EXT-06 texts, and the dashboard, card app and emails link to them.
+- [ ] Copy reviewed: Arabic by EXT-13, scope checklist (§29) passed, testimonials have written permission.
 
 ---
 
@@ -5686,6 +5811,8 @@ Defaults apply until a decision is recorded. IDs are kept from earlier versions.
 | DEC-33 | First extension module | From pilot evidence |
 | DEC-34 | Multiple programs per business | Post-MVP |
 | DEC-08 | (Superseded by `per_service` points) | — |
+| DEC-38 | Website analytics (P15) | Cookieless, privacy-friendly analytics (no consent banner); none if EXT-06 objects |
+| DEC-39 | Website contact channels (P15) | Contact form to a sales inbox + direct email + WhatsApp click-to-chat link |
 
 ### 32.3 Class C — production and legal prerequisites
 
@@ -5720,6 +5847,7 @@ Defaults apply until a decision is recorded. IDs are kept from earlier versions.
 | EXT-12 | **Pilot businesses in ≥ 3 categories** (e.g. a barbershop or salon, a spa with spend-based loyalty, a car wash) | Business | P1, P5, P8 | Pilot agreements |
 | EXT-13 | Native Arabic reviewer | Business | P7 | Sign-off |
 | EXT-14 | Category content review: names, service templates and loyalty templates per category, in fr/ar/en, checked by someone familiar with each industry in Tunisia | Business | P3 seed, P10 | Reviewed seed data |
+| EXT-15 | Website content: page copy in fr/ar/en, per-category examples, share image, pilot testimonials and logos with written permission, sales inbox and WhatsApp number | Business | P15 | Copy approved; permissions on file |
 
 Approval waiting times for EXT-01, EXT-02 and EXT-04 are not estimated. They are outside engineering control and are tracked from P1.
 
@@ -5780,6 +5908,7 @@ Approval waiting times for EXT-01, EXT-02 and EXT-04 are not estimated. They are
 9. **In parallel after P6:** P9 billing → P10 administration; P11 wallets (as approvals allow); P12 after P8.
 10. **P13:** hardening, category-change suite on production-like data, restore drill, penetration test; close all class C prerequisites; launch with manual payments if the gateway is not ready.
 11. **Post-MVP (P14):** first extension module from pilot evidence (DEC-33); redeemable points wallet (DEC-32); multiple programs (DEC-34); v1.1 items.
+12. **P15 (last):** public website and landing page at `DOMAIN` — pre-rendered `apps/site`, pricing from `GET /plans`, sign-up hand-off to `app.DOMAIN`, contact form, legal pages, SEO in fr/ar/en.
 
 ---
 

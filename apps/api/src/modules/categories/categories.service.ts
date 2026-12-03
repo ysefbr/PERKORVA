@@ -36,14 +36,16 @@ export async function categoryTemplates(db: Kysely<Database>, code: string, loca
   if (!category) return rejected(404, 'CATEGORY_NOT_FOUND');
 
   const [services, loyalty, attributes] = await Promise.all([
-    db.selectFrom('category_service_templates').selectAll().where('category_id', '=', category.id).orderBy('sort_order').execute(),
-    db.selectFrom('category_loyalty_templates').selectAll().where('category_id', '=', category.id).orderBy('sort_order').execute(),
+    db.selectFrom('category_service_templates').selectAll().where('category_id', '=', category.id).orderBy('sort_order').orderBy('created_at').orderBy('id').execute(),
+    db.selectFrom('category_loyalty_templates').selectAll().where('category_id', '=', category.id).orderBy('sort_order').orderBy('created_at').orderBy('id').execute(),
     db
       .selectFrom('service_attribute_definitions')
       .selectAll()
       .where('category_id', '=', category.id)
       .where('status', '=', 'active')
       .orderBy('sort_order')
+      .orderBy('created_at')
+      .orderBy('id')
       .execute(),
   ]);
 

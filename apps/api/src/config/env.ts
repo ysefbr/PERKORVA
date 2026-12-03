@@ -78,6 +78,8 @@ const schemas = {
     CSRF_SECRET: key32,
     MFA_ENCRYPTION_KEY_V1: key32,
     OBJECT_STORE_DIR: z.string().min(1).default('.data/objects'),
+    /** Staff app base URL, for links in support emails (resent invitations). */
+    PUBLIC_APP_URL: z.string().url().default('http://localhost:5173'),
     ...payments,
   }).superRefine(noFakeInProduction),
   worker: common.extend({

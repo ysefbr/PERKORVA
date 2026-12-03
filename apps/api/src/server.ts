@@ -37,7 +37,8 @@ function boot() {
       apiUrl: '',
       logger,
     };
-    return { env, logger, handle, auth: { db: handle.db, config, email: new LogEmailSender(logger) }, billing };
+    const platform = { appUrl: env.PUBLIC_APP_URL, jobs: billing.jobs };
+    return { env, logger, handle, auth: { db: handle.db, config, email: new LogEmailSender(logger) }, billing, platform };
   }
   const env = loadEnv('api-tenant');
   const logger = createLogger(env.LOG_LEVEL, { service: 'api', env: env.APP_ENV });
@@ -78,6 +79,7 @@ const app = buildApp({
   auth,
   ...('customers' in booted ? { customers: booted.customers } : {}),
   billing: booted.billing,
+  ...('platform' in booted ? { platform: booted.platform } : {}),
   ping: async () => {
     await sql`select 1`.execute(handle.db);
   },

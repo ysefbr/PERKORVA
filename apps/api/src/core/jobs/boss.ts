@@ -20,6 +20,7 @@ export const QUEUES = [
   'billing.lifecycle',
   'billing.render_invoice',
   'billing.notify',
+  'platform.daily_metrics',
 ] as const;
 export type QueueName = (typeof QUEUES)[number];
 

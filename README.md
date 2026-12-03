@@ -40,7 +40,8 @@ worker confirms the payment with a status check, as a real gateway would. Invoic
 tax rules are confirmed and the seller identity is set (EXT-05, DEC-03); in production they are blocked instead.
 Create a platform admin with
 `DATABASE_URL_OWNER=… MFA_ENCRYPTION_KEY_V1=<same key as .env.platform> PLATFORM_ADMIN_PASSWORD=… npm run create-platform-admin -w @lp/api -- <email> "<name>"`
-and add the printed `otpauth://` URI to an authenticator app.
+and add the printed `otpauth://` URI to an authenticator app. The console (`/dashboard`, businesses, categories,
+loyalty monitor, approvals, support, users, audit, operations, configuration) shows the screens allowed by your role.
 
 The customer card runs on Preact (ADR 0010). Its service worker is active only in a production build:
 `npm run build -w @lp/card && npx vite preview --port 5175` (inside `apps/card`). The sign-up page uses

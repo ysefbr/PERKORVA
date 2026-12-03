@@ -15,6 +15,9 @@ const ICONS: Record<string, LucideIcon> = {
   store: Store,
 };
 
+/** Keys offered by the category editor's icon picker (A-15). */
+export const CATEGORY_ICON_KEYS = Object.keys(ICONS);
+
 export function CategoryIcon({ iconKey, className = 'size-6' }: { iconKey: string; className?: string }) {
   const Icon = ICONS[iconKey] ?? Store;
   return <Icon aria-hidden="true" className={className} strokeWidth={1.75} />;

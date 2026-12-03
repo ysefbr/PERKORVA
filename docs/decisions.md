@@ -11,8 +11,8 @@ This register records the **status** of each decision. Defaults from the plan ap
 | CARD-RT | — | Customer card runtime vs. the 90 KB budget (§23.4) | **Approved** | 2026-12-03 | Preact (`preact/compat`) for `apps/card` only; the card code stays written against the React API, i18next (DEC-18) is kept, the dashboard keeps React. Initial card JS ≈ 52 KB gzip (ADR 0010). |
 | DEC-01 | A | Existing codebase? | **Resolved** | 2026-12-02 | Greenfield. The repository contained only planning documents (`plan.md`, `BARBER_CLUB_DEVELOPMENT_PLAN_V2.md`, `MULTI_SERVICE_LOYALTY_SAAS_DEVELOPMENT_PLAN_V2.md`, `…_V2.1.md`); no source code, configuration or git history. Nothing was overwritten. |
 | DEC-18 | A | i18n library | **Approved** | 2026-12-02 | `i18next` + `react-i18next`. |
-| DEC-15 | A | Separate `admin-api` service | Open (default: yes) | — | Needed before P2. |
-| DEC-22 | A | Platform staff account separation | Open (default: enforced) | — | Needed before P2. |
+| DEC-15 | A | Separate `admin-api` service | Open (default applied: yes) | 2026-12-03 | Built as `SURFACE=platform` with only `lp_platform` credentials (P2); P10 adds every platform screen on it (ADR 0013). |
+| DEC-22 | A | Platform staff account separation | Open (default applied: enforced) | 2026-12-03 | Enforced at membership creation (P2) and when granting platform roles (`409 ACCOUNT_SEPARATION`, ADR 0013). |
 | DEC-31 | A | Staff roster in MVP | Open (default applied: yes, optional per business) | 2026-12-03 | P4 built the roster as optional; a business works with the owner alone (ADR 0006). |
 | DEC-26 | A | Owners may change category | Open (default applied: yes, §14.6) | 2026-12-02 | P3 started on the default (preview + re-auth, non-destructive). The endpoints land in P4 (§28), so this can still be changed before then. |
 | DEC-16 | B | Upgrade timing | Open (default applied: new plan when the prorated invoice is paid) | 2026-12-03 | P9: upgrades within the same interval issue a prorated invoice (credit old, charge new, §15.2) and apply on payment; downgrades and interval changes apply at renewal after a usage check (ADR 0012). |

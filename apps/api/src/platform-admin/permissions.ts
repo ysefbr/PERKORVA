@@ -9,6 +9,7 @@ declare global {
   namespace Express {
     interface Request {
       platformPermissions?: ReadonlySet<PlatformPermission>;
+      platformRoles?: readonly PlatformRoleName[];
     }
   }
 }
@@ -37,7 +38,8 @@ function check(db: Kysely<Database>, needed: PlatformPermission[], mode: 'all' |
         .where('user_id', '=', session.userId)
         .where('revoked_at', 'is', null)
         .execute();
-      req.platformPermissions = platformPermissionsFor(rows.map((r) => r.role as PlatformRoleName));
+      req.platformRoles = rows.map((r) => r.role as PlatformRoleName);
+      req.platformPermissions = platformPermissionsFor(req.platformRoles);
     }
     const missing = needed.filter((p) => !req.platformPermissions!.has(p));
     if (mode === 'all' ? missing.length > 0 : missing.length === needed.length) return next(new ProblemError('FORBIDDEN', undefined, { missing }));

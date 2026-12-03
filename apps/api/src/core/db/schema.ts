@@ -831,6 +831,31 @@ export interface UsageRecordsTable {
   created_at: Generated<Date>;
 }
 
+export interface PlatformApprovalsTable {
+  id: string;
+  action: 'tenant_purge';
+  target_tenant_id: string;
+  reason: string;
+  requested_by: string;
+  approved_by: Nullable<string>;
+  rejected_by: Nullable<string>;
+  status: WithDefault<'pending' | 'approved' | 'rejected' | 'expired' | 'executed'>;
+  expires_at: Timestamp;
+  decided_at: Nullable<Date>;
+  executed_at: Nullable<Date>;
+  executed_by: Nullable<string>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface PlatformDailyMetricsTable {
+  metric_date: string;
+  metric: string;
+  dims_key: WithDefault<string>;
+  value: ColumnType<string, string | number, string | number>;
+  created_at: Generated<Date>;
+}
+
 export interface Database {
   users: UsersTable;
   sessions: SessionsTable;
@@ -881,4 +906,6 @@ export interface Database {
   refunds: RefundsTable;
   payment_events: PaymentEventsTable;
   usage_records: UsageRecordsTable;
+  platform_approvals: PlatformApprovalsTable;
+  platform_daily_metrics: PlatformDailyMetricsTable;
 }

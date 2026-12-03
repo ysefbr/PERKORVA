@@ -1,3 +1,4 @@
+import { sql } from 'kysely';
 import { loadEnv } from './config/env.js';
 import { createDb } from './core/db/pool.js';
 import { createBoss } from './core/jobs/boss.js';
@@ -91,6 +92,14 @@ await boss.work<{ tenantId: string; invoiceId: string }>('billing.render_invoice
 await boss.work<{ tenantId: string; kind: NotifyKind; invoiceId?: string }>('billing.notify', async (jobs) => {
   for (const job of jobs) await notifyOwners(billing, email, job.data);
 });
+// §17: nightly platform metrics (aggregates only) through the definer function; yesterday and today.
+await boss.work('platform.daily_metrics', async () => {
+  const today = new Date().toISOString().slice(0, 10);
+  const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+  for (const d of [yesterday, today]) await sql`select snapshot_platform_metrics(${d}::date)`.execute(handle.db);
+  logger.info({ dates: [yesterday, today] }, 'platform metrics snapshot');
+});
+await boss.schedule('platform.daily_metrics', '45 0 * * *');
 await boss.schedule('billing.reconcile_payments', '*/15 * * * *');
 await boss.schedule('billing.lifecycle', '15 3 * * *');
 await boss.schedule('loyalty.expire_rewards', '5 * * * *');

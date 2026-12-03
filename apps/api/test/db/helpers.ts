@@ -86,7 +86,7 @@ export function platformApp(opts: { allowUnconfirmedTax?: boolean } = {}): TestA
   const store = new LocalObjectStore(mkdtempSync(join(tmpdir(), 'lp-store-')));
   const fake = new FakeProvider(FAKE_STORE, FAKE_SECRET, API_URL);
   const billingNoDb = { allowUnconfirmedTax: opts.allowUnconfirmedTax ?? true, provider: fake, store, jobs: pgBossQueue(boss, started), appUrl: APP_ORIGIN, apiUrl: API_URL };
-  const app = buildApp({ surface: 'platform', logger: silent, ping: async () => {}, auth: { db: raw.db, config, email }, billing: billingNoDb });
+  const app = buildApp({ surface: 'platform', logger: silent, ping: async () => {}, auth: { db: raw.db, config, email }, billing: billingNoDb, platform: { appUrl: APP_ORIGIN, jobs: billingNoDb.jobs } });
   const handle: DbHandle = {
     ...raw,
     close: async () => {
@@ -186,3 +186,22 @@ export async function reauth(t: TestApp, s: { cookie: string; csrf: string }, pa
 }
 
 export const idemKey = () => `k_${randomUUID().replace(/-/g, '')}`;
+
+/** A platform user with TOTP enrolled and a role, logged in on admin-api (password + TOTP). */
+export async function platformAdmin(p: TestApp, role: 'super_admin' | 'billing_admin' | 'support' = 'super_admin') {
+  const { bootstrapPlatformAdmin } = await import('../../src/platform-admin/bootstrap.js');
+  const { currentTotp } = await import('../../src/core/auth/totp.js');
+  const ownerDb = createDb(TEST_DB.owner, { max: 1 });
+  const email = uniqueEmail();
+  const r = await bootstrapPlatformAdmin(ownerDb.db, { email, fullName: `Platform ${role}`, password: STRONG_PASSWORD, role, mfaKey: KEY, mfaKeyVersion: 1 });
+  await ownerDb.close();
+  const res = await post(p.app, '/api/v1/platform/auth/login', ADMIN_ORIGIN).send({ email, password: STRONG_PASSWORD, totp: currentTotp(r.totpSecret) });
+  if (res.status !== 200) throw new Error(`platform login: ${res.status} ${JSON.stringify(res.body)}`);
+  const token = cookieValue(res, '__Host-lp_admin');
+  return { cookie: `__Host-lp_admin=${token}`, csrf: res.body.csrfToken as string, userId: r.userId, email, totpSecret: r.totpSecret };
+}
+
+/** Request on admin-api with the platform session. */
+export function adminCall(p: TestApp, s: { cookie: string; csrf: string }, method: 'get' | 'post' | 'patch' | 'put', path: string) {
+  return request(p.app)[method](`/api/v1/platform${path}`).set('Origin', ADMIN_ORIGIN).set('Cookie', s.cookie).set('X-CSRF-Token', s.csrf);
+}

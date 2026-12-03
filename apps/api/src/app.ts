@@ -19,6 +19,8 @@ import { onboardingRouter, tenantOnboardingRouter } from './modules/onboarding/i
 import { plansRouter } from './modules/plans/index.js';
 import { tenantProfileRouter } from './modules/tenants/index.js';
 import { resolveTenant } from './core/tenancy/index.js';
+import { platformAdminRouter } from './modules/platform/platform.routes.js';
+import type { PlatformDeps } from './modules/platform/common.js';
 import { fakeGatewayRouter, FakeProvider, platformBillingRouter, tenantBillingRouter, webhooksRouter, type BillingDeps } from './modules/billing/index.js';
 
 export type Surface = 'tenant' | 'platform';
@@ -34,13 +36,15 @@ export interface AppDeps {
   customers?: Omit<CustomerDeps, 'db'>;
   /** Subscriptions and billing (P9): tenant billing + webhooks, or the platform billing API. */
   billing?: Omit<BillingDeps, 'db'>;
+  /** Platform administration (P10, admin-api only). */
+  platform?: Omit<PlatformDeps, 'db' | 'email'>;
 }
 
 /**
  * Builds the HTTP app for one surface (plan §3.1, §3.3, §4). SURFACE=tenant serves api.DOMAIN;
  * SURFACE=platform serves admin-api.DOMAIN and mounts ONLY /api/v1/platform/*.
  */
-export function buildApp({ surface, logger, ping, auth, customers, billing }: AppDeps): Express {
+export function buildApp({ surface, logger, ping, auth, customers, billing, platform }: AppDeps): Express {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
@@ -114,6 +118,7 @@ export function buildApp({ surface, logger, ping, auth, customers, billing }: Ap
     } else {
       app.use('/api/v1/platform/auth', platformAuthRouter(auth));
       if (billingDeps) app.use('/api/v1/platform', platformBillingRouter(billingDeps));
+      if (platform) app.use('/api/v1/platform', platformAdminRouter({ ...platform, db: auth.db, email: auth.email }));
     }
   }
 
