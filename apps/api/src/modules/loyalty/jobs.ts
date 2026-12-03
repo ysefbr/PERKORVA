@@ -4,6 +4,7 @@ import type { Database } from '../../core/db/schema.js';
 import { withTenantTx } from '../../core/db/tenant-tx.js';
 import { checkInvariants, type Violation } from './engine.js';
 import { toEntry, type Tx } from './store.js';
+import { walletCustomerChanged } from '../../core/events/wallet-signals.js';
 
 /**
  * Loyalty jobs (plan §11.13 T7). Expiry runs ONE customer per transaction (L2 → L5), so it never
@@ -40,6 +41,7 @@ export async function expireDueRewards(db: Kysely<Database>, at: Date = new Date
             await tx.updateTable('rewards').set({ status: 'expired', expired_at: now }).where('tenant_id', '=', tenantId).where('id', '=', r.id).where('status', '=', 'available').execute();
             await recordAudit(tx, { tenantId, actorType: 'system', action: 'reward.expired', targetType: 'reward', targetId: r.id, metadata: { trigger: 'job' } });
           }
+          if (due.length) await walletCustomerChanged(tx, tenantId, customerId);
           return due.length;
         },
         { statementTimeout: '60s' },

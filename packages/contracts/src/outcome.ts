@@ -5,8 +5,8 @@ import type { ErrorCode } from './errors.js';
  * transaction can commit state changes and still produce a non-2xx response ("commit-then-reject").
  * Exceptions are reserved for unexpected failures and roll the transaction back.
  */
-/** 400/401/423/429 are needed by authentication, which commits counters/lockouts before rejecting. */
-export type RejectStatus = 400 | 401 | 402 | 403 | 404 | 409 | 410 | 422 | 423 | 429;
+/** 400/401/423/429 are needed by authentication, which commits counters/lockouts before rejecting; 503 by optional channels (wallets). */
+export type RejectStatus = 400 | 401 | 402 | 403 | 404 | 409 | 410 | 422 | 423 | 429 | 503;
 
 export type Outcome<T> =
   | { kind: 'ok'; status: 200 | 201 | 202 | 204; body: T }

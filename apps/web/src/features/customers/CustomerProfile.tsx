@@ -13,6 +13,7 @@ import { isCancelled, useReauth } from '../../lib/reauth.js';
 import type { ConsentEvent, Customer, CustomerDetails, Handoff } from '../../lib/types.js';
 import { HandoffPanel } from './Handoff.js';
 import { LoyaltyTabs } from './LoyaltyTabs.js';
+import { CustomerWallet } from './CustomerWallet.js';
 import { VisitSheet } from '../visits/VisitSheet.js';
 import { AdjustDialog } from '../visits/VisitDialogs.js';
 import { ConsentFields } from './RegisterCustomer.js';
@@ -406,6 +407,7 @@ export function CustomerProfile() {
         <LoyaltyTabs
           customerId={c.id}
           customerName={fullName(c)}
+          wallet={<CustomerWallet customerId={c.id} active={c.status === 'active'} />}
           consent={
         <section className="flex flex-col gap-2">
         {consent.data?.items.length ? (

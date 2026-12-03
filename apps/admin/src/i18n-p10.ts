@@ -5,13 +5,13 @@ const fr = {
   dash: {
     period: 'Période', days_one: '{{count}} jour', days_other: '{{count}} jours', active: 'Entreprises actives', trial: 'En essai', trialsSoon: '{{count}} essai(s) se terminent sous 7 jours', pastDue: 'En retard ou suspendues', pastDueHint: 'paiement attendu',
     mrr: 'Revenu mensuel récurrent', paid: '{{count}} entreprises payantes', revenue: 'Revenus', revenueHidden: 'non visible pour votre rôle', newSubs: 'Nouveaux abonnements', cancellations: 'Résiliations', churn: 'Attrition (entreprises)', failedPayments: 'Paiements échoués',
-    mrrTrend: 'Évolution du revenu mensuel', table: 'Voir le tableau', byCategory: 'Entreprises par activité', total: 'Total', trialsEnding: 'Essais se terminant sous 7 jours', wallet: 'Wallet :', walletNA: 'disponible en phase 11',
+    mrrTrend: 'Évolution du revenu mensuel', table: 'Voir le tableau', byCategory: 'Entreprises par activité', total: 'Total', trialsEnding: 'Essais se terminant sous 7 jours',
   },
   tenantStatus: { pending: 'en création', trial: 'essai', active: 'active', past_due: 'en retard', suspended: 'suspendue', cancelled: 'résiliée', archived: 'archivée' },
   programStatus: { none: 'aucun programme', draft: 'brouillon', active: 'actif', paused: 'en pause' },
   tenants: { searchHint: 'Nom, adresse, e-mail du propriétaire, téléphone', trialEnding: 'Fin d’essai sous', empty: 'Aucune entreprise.', program: 'Programme', created: 'Créée le', purged: 'données purgées' },
   tenant: {
-    tabs: { overview: 'Vue d’ensemble', loyalty: 'Fidélité', billing: 'Abonnement et factures', capabilities: 'Fonctions', history: 'Historique', data: 'Données (motif)', actions: 'Actions' },
+    tabs: { overview: 'Vue d’ensemble', loyalty: 'Fidélité', billing: 'Abonnement et factures', capabilities: 'Fonctions', history: 'Historique', wallet: 'Wallet', data: 'Données (motif)', actions: 'Actions' },
     legal: 'Raison sociale : {{name}} · matricule fiscal : {{tax}}', created: 'Créée le {{date}} · étape : {{step}}', owners: 'Propriétaires', usage: 'Utilisation',
     loyalty: { status: 'Programme', rates: '30 derniers jours : {{visits}} visites · montants modifiés {{override}} · délai ignoré {{cooldown}} · signalées {{review}} · gros ajustements {{adj}} · pertes {{wo}}', noActivity: 'Aucune activité sur 30 jours.', current: 'en vigueur' },
     noSubscription: 'Aucun abonnement.', statusHistory: 'Statuts', categoryHistory: 'Changements d’activité',
@@ -71,7 +71,7 @@ const fr = {
   },
   audit: { scoped: 'Journal limité aux actions de votre rôle.', actor: 'Auteur (e-mail)', action: 'Action', actorType: 'Type d’auteur', from: 'Du', to: 'Au', details: 'Détails' },
   actorType: { user: 'utilisateur', platform: 'plateforme', system: 'système', customer: 'client' },
-  ops: { flag: 'Activé', notConfigured: 'non configuré', walletNote: 'Les cartes Wallet arrivent en phase 11 ; leur état sera affiché ici.', deadLetters: 'Tâches en échec ({{count}})', none: 'Aucune tâche en échec.', retries: '{{count}} essai(s)', retry: 'Relancer', retried: 'Tâche relancée.' },
+  ops: { flag: 'Activé', deadLetters: 'Tâches en échec ({{count}})', none: 'Aucune tâche en échec.', retries: '{{count}} essai(s)', retry: 'Relancer', retried: 'Tâche relancée.' },
   config: {
     note: 'Chaque clé est validée ; toute modification demande une confirmation d’identité et un motif.', updated: 'modifiée le {{date}} par {{who}}', json: 'JSON invalide.',
     taxNote: 'Les règles fiscales doivent être confirmées par un expert-comptable tunisien (EXT-05) : renseignez « confirmed », « confirmedBy » et « confirmedAt ».',
@@ -92,13 +92,13 @@ const en: M = {
   dash: {
     period: 'Period', days_one: '{{count}} day', days_other: '{{count}} days', active: 'Active businesses', trial: 'In trial', trialsSoon: '{{count}} trial(s) end within 7 days', pastDue: 'Overdue or suspended', pastDueHint: 'payment expected',
     mrr: 'Monthly recurring revenue', paid: '{{count}} paying businesses', revenue: 'Revenue', revenueHidden: 'not visible for your role', newSubs: 'New subscriptions', cancellations: 'Cancellations', churn: 'Logo churn', failedPayments: 'Failed payments',
-    mrrTrend: 'Monthly revenue trend', table: 'Show the table', byCategory: 'Businesses by category', total: 'Total', trialsEnding: 'Trials ending within 7 days', wallet: 'Wallet:', walletNA: 'available in phase 11',
+    mrrTrend: 'Monthly revenue trend', table: 'Show the table', byCategory: 'Businesses by category', total: 'Total', trialsEnding: 'Trials ending within 7 days',
   },
   tenantStatus: { pending: 'setting up', trial: 'trial', active: 'active', past_due: 'overdue', suspended: 'suspended', cancelled: 'cancelled', archived: 'archived' },
   programStatus: { none: 'no program', draft: 'draft', active: 'active', paused: 'paused' },
   tenants: { searchHint: 'Name, address, owner email, phone', trialEnding: 'Trial ends within', empty: 'No businesses.', program: 'Program', created: 'Created', purged: 'data purged' },
   tenant: {
-    tabs: { overview: 'Overview', loyalty: 'Loyalty', billing: 'Subscription and invoices', capabilities: 'Capabilities', history: 'History', data: 'Data (reason)', actions: 'Actions' },
+    tabs: { overview: 'Overview', loyalty: 'Loyalty', billing: 'Subscription and invoices', capabilities: 'Capabilities', history: 'History', wallet: 'Wallet', data: 'Data (reason)', actions: 'Actions' },
     legal: 'Legal name: {{name}} · tax id: {{tax}}', created: 'Created {{date}} · step: {{step}}', owners: 'Owners', usage: 'Usage',
     loyalty: { status: 'Program', rates: 'Last 30 days: {{visits}} visits · amounts changed {{override}} · cooldown overridden {{cooldown}} · flagged {{review}} · large adjustments {{adj}} · write-offs {{wo}}', noActivity: 'No activity in 30 days.', current: 'current' },
     noSubscription: 'No subscription.', statusHistory: 'Status changes', categoryHistory: 'Category changes',
@@ -158,7 +158,7 @@ const en: M = {
   },
   audit: { scoped: 'Log limited to your role’s actions.', actor: 'Actor (email)', action: 'Action', actorType: 'Actor type', from: 'From', to: 'To', details: 'Details' },
   actorType: { user: 'user', platform: 'platform', system: 'system', customer: 'customer' },
-  ops: { flag: 'Enabled', notConfigured: 'not configured', walletNote: 'Wallet passes arrive in phase 11; their health will show here.', deadLetters: 'Failed jobs ({{count}})', none: 'No failed jobs.', retries: '{{count}} attempt(s)', retry: 'Retry', retried: 'Job queued again.' },
+  ops: { flag: 'Enabled', deadLetters: 'Failed jobs ({{count}})', none: 'No failed jobs.', retries: '{{count}} attempt(s)', retry: 'Retry', retried: 'Job queued again.' },
   config: {
     note: 'Every key is validated; each change needs an identity check and a reason.', updated: 'changed {{date}} by {{who}}', json: 'Invalid JSON.',
     taxNote: 'Tax rules must be confirmed by a Tunisian accountant (EXT-05): fill in “confirmed”, “confirmedBy” and “confirmedAt”.',
@@ -177,13 +177,13 @@ const ar: M = {
   dash: {
     period: 'الفترة', days_one: 'يوم واحد', days_other: '{{count}} يومًا', active: 'المؤسسات النشطة', trial: 'في الفترة التجريبية', trialsSoon: '{{count}} فترة تجريبية تنتهي خلال 7 أيام', pastDue: 'متأخرة أو معلّقة', pastDueHint: 'في انتظار الدفع',
     mrr: 'الإيراد الشهري المتكرر', paid: '{{count}} مؤسسة تدفع', revenue: 'الإيرادات', revenueHidden: 'غير ظاهرة لدورك', newSubs: 'اشتراكات جديدة', cancellations: 'إلغاءات', churn: 'نسبة المغادرة', failedPayments: 'مدفوعات فاشلة',
-    mrrTrend: 'تطور الإيراد الشهري', table: 'عرض الجدول', byCategory: 'المؤسسات حسب النشاط', total: 'المجموع', trialsEnding: 'فترات تجريبية تنتهي خلال 7 أيام', wallet: 'Wallet:', walletNA: 'متاح في المرحلة 11',
+    mrrTrend: 'تطور الإيراد الشهري', table: 'عرض الجدول', byCategory: 'المؤسسات حسب النشاط', total: 'المجموع', trialsEnding: 'فترات تجريبية تنتهي خلال 7 أيام',
   },
   tenantStatus: { pending: 'قيد الإنشاء', trial: 'تجريبي', active: 'نشطة', past_due: 'متأخرة', suspended: 'معلّقة', cancelled: 'ملغاة', archived: 'مؤرشفة' },
   programStatus: { none: 'دون برنامج', draft: 'مسودة', active: 'نشط', paused: 'متوقف' },
   tenants: { searchHint: 'الاسم، العنوان، بريد المالك، الهاتف', trialEnding: 'تنتهي التجربة خلال', empty: 'لا توجد مؤسسات.', program: 'البرنامج', created: 'تاريخ الإنشاء', purged: 'بيانات محذوفة' },
   tenant: {
-    tabs: { overview: 'نظرة عامة', loyalty: 'الولاء', billing: 'الاشتراك والفواتير', capabilities: 'الوظائف', history: 'السجل', data: 'البيانات (بسبب)', actions: 'الإجراءات' },
+    tabs: { overview: 'نظرة عامة', loyalty: 'الولاء', billing: 'الاشتراك والفواتير', capabilities: 'الوظائف', history: 'السجل', wallet: 'Wallet', data: 'البيانات (بسبب)', actions: 'الإجراءات' },
     legal: 'الاسم القانوني: {{name}} · المعرف الجبائي: {{tax}}', created: 'أُنشئت في {{date}} · المرحلة: {{step}}', owners: 'المالكون', usage: 'الاستخدام',
     loyalty: { status: 'البرنامج', rates: 'آخر 30 يومًا: {{visits}} زيارة · مبالغ معدّلة {{override}} · تجاوز المهلة {{cooldown}} · مُبلغ عنها {{review}} · تعديلات كبيرة {{adj}} · خسائر {{wo}}', noActivity: 'لا نشاط خلال 30 يومًا.', current: 'الحالية' },
     noSubscription: 'لا يوجد اشتراك.', statusHistory: 'تغييرات الحالة', categoryHistory: 'تغييرات النشاط',
@@ -243,7 +243,7 @@ const ar: M = {
   },
   audit: { scoped: 'سجل مقتصر على إجراءات دورك.', actor: 'المنفّذ (البريد)', action: 'الإجراء', actorType: 'نوع المنفّذ', from: 'من', to: 'إلى', details: 'التفاصيل' },
   actorType: { user: 'مستخدم', platform: 'المنصة', system: 'النظام', customer: 'عميل' },
-  ops: { flag: 'مفعّل', notConfigured: 'غير مهيأ', walletNote: 'بطاقات Wallet تصل في المرحلة 11؛ ستظهر حالتها هنا.', deadLetters: 'مهام فاشلة ({{count}})', none: 'لا توجد مهام فاشلة.', retries: '{{count}} محاولة', retry: 'إعادة التشغيل', retried: 'أُعيدت المهمة إلى الطابور.' },
+  ops: { flag: 'مفعّل', deadLetters: 'مهام فاشلة ({{count}})', none: 'لا توجد مهام فاشلة.', retries: '{{count}} محاولة', retry: 'إعادة التشغيل', retried: 'أُعيدت المهمة إلى الطابور.' },
   config: {
     note: 'يُتحقق من كل مفتاح؛ كل تعديل يتطلب تأكيد الهوية وسببًا.', updated: 'عُدّل في {{date}} بواسطة {{who}}', json: 'JSON غير صالح.',
     taxNote: 'يجب أن يؤكد خبير محاسب تونسي القواعد الجبائية (EXT-05): املأ «confirmed» و«confirmedBy» و«confirmedAt».',

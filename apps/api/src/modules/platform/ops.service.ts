@@ -4,6 +4,7 @@ import { ok, pickLocalized, rejected, TaxRules, type AppLocale, type Outcome, ty
 import { QUEUES, type QueueName } from '../../core/jobs/boss.js';
 import { BankDetails, Seller } from '../billing/settings.js';
 import { cursorFilter, cursorOf, platformAudit, type Actor, type PlatformDeps } from './common.js';
+import { walletHealthData } from './wallet-health.service.js';
 
 /** A-02 overview, A-11 audit, A-12 wallet health and dead letters, A-13 configuration (plan §17, §24). */
 
@@ -36,7 +37,7 @@ export async function overview(deps: PlatformDeps, perms: ReadonlySet<PlatformPe
     tenantsByStatus: Object.fromEntries(byStatus.map((s) => [s.status, s.n])),
     tenantsByCategory: [...categories.values()].sort((a, b) => b.total - a.total),
     trialsEndingSoon: trials.map((t) => ({ id: t.id, name: t.name, slug: t.slug, trialEndsAt: t.trial_ends_at })),
-    walletHealth: { status: 'not_available' as const },
+    walletHealth: await walletSummary(deps),
   };
   if (!perms.has('platform:revenue')) return ok({ ...base, revenue: null });
 
@@ -132,48 +133,68 @@ export async function platformAuditLog(
 
 // ───────────────────────────── A-12 wallet health and dead letters ─────────────────────────────
 
-export async function walletHealth(deps: PlatformDeps) {
-  const flags = await deps.db.selectFrom('platform_settings').select(['key', 'value']).where('key', 'in', ['wallet.apple.enabled', 'wallet.google.enabled']).execute();
-  const flag = (k: string) => flags.find((f) => f.key === k)?.value === true;
-  const { rows } = await sql<{ n: number }>`select count(*)::int as n from pgboss.job where state = 'failed'`.execute(deps.db);
-  return ok({
-    providers: [
-      { provider: 'apple', enabled: flag('wallet.apple.enabled'), status: 'not_configured', certificateExpiresAt: null },
-      { provider: 'google', enabled: flag('wallet.google.enabled'), status: 'not_configured', issuerStatus: null },
-    ],
-    note: 'Wallet passes arrive in P11; provider health is reported once the integrations exist.',
-    deadLetters: rows[0]?.n ?? 0,
-  });
+/** A-02 summary: worst provider status (among enabled ones), undelivered passes and alerts. */
+async function walletSummary(deps: PlatformDeps) {
+  const h = await walletHealthData(deps.db);
+  const enabled = h.providers.filter((p) => p.enabled);
+  const status = !enabled.length ? 'disabled' : enabled.every((p) => p.status === 'ok') ? 'ok' : 'attention';
+  return { status, providers: h.providers.map((p) => ({ provider: p.provider, enabled: p.enabled, status: p.status })), undelivered: h.providers.reduce((n, p) => n + p.undelivered, 0), alerts: h.alerts.length };
 }
 
+export async function walletHealth(deps: PlatformDeps) {
+  const h = await walletHealthData(deps.db);
+  const { rows } = await sql<{ n: number }>`select count(*)::int as n from (${deadLetterRows()}) d`.execute(deps.db);
+  return ok({ ...h, deadLetters: rows[0]?.n ?? 0 });
+}
+
+/**
+ * Dead letters (§18.6): failed jobs of queues without a dead-letter queue, plus the jobs pg-boss (or a
+ * permanent failure) placed in `wallet.dead_letter`. A job retried from A-12 leaves the list (its
+ * `platform.job_retried` audit row is the record).
+ */
+const deadLetterRows = () => sql`
+  select j.id, j.name, j.data, j.output, j.retry_count, j.created_on, j.completed_on
+    from pgboss.job j
+   where ((j.state = 'failed' and j.dead_letter is null) or (j.name = 'wallet.dead_letter' and j.state = 'created'))
+     and not exists (select 1 from audit_logs a where a.action = 'platform.job_retried' and a.target_type = 'job' and a.target_id = j.id)`;
+
 export async function deadLetters(deps: PlatformDeps) {
-  const { rows } = await sql<{ id: string; name: string; data: unknown; output: unknown; retry_count: number; created_on: Date; completed_on: Date | null }>`
-    select id, name, data, output, retry_count, created_on, completed_on from pgboss.job
-     where state = 'failed' order by completed_on desc nulls last limit 100`.execute(deps.db);
+  const { rows } = await sql<{ id: string; name: string; data: Record<string, unknown> | null; output: unknown; retry_count: number; created_on: Date; completed_on: Date | null }>`
+    select * from (${deadLetterRows()}) d order by coalesce(d.completed_on, d.created_on) desc limit 100`.execute(deps.db);
   return ok({
-    items: rows.map((j) => ({
-      id: j.id,
-      queue: j.name,
-      data: j.data,
-      error: typeof j.output === 'object' && j.output !== null ? ((j.output as { message?: string }).message ?? JSON.stringify(j.output).slice(0, 300)) : j.output,
-      retries: j.retry_count,
-      createdAt: j.created_on,
-      failedAt: j.completed_on,
-    })),
+    items: rows.map((j) => {
+      const fromDlq = j.name === 'wallet.dead_letter';
+      const output = typeof j.output === 'object' && j.output !== null ? ((j.output as { message?: string }).message ?? JSON.stringify(j.output).slice(0, 300)) : j.output;
+      return {
+        id: j.id,
+        queue: fromDlq && typeof j.data?.queue === 'string' ? j.data.queue : j.name,
+        deadLetter: fromDlq,
+        data: j.data,
+        error: fromDlq && typeof j.data?.error === 'string' ? j.data.error : output,
+        retries: j.retry_count,
+        createdAt: j.created_on,
+        failedAt: j.completed_on ?? j.created_on,
+      };
+    }),
   });
 }
 
 /** POST /platform/jobs/{id}/retry: sends a new job with the same payload (admin-api may only send). */
 export async function retryJob(deps: PlatformDeps, actor: Actor, id: string): Promise<Outcome<unknown>> {
-  const { rows } = await sql<{ name: string; data: Record<string, unknown> }>`select name, data from pgboss.job where id = ${id}::uuid and state = 'failed'`.execute(deps.db);
+  const { rows } = await sql<{ name: string; data: Record<string, unknown> | null }>`
+    select name, data from pgboss.job where id = ${id}::uuid and (state = 'failed' or (name = 'wallet.dead_letter' and state = 'created'))`.execute(deps.db);
   const job = rows[0];
   if (!job) return rejected(404, 'JOB_NOT_FOUND');
-  if (!(QUEUES as readonly string[]).includes(job.name) || !deps.jobs) return rejected(409, 'INVALID_TRANSITION', { reason: 'queue_not_retryable' });
+  const data = job.data ?? {};
+  const queue = job.name === 'wallet.dead_letter' ? data.queue : job.name;
+  if (typeof queue !== 'string' || queue === 'wallet.dead_letter' || !(QUEUES as readonly string[]).includes(queue) || !deps.jobs) return rejected(409, 'INVALID_TRANSITION', { reason: 'queue_not_retryable' });
+  const { error: _error, ...payload } = data;
   await deps.db.transaction().execute(async (tx) => {
-    await deps.jobs!.enqueue(tx, job.name as QueueName, job.data ?? {});
-    await platformAudit(tx, actor, { tenantId: typeof job.data?.tenantId === 'string' ? job.data.tenantId : null, action: 'platform.job_retried', targetType: 'job', targetId: id, metadata: { queue: job.name } });
+    const key = typeof payload.passId === 'string' ? payload.passId : typeof payload.tenantId === 'string' ? payload.tenantId : undefined;
+    await deps.jobs!.enqueue(tx, queue as QueueName, payload, key ? { singletonKey: key } : {});
+    await platformAudit(tx, actor, { tenantId: typeof payload.tenantId === 'string' ? payload.tenantId : null, action: 'platform.job_retried', targetType: 'job', targetId: id, metadata: { queue } });
   });
-  return ok({ id, queue: job.name, retried: true }, 202);
+  return ok({ id, queue, retried: true }, 202);
 }
 
 // ───────────────────────────── A-13 configuration ─────────────────────────────

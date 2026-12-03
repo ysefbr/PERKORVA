@@ -9,7 +9,7 @@ import type { Database } from '../db/schema.js';
  */
 export const JOB_SCHEMA = 'pgboss';
 
-/** Queues known in Phase 1. The full registry (§18.6) grows with each phase. */
+/** Queues known so far. The full registry (§18.6) grows with each phase. */
 export const QUEUES = [
   'system.heartbeat',
   'customers.export',
@@ -21,8 +21,37 @@ export const QUEUES = [
   'billing.render_invoice',
   'billing.notify',
   'platform.daily_metrics',
+  // P11 wallet (§18.6)
+  'wallet.customer_changed',
+  'wallet.tenant_changed',
+  'wallet.apple.sync',
+  'wallet.google.sync',
+  'wallet.google.class_sync',
+  'wallet.invalidate',
+  'wallet.reconcile',
+  'wallet.cert_check',
+  'wallet.dead_letter',
 ] as const;
 export type QueueName = (typeof QUEUES)[number];
+
+/**
+ * Per-queue policy (§18.6). `short` keeps at most one QUEUED job per singleton key, so bursts collapse
+ * (a job that is already running does not block the next one). Provider calls retry 8 times with
+ * exponential backoff from 30 s, then land in `wallet.dead_letter` (kept 30 days, never consumed;
+ * admins retry from A-12).
+ */
+const WALLET_PROVIDER_QUEUE = { policy: 'short', retryLimit: 8, retryDelay: 30, retryBackoff: true, deadLetter: 'wallet.dead_letter' } as const;
+export const QUEUE_OPTIONS: Partial<Record<QueueName, Omit<PgBoss.Queue, 'name'>>> = {
+  'wallet.customer_changed': { policy: 'short', retryLimit: 5, retryDelay: 10, retryBackoff: true, deadLetter: 'wallet.dead_letter' },
+  'wallet.tenant_changed': { policy: 'short', retryLimit: 5, retryDelay: 10, retryBackoff: true, deadLetter: 'wallet.dead_letter' },
+  'wallet.apple.sync': WALLET_PROVIDER_QUEUE,
+  'wallet.google.sync': WALLET_PROVIDER_QUEUE,
+  'wallet.google.class_sync': WALLET_PROVIDER_QUEUE,
+  'wallet.invalidate': WALLET_PROVIDER_QUEUE,
+  'wallet.reconcile': { retryLimit: 3, retryDelay: 60, retryBackoff: true },
+  'wallet.cert_check': { retryLimit: 3, retryDelay: 60, retryBackoff: true },
+  'wallet.dead_letter': { retentionDays: 30 },
+};
 
 export function createBoss(connectionString: string, options: { migrate: boolean; supervise?: boolean; schedule?: boolean }): PgBoss {
   return new PgBoss({
@@ -51,16 +80,26 @@ export function txExecutor(tx: Transaction<Database> | Kysely<Database>) {
 }
 
 /** What application code needs from the queue: a send that joins the caller's transaction. */
+export interface EnqueueOptions {
+  /** Collapses duplicates on `short` queues (§18.6). */
+  singletonKey?: string;
+  /** Delay in seconds. */
+  startAfter?: number;
+}
 export interface JobQueue {
-  enqueue(tx: Transaction<Database>, name: QueueName, data: Record<string, unknown>): Promise<void>;
+  enqueue(tx: Transaction<Database>, name: QueueName, data: Record<string, unknown>, options?: EnqueueOptions): Promise<void>;
 }
 
 /** `started` resolves once boss.start() finished; sends wait for it. */
 export function pgBossQueue(boss: PgBoss, started: Promise<unknown>): JobQueue {
   return {
-    async enqueue(tx, name, data) {
+    async enqueue(tx, name, data, options = {}) {
       await started;
-      await boss.send(name, data, { db: txExecutor(tx) });
+      await boss.send(name, data, {
+        db: txExecutor(tx),
+        ...(options.singletonKey ? { singletonKey: options.singletonKey } : {}),
+        ...(options.startAfter ? { startAfter: options.startAfter } : {}),
+      });
     },
   };
 }

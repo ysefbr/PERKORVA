@@ -20,11 +20,11 @@ export function progressLabel(t: TFunction, p: Progress): string {
 
 const STATUS_TONE = { available: 'success', redeemed: 'neutral', expired: 'warning', cancelled: 'danger', active: 'brand', completed: 'success', superseded: 'neutral' } as const;
 
-/** B-07 progress card and the Rewards / Cycles / Ledger tabs; `consent` is the existing consent history. */
-export function LoyaltyTabs({ customerId, customerName, consent }: { customerId: string; customerName: string | null; consent: ReactNode }) {
+/** B-07 progress card and the Rewards / Cycles / Ledger / Wallet tabs; `consent` is the existing consent history. */
+export function LoyaltyTabs({ customerId, customerName, consent, wallet }: { customerId: string; customerName: string | null; consent: ReactNode; wallet?: ReactNode }) {
   const { t, i18n } = useTranslation();
   const d = useTenantDetails();
-  const [tab, setTab] = useState<'visits' | 'rewards' | 'cycles' | 'ledger' | 'consent'>('visits');
+  const [tab, setTab] = useState<'visits' | 'rewards' | 'cycles' | 'ledger' | 'wallet' | 'consent'>('visits');
   const [redeeming, setRedeeming] = useState<{ id: string; text: string; expiresAt: string | null } | null>(null);
   const q = useQuery({
     queryKey: ['t', d.tenant.slug, 'customer', customerId, 'loyalty', i18n.language],
@@ -66,6 +66,7 @@ export function LoyaltyTabs({ customerId, customerName, consent }: { customerId:
           { id: 'rewards', label: t('loyalty.tabs.rewards') },
           { id: 'cycles', label: t('loyalty.tabs.cycles') },
           { id: 'ledger', label: t('loyalty.tabs.ledger') },
+          ...(wallet ? [{ id: 'wallet' as const, label: t('customers.wallet.tab') }] : []),
           { id: 'consent', label: t('customers.consent.history') },
         ]}
       />
@@ -138,6 +139,7 @@ export function LoyaltyTabs({ customerId, customerName, consent }: { customerId:
           </table>
         </div>
       ) : null}
+      {tab === 'wallet' ? wallet : null}
       {tab === 'consent' ? consent : null}
     </div>
   );

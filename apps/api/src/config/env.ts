@@ -38,6 +38,44 @@ const noFakeInProduction = (e: { APP_ENV: string; PAYMENT_PROVIDER: string }, ct
   if (e.APP_ENV === 'production' && e.PAYMENT_PROVIDER === 'fake') ctx.addIssue({ code: 'custom', path: ['PAYMENT_PROVIDER'], message: 'the fake gateway is not allowed in production' });
 };
 
+/**
+ * Wallet passes (plan §18, ADR 0014). Optional: with no provider configured the card simply shows no
+ * wallet buttons. Certificates, keys and the service account are base64 secrets from the secret
+ * store, never files in the repository. `WALLET_PROVIDERS=fake` (development and tests) is refused in
+ * production. Each provider is configured all-or-nothing.
+ */
+const b64 = z.string().min(16).refine((s) => Buffer.from(s, 'base64').length > 0, 'must be base64');
+const wallet = {
+  WALLET_PROVIDERS: z.enum(['live', 'fake']).default('live'),
+  APPLE_PASS_TYPE_ID: z.string().regex(/^pass\.[A-Za-z0-9.-]+$/).optional(),
+  APPLE_TEAM_ID: z.string().regex(/^[A-Z0-9]{10}$/).optional(),
+  APPLE_PASS_CERT_PEM_B64: b64.optional(),
+  APPLE_PASS_KEY_PEM_B64: b64.optional(),
+  APPLE_PASS_KEY_PASSPHRASE: z.string().min(1).optional(),
+  APPLE_WWDR_PEM_B64: b64.optional(),
+  APPLE_PASS_AUTH_KEY_V1: key32.optional(),
+  APNS_ORIGIN: z.string().url().default('https://api.push.apple.com'),
+  GOOGLE_WALLET_ISSUER_ID: z.string().regex(/^\d{5,25}$/).optional(),
+  GOOGLE_WALLET_SERVICE_ACCOUNT_B64: b64.optional(),
+  GOOGLE_WALLET_LOGO_URL: z.string().url().refine((u) => u.startsWith('https://'), 'must be https').optional(),
+  GOOGLE_WALLET_API_ORIGIN: z.string().url().default('https://walletobjects.googleapis.com'),
+  /** Directory with real pass artwork (icon.png, logo.png and @2x/@3x); placeholders otherwise. */
+  WALLET_ASSETS_DIR: z.string().min(1).optional(),
+  /** Product name printed on passes ("Powered by …"); DEC-24. */
+  PRODUCT_NAME: z.string().min(1).default('{PRODUCT}'),
+};
+const APPLE_KEYS = ['APPLE_PASS_TYPE_ID', 'APPLE_TEAM_ID', 'APPLE_PASS_CERT_PEM_B64', 'APPLE_PASS_KEY_PEM_B64', 'APPLE_WWDR_PEM_B64', 'APPLE_PASS_AUTH_KEY_V1'] as const;
+const GOOGLE_KEYS = ['GOOGLE_WALLET_ISSUER_ID', 'GOOGLE_WALLET_SERVICE_ACCOUNT_B64', 'GOOGLE_WALLET_LOGO_URL'] as const;
+const walletRules = (e: Record<string, unknown> & { APP_ENV: string; WALLET_PROVIDERS: string }, ctx: z.RefinementCtx) => {
+  if (e.APP_ENV === 'production' && e.WALLET_PROVIDERS === 'fake') ctx.addIssue({ code: 'custom', path: ['WALLET_PROVIDERS'], message: 'fake wallet providers are not allowed in production' });
+  for (const group of [APPLE_KEYS, GOOGLE_KEYS]) {
+    const set = group.filter((k) => e[k] !== undefined);
+    if (set.length && set.length !== group.length) {
+      for (const k of group.filter((k) => e[k] === undefined)) ctx.addIssue({ code: 'custom', path: [k], message: `required when ${set[0]} is set` });
+    }
+  }
+};
+
 const common = z.object({
   APP_ENV: z.enum(['development', 'test', 'staging', 'production']).default('development'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
@@ -63,12 +101,17 @@ const schemas = {
     TURNSTILE_SECRET_KEY: z.string().min(1).optional(),
     /** Public base URL of this API (gateway webhook URLs). */
     PUBLIC_API_URL: z.string().url().default('http://localhost:3000'),
+    /** Signs 60-second Apple pass download tickets (§4.4, §12.2). */
+    WALLET_TICKET_KEY: key32.optional(),
     ...payments,
+    ...wallet,
   }).superRefine((e, ctx) => {
     if ((e.APP_ENV === 'staging' || e.APP_ENV === 'production') && !e.TURNSTILE_SECRET_KEY) {
       ctx.addIssue({ code: 'custom', path: ['TURNSTILE_SECRET_KEY'], message: 'required in staging and production' });
     }
+    if (e.APPLE_PASS_TYPE_ID && !e.WALLET_TICKET_KEY) ctx.addIssue({ code: 'custom', path: ['WALLET_TICKET_KEY'], message: 'required with Apple Wallet' });
     noFakeInProduction(e, ctx);
+    walletRules(e, ctx);
   }),
   'api-platform': common.extend({
     SURFACE: z.literal('platform'),
@@ -89,8 +132,18 @@ const schemas = {
     PUBLIC_APP_URL: z.string().url().default('http://localhost:5173'),
     PUBLIC_API_URL: z.string().url().default('http://localhost:3000'),
     EMAIL_MODE: z.enum(['log', 'capture']).default('log'),
+    /** Wallet jobs rebuild pass content: QR derivation (§12.1) and Apple token hashes need these. */
+    TOKEN_PEPPER_V1: key32.optional(),
+    QR_DERIVATION_KEY_V1: key32.optional(),
+    CARD_APP_URL: z.string().url().optional(),
     ...payments,
-  }).superRefine(noFakeInProduction),
+    ...wallet,
+  }).superRefine((e, ctx) => {
+    noFakeInProduction(e, ctx);
+    walletRules(e, ctx);
+    const anyWallet = e.WALLET_PROVIDERS === 'fake' || !!e.APPLE_PASS_TYPE_ID || !!e.GOOGLE_WALLET_ISSUER_ID;
+    if (anyWallet && (!e.TOKEN_PEPPER_V1 || !e.QR_DERIVATION_KEY_V1)) ctx.addIssue({ code: 'custom', path: ['QR_DERIVATION_KEY_V1'], message: 'TOKEN_PEPPER_V1 and QR_DERIVATION_KEY_V1 are required for wallet jobs' });
+  }),
   migrate: common.extend({
     DATABASE_URL_OWNER: postgresUrl,
   }),

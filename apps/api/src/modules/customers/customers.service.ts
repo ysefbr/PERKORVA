@@ -16,6 +16,7 @@ import { checkLimit, effectiveEntitlements, isOutcome, lockTenant, type TenantCo
 import { cardLinkUrl, credentialStatus, issueCredentials, revokeCredentials, type CredentialDeps } from './credentials.js';
 import type { CreateCustomerBody, ListCustomersQuery, UpdateCustomerBody } from './customers.schemas.js';
 import { lastServiceIds, loyaltyFor, scanContext } from '../loyalty/index.js';
+import { revokeCustomerPasses, walletCustomerChanged } from '../../core/events/wallet-signals.js';
 
 /**
  * Customers (plan §13.1–§13.6, §19.5). Loyalty fields (progress, rewards, cooldown) are filled by the
@@ -175,7 +176,7 @@ export async function getCustomer(deps: CustomerDeps, t: TenantContext, userId: 
     const c = await tx.selectFrom('customers').selectAll().where('tenant_id', '=', t.tenantId).where('id', '=', id).executeTakeFirst();
     if (!c) return rejected(404, 'CUSTOMER_NOT_FOUND');
     const loyalty = (await loyaltyFor(tx, t.tenantId, [id], locale)).get(id)!;
-    return ok({ customer: customerView(c), progress: loyalty.progress, availableRewards: loyalty.availableRewards, lastServiceIds: await lastServiceIds(tx, t.tenantId, id), credentials: await credentialStatus(tx, t.tenantId, id), wallet: null });
+    return ok({ customer: customerView(c), progress: loyalty.progress, availableRewards: loyalty.availableRewards, lastServiceIds: await lastServiceIds(tx, t.tenantId, id), credentials: await credentialStatus(tx, t.tenantId, id), wallet: await walletSummary(tx, t.tenantId, id) });
   });
 }
 
@@ -327,10 +328,26 @@ export function updateCustomer(deps: CustomerDeps, t: TenantContext, userId: str
       if (Object.keys(diff).length) {
         await recordAudit(tx, { tenantId: t.tenantId, actorType: 'user', actorUserId: userId, actorMembershipId: t.membershipId, action: 'customer.updated', targetType: 'customer', targetId: id, metadata: { diff }, ...meta });
       }
-      // P7: enqueue wallet.customer_changed when the first name changes.
+      if (diff.firstName || diff.preferredLocale) await walletCustomerChanged(tx, t.tenantId, id); // the pass shows the first name, in the customer's language
       return ok({ customer: customerView(row) });
     }),
   );
+}
+
+/** Active wallet passes per provider (§19.5 `wallet`); details on the Wallet tab endpoint. */
+async function walletSummary(tx: Tx, tenantId: string, customerId: string) {
+  const rows = await tx
+    .selectFrom('wallet_passes')
+    .select(['provider', 'created_at', 'delivered_version', 'content_version'])
+    .where('tenant_id', '=', tenantId)
+    .where('customer_id', '=', customerId)
+    .where('status', '=', 'active')
+    .execute();
+  const of = (p: 'apple' | 'google') => {
+    const r = rows.find((x) => x.provider === p);
+    return r ? { addedAt: r.created_at, upToDate: Number(r.delivered_version) >= Number(r.content_version) } : null;
+  };
+  return { apple: of('apple'), google: of('google') };
 }
 
 // ───────────────────────────── lifecycle ─────────────────────────────
@@ -351,7 +368,7 @@ export function deactivateCustomer(deps: CustomerDeps, t: TenantContext, userId:
       .returningAll()
       .executeTakeFirstOrThrow();
     await revokeCredentials(tx, t.tenantId, id, ['card_link', 'qr'], 'customer_deactivated', t.membershipId, now);
-    // P7: revoke active wallet passes.
+    await revokeCustomerPasses(tx, t.tenantId, id, 'customer_deactivated', now); // §18.5, L6 after credentials
     await recordAudit(tx, { tenantId: t.tenantId, actorType: 'user', actorUserId: userId, actorMembershipId: t.membershipId, action: 'customer.deactivated', targetType: 'customer', targetId: id, reason, ...meta });
     return ok({ customer: customerView(row) });
   });
@@ -425,7 +442,7 @@ export function anonymizeCustomer(deps: CustomerDeps, t: TenantContext, userId: 
       .executeTakeFirstOrThrow();
     await consentEvent(tx, t.tenantId, id, false, [], 'anonymization', t.membershipId, null);
     await revokeCredentials(tx, t.tenantId, id, ['card_link', 'qr'], 'customer_anonymized', t.membershipId, now);
-    // P7: revoke wallet passes; P8: clear notification destinations.
+    await revokeCustomerPasses(tx, t.tenantId, id, 'customer_anonymized', now); // §18.5
     await recordAudit(tx, { tenantId: t.tenantId, actorType: 'user', actorUserId: userId, actorMembershipId: t.membershipId, action: 'customer.anonymized', targetType: 'customer', targetId: id, ...meta });
     return ok({ customer: customerView(row) });
   });
@@ -443,7 +460,7 @@ export function rotateCredentials(deps: CustomerDeps, t: TenantContext, userId: 
       const kinds = [...new Set(body.kinds)];
       await revokeCredentials(tx, t.tenantId, id, kinds, 'rotated', t.membershipId, now);
       const { cardLinkToken } = await issueCredentials(tx, deps, t.tenantId, id, t.membershipId, kinds);
-      // P7: QR rotation enqueues wallet.customer_changed so passes get the new barcode.
+      if (kinds.includes('qr')) await walletCustomerChanged(tx, t.tenantId, id); // §12.3: passes get the new barcode
       await recordAudit(tx, {
         tenantId: t.tenantId,
         actorType: 'user',

@@ -30,6 +30,13 @@ const fr = {
     removeConfirm: 'Oui, retirer',
     removeShort: 'Retirer',
   },
+  wallet: {
+    title: 'Ajouter à mon téléphone',
+    apple: 'Ajouter à Apple Wallet',
+    google: 'Ajouter à Google Wallet',
+    opening: 'Ouverture…',
+    unavailable: 'L’ajout au téléphone est indisponible pour le moment. Votre carte ici fonctionne toujours.',
+  },
   install: {
     title: 'Ajoutez votre carte à l’écran d’accueil',
     android: 'Ajouter à l’écran d’accueil',
@@ -116,6 +123,13 @@ const ar: Messages = {
     removeConfirm: 'نعم، إزالة',
     removeShort: 'إزالة',
   },
+  wallet: {
+    title: 'إضافة إلى هاتفي',
+    apple: 'إضافة إلى Apple Wallet',
+    google: 'إضافة إلى Google Wallet',
+    opening: 'جارٍ الفتح…',
+    unavailable: 'الإضافة إلى الهاتف غير متاحة حاليًا. بطاقتك هنا تعمل دائمًا.',
+  },
   install: {
     title: 'أضف بطاقتك إلى الشاشة الرئيسية',
     android: 'إضافة إلى الشاشة الرئيسية',
@@ -199,6 +213,13 @@ const en: Messages = {
     remove: 'Remove from this device',
     removeConfirm: 'Yes, remove',
     removeShort: 'Remove',
+  },
+  wallet: {
+    title: 'Add to my phone',
+    apple: 'Add to Apple Wallet',
+    google: 'Add to Google Wallet',
+    opening: 'Opening…',
+    unavailable: 'Adding to your phone is unavailable right now. Your card here still works.',
   },
   install: {
     title: 'Add your card to your home screen',

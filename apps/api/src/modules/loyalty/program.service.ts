@@ -8,6 +8,7 @@ import { uuidv7 } from '../../core/ids.js';
 import { effectiveEntitlements, type TenantContext } from '../../core/tenancy/index.js';
 import { pointsForVisit, suggestEligibleAmount, type ServicePrice, type VersionRules } from './engine.js';
 import { rulesFromRow, type Tx } from './store.js';
+import { walletTenantChanged } from '../../core/events/wallet-signals.js';
 
 /**
  * Program rules (plan §11.12 T6, §19.6). Every change inserts version n+1; active cycles keep their
@@ -268,6 +269,7 @@ export async function updateProgram(db: Kysely<Database>, t: TenantContext, user
         metadata: { fromVersionId: program.current_version_id, toVersionId: id, versionNo: last.n + 1, earningModel: rules.earningModel, rules },
         ...meta,
       });
+      await walletTenantChanged(tx, t.tenantId); // labels and reward text
       const v = await versionWithServices(tx, t.tenantId, id);
       return ok({ version: versionView(v.v, v.services, locale, await currency(tx, t.tenantId)), activeCyclesKeepPreviousRules: keep.n });
     };
@@ -335,6 +337,7 @@ export async function setProgramStatus(db: Kysely<Database>, t: TenantContext, u
         metadata: { from: p.status },
         ...meta,
       });
+      await walletTenantChanged(tx, t.tenantId);
     }
     if (opts.finishOnboarding) await tx.updateTable('tenants').set({ onboarding_step: 'done' }).where('id', '=', t.tenantId).execute();
     return ok({ status: to });

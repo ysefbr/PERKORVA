@@ -2,6 +2,7 @@ import type { Selectable, Transaction } from 'kysely';
 import type { Database, LoyaltyLedgerEntriesTable, LoyaltyProgramVersionsTable } from '../../core/db/schema.js';
 import { uuidv7 } from '../../core/ids.js';
 import type { Cycle, CustomerState, EngineContext, Entry, Plan, Reward, RewardDefinition, VersionRules } from './engine.js';
+import { walletCustomerChanged } from '../../core/events/wallet-signals.js';
 
 /**
  * Database side of the engine: loads version rules and ONE customer's state in the lock order of
@@ -192,6 +193,7 @@ export interface PersistContext {
  * and "live sequence" indexes hold) → new cycles → ledger entries → reward cancellations → rewards.
  */
 export async function persistPlan(tx: Tx, p: PersistContext, plan: Plan): Promise<void> {
+  await walletCustomerChanged(tx, p.tenantId, p.customerId); // §18.1: passes follow progress and rewards
   const base = { tenant_id: p.tenantId, customer_id: p.customerId, program_id: p.programId };
   const recalcId = plan.recalculation?.id ?? null;
   if (plan.recalculation) {

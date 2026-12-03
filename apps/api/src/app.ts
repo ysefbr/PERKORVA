@@ -21,6 +21,7 @@ import { tenantProfileRouter } from './modules/tenants/index.js';
 import { resolveTenant } from './core/tenancy/index.js';
 import { platformAdminRouter } from './modules/platform/platform.routes.js';
 import type { PlatformDeps } from './modules/platform/common.js';
+import { passkitRouter, walletDownloadRouter, walletStaffRouter, type WalletDeps } from './modules/wallet/index.js';
 import { fakeGatewayRouter, FakeProvider, platformBillingRouter, tenantBillingRouter, webhooksRouter, type BillingDeps } from './modules/billing/index.js';
 
 export type Surface = 'tenant' | 'platform';
@@ -38,13 +39,15 @@ export interface AppDeps {
   billing?: Omit<BillingDeps, 'db'>;
   /** Platform administration (P10, admin-api only). */
   platform?: Omit<PlatformDeps, 'db' | 'email'>;
+  /** Wallet passes (P11, tenant surface): card buttons, Apple downloads and web service, staff tab. */
+  wallet?: Omit<WalletDeps, 'db'>;
 }
 
 /**
  * Builds the HTTP app for one surface (plan §3.1, §3.3, §4). SURFACE=tenant serves api.DOMAIN;
  * SURFACE=platform serves admin-api.DOMAIN and mounts ONLY /api/v1/platform/*.
  */
-export function buildApp({ surface, logger, ping, auth, customers, billing, platform }: AppDeps): Express {
+export function buildApp({ surface, logger, ping, auth, customers, billing, platform, wallet }: AppDeps): Express {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
@@ -82,8 +85,14 @@ export function buildApp({ surface, logger, ping, auth, customers, billing, plat
     if (auth.config.surface !== surface) throw new Error('auth config surface does not match app surface');
     const base = surface === 'platform' ? '/api/v1/platform' : '/api/v1';
     const customerDeps: CustomerDeps | undefined = surface === 'tenant' && customers ? { ...customers, db: auth.db } : undefined;
+    const walletDeps: WalletDeps | undefined = surface === 'tenant' && wallet ? { ...wallet, db: auth.db } : undefined;
     // Public card API: bearer `Card` token, its own CORS, OUTSIDE the session chain (§4.4).
-    if (customerDeps) app.use('/api/v1/public/card', publicCardRouter(customerDeps));
+    if (customerDeps) app.use('/api/v1/public/card', publicCardRouter(customerDeps, walletDeps));
+    // Wallet download tickets and Apple's PassKit web service: no cookies, no CORS (§4.4, §18.9).
+    if (walletDeps) {
+      app.use('/api/v1/public/wallet', walletDownloadRouter(walletDeps));
+      app.use('/api/v1/wallet/apple', passkitRouter(walletDeps));
+    }
     if (customerDeps) app.use('/api/v1/public/join', publicJoinRouter(customerDeps));
     // Session-cookie surfaces: credentialed CORS for one origin, exact-Origin guard, session loading.
     // Public card endpoints and webhooks (later phases) are mounted OUTSIDE this chain (§4.4).
@@ -104,6 +113,7 @@ export function buildApp({ surface, logger, ping, auth, customers, billing, plat
       tenantRoutes.use('/staff-members', rosterRouter(auth));
       tenantRoutes.use('/members', membersRouter(auth));
       tenantRoutes.use('/invitations', invitationsRouter(auth));
+      if (walletDeps) tenantRoutes.use('/customers/:id/wallet', walletStaffRouter(walletDeps));
       if (customerDeps) {
         tenantRoutes.use('/customers', customersRouter(customerDeps));
         tenantRoutes.use('/exports', exportsRouter(customerDeps));

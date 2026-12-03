@@ -856,6 +856,90 @@ export interface PlatformDailyMetricsTable {
   created_at: Generated<Date>;
 }
 
+/** bigint counters (content versions) arrive as strings; writes accept numbers or SQL expressions. */
+type Int8 = ColumnType<string, string | number | undefined, string | number>;
+
+export interface WalletProviderObjectsTable {
+  id: string;
+  tenant_id: string;
+  provider: 'apple' | 'google';
+  object_type: 'loyalty_class';
+  external_id: string;
+  content_hash: Buffer | null;
+  content_version: Int8;
+  delivered_version: Int8;
+  review_status: string | null;
+  last_synced_at: Date | null;
+  last_error: string | null;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface WalletPassesTable {
+  id: string;
+  tenant_id: string;
+  customer_id: string;
+  provider: 'apple' | 'google';
+  serial_number: string;
+  auth_token_hash: Buffer | null;
+  auth_key_version: number | null;
+  external_object_id: string | null;
+  content_version: Int8;
+  delivered_version: Int8;
+  content_hash: Buffer | null;
+  last_updated_at: Generated<Date>;
+  sync_lease_until: Date | null;
+  consecutive_failures: WithDefault<number>;
+  last_error: string | null;
+  status: WithDefault<'active' | 'revoked'>;
+  revoked_at: Date | null;
+  revoked_reason: 'customer_deactivated' | 'customer_anonymized' | 'tenant_archived' | 'reissued' | null;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface WalletDevicesTable {
+  id: string;
+  device_library_id: string;
+  push_token: string;
+  last_registration_at: Generated<Date>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface WalletRegistrationsTable {
+  tenant_id: string;
+  pass_id: string;
+  device_id: string;
+  created_at: Generated<Date>;
+}
+
+export interface WalletUpdateLogsTable {
+  id: string;
+  tenant_id: string;
+  pass_id: string | null;
+  provider_object_id: string | null;
+  provider: 'apple' | 'google';
+  operation: 'create' | 'push' | 'patch' | 'insert' | 'class_sync' | 'invalidate';
+  trigger: string;
+  content_version: ColumnType<string, string | number, never>;
+  outcome: 'success' | 'skipped_stale' | 'retry' | 'failed' | 'dead_letter';
+  http_status: number | null;
+  error: string | null;
+  duration_ms: number | null;
+  created_at: Generated<Date>;
+}
+
+export interface WalletProviderHealthTable {
+  provider: 'apple' | 'google';
+  status: 'ok' | 'degraded' | 'certificate_expired' | 'not_configured';
+  certificate_expires_at: Date | null;
+  issuer_status: string | null;
+  detail: string | null;
+  checked_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
 export interface Database {
   users: UsersTable;
   sessions: SessionsTable;
@@ -908,4 +992,10 @@ export interface Database {
   usage_records: UsageRecordsTable;
   platform_approvals: PlatformApprovalsTable;
   platform_daily_metrics: PlatformDailyMetricsTable;
+  wallet_provider_objects: WalletProviderObjectsTable;
+  wallet_passes: WalletPassesTable;
+  wallet_devices: WalletDevicesTable;
+  wallet_registrations: WalletRegistrationsTable;
+  wallet_update_logs: WalletUpdateLogsTable;
+  wallet_provider_health: WalletProviderHealthTable;
 }

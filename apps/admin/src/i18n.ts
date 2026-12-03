@@ -1,5 +1,6 @@
 import { setupI18n } from '@lp/ui';
 import { p10 } from './i18n-p10.js';
+import { p11 } from './i18n-p11.js';
 
 /** Platform console strings (fr default, ar with RTL, en). Desktop-first (plan §24). */
 const fr = {
@@ -196,7 +197,7 @@ const ar: Messages = {
   },
 };
 
-/** Deep merge of the Phase 10 strings (shared namespaces such as `nav` get extra keys). */
+/** Deep merge of the Phase 10 and 11 strings (shared namespaces such as `nav` get extra keys). */
 function merge<A extends object, B extends object>(a: A, b: B): A & B {
   const out: Record<string, unknown> = { ...(a as Record<string, unknown>) };
   for (const [k, v] of Object.entries(b)) {
@@ -206,6 +207,10 @@ function merge<A extends object, B extends object>(a: A, b: B): A & B {
   return out as A & B;
 }
 
-export const resources = { fr: { translation: merge(fr, p10.fr) }, ar: { translation: merge(ar, p10.ar) }, en: { translation: merge(en, p10.en) } } as const;
+export const resources = {
+  fr: { translation: merge(merge(fr, p10.fr), p11.fr) },
+  ar: { translation: merge(merge(ar, p10.ar), p11.ar) },
+  en: { translation: merge(merge(en, p10.en), p11.en) },
+} as const;
 
 export const initI18n = () => setupI18n(resources);

@@ -7,6 +7,7 @@ import { withTenantTx } from '../../core/db/tenant-tx.js';
 import { uuidv7 } from '../../core/ids.js';
 import { checkLimit, effectiveEntitlements, isOutcome, lockLimit, lockTenant, type TenantContext } from '../../core/tenancy/index.js';
 import type { CreateBranchBody, UpdateBranchBody } from './branches.schemas.js';
+import { walletTenantChanged } from '../../core/events/wallet-signals.js';
 
 export interface RequestMeta {
   ip: string | null;
@@ -87,6 +88,7 @@ export function createBranch(db: Kysely<Database>, t: TenantContext, userId: str
         targetId: branch.id,
         ...meta,
       });
+      await walletTenantChanged(tx, t.tenantId); // pass locations
       return ok({ branch: toView(branch) }, 201);
     }),
   );
@@ -142,6 +144,7 @@ export function updateBranch(
         metadata: { fields: Object.keys(body).sort() },
         ...meta,
       });
+      await walletTenantChanged(tx, t.tenantId); // pass locations
       return ok({ branch: toView(branch) });
     }),
   );

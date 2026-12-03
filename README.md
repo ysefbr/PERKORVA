@@ -29,7 +29,7 @@ DATABASE_URL_OWNER=postgres://lp_owner:dev_owner_pw@localhost:54329/loyalty npm 
 npm run dev:api                   # http://localhost:3000/healthz (loads the root .env)
 npm run dev:web                   # http://localhost:5173 (proxies /api to :3000, same-origin)
 npm run dev:card                  # http://localhost:5175 customer card (/c/<token>, /j/<slug>; proxies /api)
-npm run dev:worker -w @lp/api     # background jobs (exports, loyalty, billing: webhooks, PDFs, lifecycle)
+npm run dev:worker -w @lp/api     # background jobs (exports, loyalty, billing, wallet pass updates)
 npm run dev:platform -w @lp/api   # admin-api on :3001 — reads `.env.platform` (see .env.example), never `.env`
 npm run dev -w @lp/admin          # http://localhost:5174 platform console (proxies /api to :3001)
 ```
@@ -42,6 +42,11 @@ Create a platform admin with
 `DATABASE_URL_OWNER=… MFA_ENCRYPTION_KEY_V1=<same key as .env.platform> PLATFORM_ADMIN_PASSWORD=… npm run create-platform-admin -w @lp/api -- <email> "<name>"`
 and add the printed `otpauth://` URI to an authenticator app. The console (`/dashboard`, businesses, categories,
 loyalty monitor, approvals, support, users, audit, operations, configuration) shows the screens allowed by your role.
+
+Wallet passes in development (ADR 0014): `WALLET_PROVIDERS=fake` (API and worker) plus the platform flags
+`wallet.apple.enabled` / `wallet.google.enabled` (console → Configuration) show the "Add to Apple/Google Wallet"
+buttons on matching phones. The worker runs the update pipeline; the console's Operations screen shows provider
+health and failed jobs. Real Apple and Google credentials come only from the secret store (EXT-01, EXT-02).
 
 The customer card runs on Preact (ADR 0010). Its service worker is active only in a production build:
 `npm run build -w @lp/card && npx vite preview --port 5175` (inside `apps/card`). The sign-up page uses

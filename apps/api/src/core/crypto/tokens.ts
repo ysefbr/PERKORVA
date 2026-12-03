@@ -8,6 +8,8 @@ import { hmacSha256 } from './crypto.js';
  * Stored hashes are HMAC(TOKEN_PEPPER_v, kind ‖ ":" ‖ token): domain-separated by kind (§12.1 rule 2).
  */
 export type CredentialKind = 'card_link' | 'qr';
+/** Kinds of hashed tokens: the customer credentials and Apple pass authentication tokens (§18.9). */
+export type HashedTokenKind = CredentialKind | 'apple_auth';
 
 export interface TokenKeys {
   peppers: ReadonlyMap<number, Buffer>;
@@ -27,14 +29,14 @@ export function deriveQrToken(keys: TokenKeys, credentialId: string, version = k
   return `LC1.${hmacSha256(key, `qr:${credentialId}`).toString('base64url')}`;
 }
 
-export function hashToken(keys: TokenKeys, kind: CredentialKind, token: string, version = keys.pepperVersion): Buffer {
+export function hashToken(keys: TokenKeys, kind: HashedTokenKind, token: string, version = keys.pepperVersion): Buffer {
   const pepper = keys.peppers.get(version);
   if (!pepper) throw new Error(`token pepper v${version} is not configured`);
   return hmacSha256(pepper, `${kind}:${token}`);
 }
 
 /** Current pepper first, then older ones (lazy migration during pepper rotation, §12.4). */
-export function candidateHashes(keys: TokenKeys, kind: CredentialKind, token: string): { version: number; hash: Buffer }[] {
+export function candidateHashes(keys: TokenKeys, kind: HashedTokenKind, token: string): { version: number; hash: Buffer }[] {
   const versions = [keys.pepperVersion, ...[...keys.peppers.keys()].filter((v) => v !== keys.pepperVersion).sort((a, b) => b - a)];
   return versions.map((version) => ({ version, hash: hashToken(keys, kind, token, version) }));
 }

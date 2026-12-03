@@ -1,6 +1,6 @@
 import { Router, type RequestHandler } from 'express';
 import { z } from 'zod';
-import { LOCALES } from '@lp/contracts';
+import { LOCALES, ok, rejected } from '@lp/contracts';
 import { clientIp } from '../../core/auth/middleware.js';
 import { parseWith, sendOutcome } from '../../core/http/problem.js';
 import { enforceRateLimit, RULES } from '../../core/rate-limit/rate-limit.js';
@@ -10,6 +10,8 @@ import * as join from './join.service.js';
 import { isOutcome } from '../../core/tenancy/index.js';
 import type { CustomerDeps } from '../customers/index.js';
 import * as card from './card.service.js';
+import { withTenantTx } from '../../core/db/tenant-tx.js';
+import { issuePass, issueTicket, walletAccess, type WalletDeps } from '../wallet/index.js';
 
 const ConsentBody = z
   .strictObject({ granted: z.boolean(), channels: z.array(z.enum(['email', 'sms', 'whatsapp'])).max(3).default([]) })
@@ -42,7 +44,7 @@ function cardCors(cardOrigin: string): RequestHandler {
 }
 
 /** /api/v1/public/card — mounted OUTSIDE the session chain (no cookies, no CSRF). */
-export function publicCardRouter(deps: CustomerDeps): Router {
+export function publicCardRouter(deps: CustomerDeps, wallet?: WalletDeps): Router {
   const r = Router();
   r.use(cardCors(new URL(deps.cardAppUrl).origin));
   r.use(async (req, _res, next) => {
@@ -54,7 +56,28 @@ export function publicCardRouter(deps: CustomerDeps): Router {
     const subject = await card.authenticateCard(deps, req.header('authorization'));
     if (isOutcome(subject)) return sendOutcome(res, subject);
     const locale = z.object({ locale: z.enum(LOCALES).catch('fr') }).loose().parse(req.query).locale;
-    sendOutcome(res, await card.getCard(deps, subject, locale));
+    sendOutcome(res, await card.getCard(deps, subject, locale, wallet));
+  });
+
+  // C-06 (§4.4, §18.5): Apple gets a 60-second download ticket (Safari must navigate to the file);
+  // Google gets the save link. Both re-check the flag, the plan and provider health.
+  r.post('/wallet/apple/ticket', async (req, res) => {
+    const subject = await card.authenticateCard(deps, req.header('authorization'));
+    if (isOutcome(subject)) return sendOutcome(res, subject);
+    if (!wallet?.ticketKey) return sendOutcome(res, rejected(503, 'WALLET_UNAVAILABLE', { provider: 'apple', reason: 'not_configured' }));
+    const denied = await withTenantTx(deps.db, { tenantId: subject.tenantId, userId: null, actorType: 'customer' }, (tx, now) => walletAccess(wallet, tx, subject.tenantId, 'apple', now));
+    if (denied) return sendOutcome(res, denied);
+    const ticket = issueTicket(wallet.ticketKey, subject.credentialId);
+    sendOutcome(res, ok({ downloadUrl: `${wallet.publicApiUrl}/api/v1/public/wallet/apple/download/${ticket}` }));
+  });
+
+  r.post('/wallet/google', async (req, res) => {
+    const subject = await card.authenticateCard(deps, req.header('authorization'));
+    if (isOutcome(subject)) return sendOutcome(res, subject);
+    if (!wallet) return sendOutcome(res, rejected(503, 'WALLET_UNAVAILABLE', { provider: 'google', reason: 'not_configured' }));
+    const out = await issuePass(wallet, subject, 'google');
+    if (out.kind === 'rejected') return sendOutcome(res, out);
+    sendOutcome(res, out.body.kind === 'save_url' ? ok({ saveUrl: out.body.url }) : rejected(503, 'WALLET_UNAVAILABLE'));
   });
 
   r.get('/visits', async (req, res) => {

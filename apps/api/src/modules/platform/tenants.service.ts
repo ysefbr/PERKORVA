@@ -9,6 +9,7 @@ import { currentUsage, LIMIT_KEYS } from '../billing/usage.js';
 import { transitionTenant } from '../tenants/tenant-status.js';
 import { cursorFilter, cursorOf, likePattern, pctx, platformAudit, type Actor, type PlatformDeps } from './common.js';
 import { tenantRates } from './monitor.service.js';
+import { tenantWallet } from './wallet-health.service.js';
 
 /** A-03 tenants list, A-04 tenant detail and its actions (plan §19.11, §24). */
 
@@ -175,7 +176,7 @@ export async function getTenant(deps: PlatformDeps, id: string, locale: AppLocal
         versions: versions.map((v) => ({ id: v.id, versionNo: v.version_no, earningModel: v.earning_model, requiredPoints: v.required_points, rewardType: v.reward_type, rewardName: v.reward_name, unitLabelPlural: v.unit_label_plural, createdAt: v.created_at })),
         rates,
       },
-      wallet: { status: 'not_available', note: 'Wallet passes arrive in P11' },
+      wallet: await tenantWallet(tx, id),
     });
   });
 }

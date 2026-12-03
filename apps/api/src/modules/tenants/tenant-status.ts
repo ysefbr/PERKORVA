@@ -2,6 +2,7 @@ import type { Transaction } from 'kysely';
 import { rejected, type Outcome, type TenantStatus } from '@lp/contracts';
 import { recordAudit } from '../../core/audit/audit.js';
 import type { Database } from '../../core/db/schema.js';
+import { walletTenantChanged } from '../../core/events/wallet-signals.js';
 
 /** Allowed transitions (plan §14.2). Every change goes through transitionTenant. */
 export const TENANT_TRANSITIONS: Readonly<Record<TenantStatus, readonly TenantStatus[]>> = {
@@ -28,7 +29,7 @@ export interface TransitionInput {
 
 /**
  * Tenant status transition (plan §14.2): L1 `FOR UPDATE`, validation, timestamps and the audit row in
- * the caller's transaction. Side effects (emails, wallet status) are enqueued by later phases.
+ * the caller's transaction. Wallet passes follow through `wallet.tenant_changed` (P11).
  */
 export async function transitionTenant(tx: Transaction<Database>, input: TransitionInput): Promise<Outcome<{ from: TenantStatus; to: TenantStatus }>> {
   const row = await tx.selectFrom('tenants').select('status').where('id', '=', input.tenantId).forUpdate().executeTakeFirst();
@@ -65,5 +66,7 @@ export async function transitionTenant(tx: Transaction<Database>, input: Transit
     reason: input.reason,
     metadata: { from, to: input.to },
   });
+  // §18.5: passes show the program state; archiving revokes them (handled by wallet.tenant_changed).
+  await walletTenantChanged(tx, input.tenantId);
   return { kind: 'ok', status: 200, body: { from, to: input.to } };
 }

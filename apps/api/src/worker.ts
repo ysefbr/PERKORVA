@@ -19,6 +19,9 @@ import {
   type BillingDeps,
   type NotifyKind,
 } from './modules/billing/index.js';
+import { tokenKeysFromEnv } from './core/crypto/tokens.js';
+import { setWalletSignalQueue } from './core/events/wallet-signals.js';
+import { certCheck, classSync, customerChanged, reconcileTenant as reconcileWalletTenant, runPassJob, tenantChanged, tenantsWithPasses, walletFromEnv } from './modules/wallet/index.js';
 
 /**
  * Worker process (plan §3.1). Holds only lp_app credentials (enforced by loadEnv('worker')).
@@ -99,6 +102,50 @@ await boss.work('platform.daily_metrics', async () => {
   for (const d of [yesterday, today]) await sql`select snapshot_platform_metrics(${d}::date)`.execute(handle.db);
   logger.info({ dates: [yesterday, today] }, 'platform metrics snapshot');
 });
+// §18.6–§18.12: wallet pipeline. Without the token keys there is no pass content, so no handlers.
+if (env.TOKEN_PEPPER_V1 && env.QR_DERIVATION_KEY_V1) {
+  const wallet = walletFromEnv(env, { db: handle.db, tokens: tokenKeysFromEnv({ TOKEN_PEPPER_V1: env.TOKEN_PEPPER_V1, QR_DERIVATION_KEY_V1: env.QR_DERIVATION_KEY_V1 }), jobs: billing.jobs!, logger });
+  // Reward expiry and billing status changes run here and must signal passes too.
+  setWalletSignalQueue(billing.jobs!);
+  type PassJob = { tenantId: string; passId: string };
+  const final = (j: { retryCount: number; retryLimit: number }) => j.retryCount >= j.retryLimit;
+  await boss.work<{ tenantId: string; customerId: string }>('wallet.customer_changed', async (jobs) => {
+    for (const job of jobs) await customerChanged(wallet, job.data);
+  });
+  await boss.work<{ tenantId: string }>('wallet.tenant_changed', async (jobs) => {
+    for (const job of jobs) logger.info({ tenantId: job.data.tenantId, ...(await tenantChanged(wallet, job.data)) }, 'wallet tenant change');
+  });
+  const passWorker = (queue: 'wallet.apple.sync' | 'wallet.google.sync' | 'wallet.invalidate') =>
+    boss.work<PassJob>(queue, { includeMetadata: true }, async (jobs) => {
+      for (const job of jobs) await runPassJob(wallet, job.data, { trigger: queue, final: final(job) });
+    });
+  await passWorker('wallet.apple.sync');
+  await passWorker('wallet.invalidate');
+  // §18.10 quotas: Google calls start at concurrency 5 (one pg-boss worker each).
+  for (let i = 0; i < 5; i++) await passWorker('wallet.google.sync');
+  await boss.work<{ tenantId: string }>('wallet.google.class_sync', { includeMetadata: true }, async (jobs) => {
+    for (const job of jobs) await classSync(wallet, job.data, { final: final(job) });
+  });
+  // Nightly fan-out: the cron job has no tenant; each tenant gets its own job.
+  await boss.work<{ tenantId?: string }>('wallet.reconcile', async (jobs) => {
+    for (const job of jobs) {
+      if (job.data?.tenantId) {
+        logger.info({ tenantId: job.data.tenantId, ...(await reconcileWalletTenant(wallet, job.data.tenantId)) }, 'wallet reconciliation');
+        continue;
+      }
+      const ids = await tenantsWithPasses(wallet);
+      for (const tenantId of ids) await boss.send('wallet.reconcile', { tenantId }, { singletonKey: tenantId });
+      const { rows } = await sql<{ purged: unknown }>`select purge_wallet_rows() as purged`.execute(handle.db);
+      logger.info({ tenants: ids.length, purged: rows[0]?.purged }, 'wallet reconciliation fan-out');
+    }
+  });
+  await boss.work('wallet.cert_check', async () => {
+    logger.info(await certCheck(wallet), 'wallet provider health');
+  });
+  await boss.schedule('wallet.reconcile', '0 2 * * *');
+  await boss.schedule('wallet.cert_check', '20 6 * * *');
+  await certCheck(wallet); // health rows at boot, so the API knows immediately
+}
 await boss.schedule('platform.daily_metrics', '45 0 * * *');
 await boss.schedule('billing.reconcile_payments', '*/15 * * * *');
 await boss.schedule('billing.lifecycle', '15 3 * * *');

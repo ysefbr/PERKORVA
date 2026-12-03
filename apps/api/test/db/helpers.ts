@@ -14,6 +14,8 @@ import { LocalObjectStore } from '../../src/core/storage/object-store.js';
 import type { TokenKeys } from '../../src/core/crypto/tokens.js';
 import { TEST_DB } from './env.js';
 import { FakeProvider, type BillingDeps } from '../../src/modules/billing/index.js';
+import { setWalletSignalQueue } from '../../src/core/events/wallet-signals.js';
+import { FakeWalletProvider, type WalletDeps, type WalletProvider, type WalletProviderId } from '../../src/modules/wallet/index.js';
 
 export const APP_ORIGIN = 'https://app.test.invalid';
 export const ADMIN_ORIGIN = 'https://admin.test.invalid';
@@ -30,7 +32,13 @@ export interface TestApp {
   /** Billing dependencies bound to this app's database role (jobs run with them in tests). */
   billing: BillingDeps;
   fake: FakeProvider;
+  /** Wallet dependencies (fake providers unless a test passes its own). */
+  wallet: WalletDeps;
 }
+
+export const WALLET_TICKET_KEY = Buffer.alloc(32, 13);
+export const APPLE_AUTH_KEY = Buffer.alloc(32, 17);
+export const TEST_PASS_TYPE_ID = 'pass.test.loyalty';
 
 /** One fake gateway state store for every test app, so the tenant API, jobs and admin-api agree. */
 const FAKE_STORE = new LocalObjectStore(mkdtempSync(join(tmpdir(), 'lp-fake-gw-')));
@@ -48,7 +56,7 @@ export const TOKEN_KEYS: TokenKeys = {
   qrVersion: 1,
 };
 
-export function tenantApp(opts: { poolMax?: number; allowUnconfirmedTax?: boolean; noGateway?: boolean } = {}): TestApp {
+export function tenantApp(opts: { poolMax?: number; allowUnconfirmedTax?: boolean; noGateway?: boolean; walletProviders?: Partial<Record<WalletProviderId, WalletProvider>> } = {}): TestApp {
   const raw = createDb(TEST_DB.app, { max: opts.poolMax ?? 4 });
   const email = new CaptureEmailSender();
   const config = tenantAuthConfig({ allowedOrigin: APP_ORIGIN, csrfSecret: KEY, mfaKey: KEY, publicAppUrl: APP_ORIGIN });
@@ -58,6 +66,16 @@ export function tenantApp(opts: { poolMax?: number; allowUnconfirmedTax?: boolea
   const jobs = pgBossQueue(boss, started);
   const fake = new FakeProvider(FAKE_STORE, FAKE_SECRET, API_URL);
   const billingNoDb = { allowUnconfirmedTax: opts.allowUnconfirmedTax ?? true, provider: opts.noGateway ? null : fake, store, jobs, appUrl: APP_ORIGIN, apiUrl: API_URL };
+  const walletNoDb = {
+    tokens: TOKEN_KEYS,
+    providers: opts.walletProviders ?? { apple: new FakeWalletProvider('apple'), google: new FakeWalletProvider('google') },
+    jobs,
+    appleAuth: { keys: new Map([[1, APPLE_AUTH_KEY]]), version: 1 },
+    applePassTypeId: TEST_PASS_TYPE_ID,
+    ticketKey: WALLET_TICKET_KEY,
+    publicApiUrl: API_URL,
+    healthTtlMs: 0,
+  };
   const app = buildApp({
     surface: 'tenant',
     logger: silent,
@@ -65,16 +83,19 @@ export function tenantApp(opts: { poolMax?: number; allowUnconfirmedTax?: boolea
     auth: { db: raw.db, config, email },
     customers: { tokens: TOKEN_KEYS, cardAppUrl: CARD_APP_URL, store, jobs, captcha: FAKE_CAPTCHA },
     billing: billingNoDb,
+    wallet: walletNoDb,
   });
+  const restoreSignals = setWalletSignalQueue(jobs);
   const handle: DbHandle = {
     ...raw,
     close: async () => {
+      restoreSignals();
       await started.catch(() => undefined);
       await boss.stop({ graceful: false, wait: true });
       await raw.close();
     },
   };
-  return { app, email, handle, store, billing: { ...billingNoDb, db: raw.db }, fake };
+  return { app, email, handle, store, billing: { ...billingNoDb, db: raw.db }, fake, wallet: { ...walletNoDb, db: raw.db } };
 }
 
 export function platformApp(opts: { allowUnconfirmedTax?: boolean } = {}): TestApp {
@@ -95,7 +116,7 @@ export function platformApp(opts: { allowUnconfirmedTax?: boolean } = {}): TestA
       await raw.close();
     },
   };
-  return { app, email, handle, store, billing: { ...billingNoDb, db: raw.db }, fake };
+  return { app, email, handle, store, billing: { ...billingNoDb, db: raw.db }, fake, wallet: { db: raw.db, tokens: TOKEN_KEYS, providers: {}, publicApiUrl: API_URL } };
 }
 
 export const uniqueEmail = () => `user-${randomUUID().slice(0, 8)}@example.com`;

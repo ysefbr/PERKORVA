@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { Kysely, Migrator, PostgresDialect, sql } from 'kysely';
 import pg from 'pg';
 import type { Logger } from 'pino';
-import { createBoss, JOB_SCHEMA, QUEUES } from '../core/jobs/boss.js';
+import { createBoss, JOB_SCHEMA, QUEUE_OPTIONS, QUEUES } from '../core/jobs/boss.js';
 import { SqlFileMigrationProvider } from './sql-file-provider.js';
 
 /** Walks up from this file to the repository's db/migrations (works from src/ and dist/). */
@@ -39,8 +39,12 @@ export async function runMigrations(ownerUrl: string, logger: Logger, dir: strin
 
     const boss = createBoss(ownerUrl, { migrate: true });
     await boss.start();
-    for (const name of QUEUES) {
-      if (!(await boss.getQueue(name))) await boss.createQueue(name);
+    // Dead-letter targets first: a queue's deadLetter must already exist.
+    const ordered = [...QUEUES].sort((a, b) => Number(!!QUEUE_OPTIONS[a]?.deadLetter) - Number(!!QUEUE_OPTIONS[b]?.deadLetter));
+    for (const name of ordered) {
+      const options = { name, ...QUEUE_OPTIONS[name] };
+      if (!(await boss.getQueue(name))) await boss.createQueue(name, options);
+      else if (QUEUE_OPTIONS[name]) await boss.updateQueue(name, options);
     }
     await boss.stop({ graceful: false, wait: true });
 

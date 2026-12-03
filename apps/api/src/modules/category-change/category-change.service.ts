@@ -20,6 +20,7 @@ import {
   type TenantContext,
 } from "../../core/tenancy/index.js";
 import { activeDefinitions, referencedDefinitions } from "../services/index.js";
+import { walletTenantChanged } from '../../core/events/wallet-signals.js';
 
 /**
  * Category change (plan §14.6, DEC-26): preview → confirm with the preview hash. Non-destructive:
@@ -391,7 +392,7 @@ export interface ConfirmInput {
 
 /**
  * POST /t/{slug}/category (IK, re-auth): L1 FOR UPDATE, recompute, compare hashes, then change only
- * the category and record history + audit (§14.6 step 2). P7 enqueues `wallet.tenant_changed`.
+ * the category and record history + audit (§14.6 step 2). Enqueues `wallet.tenant_changed` (P11).
  */
 export async function confirm(
   db: Kysely<Database>,
@@ -495,6 +496,7 @@ export async function applyChange(
     metadata: { from: i.from.code, to: to.code, historyId },
     ...meta,
   });
+  await walletTenantChanged(tx, tenantId); // §14.6: the category icon changes on passes
   return ok({ category: presentCategory(to, locale), historyId });
 }
 

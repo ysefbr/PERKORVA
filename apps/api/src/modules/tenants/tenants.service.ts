@@ -7,6 +7,7 @@ import { ProblemError } from '../../core/http/problem.js';
 import { effectiveCapabilities, effectiveEntitlements, hasFeature, isOutcome, lockTenant, type TenantContext } from '../../core/tenancy/index.js';
 import { readSettings, toTenantView, type TenantRow } from './tenant-view.js';
 import type { UpdateTenantBody } from './tenants.schemas.js';
+import { walletTenantChanged } from '../../core/events/wallet-signals.js';
 
 export interface RequestMeta {
   ip: string | null;
@@ -117,7 +118,8 @@ export async function updateTenant(
       metadata: { fields: Object.keys(body).sort() },
       ...meta,
     });
-    // P7: enqueue wallet.tenant_changed when displayed fields change.
+    // §18.5: passes show the name, branding, address and phone; the handler skips passes whose content is unchanged.
+    await walletTenantChanged(tx, t.tenantId);
     return ok({ tenant: toTenantView(updated) });
   });
 }

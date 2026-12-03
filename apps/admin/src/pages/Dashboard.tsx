@@ -13,7 +13,7 @@ interface Overview {
   tenantsByStatus: Record<string, number>;
   tenantsByCategory: { code: string; name: string; iconKey: string; total: number; byStatus: Record<string, number> }[];
   trialsEndingSoon: { id: string; name: string; slug: string; trialEndsAt: string }[];
-  walletHealth: { status: string };
+  walletHealth: { status: string; providers: { provider: string; enabled: boolean; status: string }[]; undelivered: number; alerts: number };
   revenue: null | { paidTenants: number; mrrMinor: number; currency: string; newSubscriptions: number; cancellations: number; logoChurn: number | null; failedPayments: number; mrrTrend: { date: string; mrrMinor: number }[] };
 }
 
@@ -134,8 +134,9 @@ export function Dashboard() {
           <p className="text-sm text-neutral-500">{t('common.empty')}</p>
         )}
       </section>
-      <p className="text-sm">
-        {t('dash.wallet')} <Badge>{t('dash.walletNA')}</Badge>
+      <p className="flex flex-wrap items-center gap-2 text-sm">
+        {t('wallet.title')} <Badge tone={d.walletHealth.status === 'ok' ? 'success' : d.walletHealth.status === 'attention' ? 'warning' : 'neutral'}>{t(`wallet.status.${d.walletHealth.status}`)}</Badge>
+        {d.walletHealth.undelivered ? <span className="text-neutral-500">{t('wallet.summary', { count: d.walletHealth.undelivered })}</span> : null}
       </p>
     </div>
   );

@@ -8,6 +8,7 @@ import { activeQrValue, type CustomerDeps } from '../customers/index.js';
 import { readSettings } from '../tenants/index.js';
 import { loyaltyFor } from '../loyalty/index.js';
 import { rewardTextOf } from '../loyalty/progress.js';
+import { walletButtons, type WalletDeps } from '../wallet/index.js';
 
 /**
  * Public customer card (plan §19.9, §23). The card-link token is the only credential; it is resolved
@@ -75,9 +76,9 @@ export function consentChannels(settings: ReturnType<typeof readSettings>): stri
 /**
  * GET /public/card (§19.9, C-01): business identity, the customer's first name and member code, the
  * program rules in plain-words form, progress, rewards and consent. Never the phone, last name,
- * staff or prices. Wallet buttons stay off until wallets ship (P11).
+ * staff or prices. Wallet buttons follow the platform flags, the plan and provider health (§18.1).
  */
-export async function getCard(deps: CustomerDeps, s: CardSubject, locale: AppLocale = 'fr') {
+export async function getCard(deps: CustomerDeps, s: CardSubject, locale: AppLocale = 'fr', wallet?: WalletDeps) {
   return withTenantTx(deps.db, { tenantId: s.tenantId, userId: null, actorType: 'customer' }, async (tx, now) => {
     const row = await tx
       .selectFrom('customers as c')
@@ -182,7 +183,7 @@ export async function getCard(deps: CustomerDeps, s: CardSubject, locale: AppLoc
         recent: recent.map((r) => ({ id: r.id, text: rewardTextOf(r, locale, r.currency ?? row.currency), status: r.status, at: r.redeemed_at ?? r.expired_at ?? r.cancelled_at })),
       },
       consent: { granted: row.marketing_consent_at !== null, channels: row.marketing_channels, at: row.marketing_consent_at, availableChannels: consentChannels(settings) },
-      wallet: { apple: false, google: false }, // wallet passes ship in P11
+      wallet: ended ? { apple: false, google: false } : await walletButtons(wallet, tx, s.tenantId, now),
       fetchedAt: now,
     });
   });

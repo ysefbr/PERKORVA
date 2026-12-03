@@ -116,6 +116,9 @@ export const fetchCard = (token: string, locale: string) => call<CardData>(`/pub
 export const fetchHistory = (token: string, cursor: string | null) => call<{ items: HistoryItem[]; nextCursor: string | null }>(`/public/card/visits${cursor ? `?cursor=${cursor}` : ''}`, { token });
 export const fetchRewards = (token: string, locale: string, cursor: string | null) =>
   call<{ items: RewardItem[]; nextCursor: string | null }>(`/public/card/rewards?locale=${locale}${cursor ? `&cursor=${cursor}` : ''}`, { token });
+/** C-06 (§4.4): Apple needs a 60-second download ticket (Safari navigates to it); Google a save link. */
+export const walletAppleTicket = (token: string) => call<{ downloadUrl: string }>('/public/card/wallet/apple/ticket', { token, method: 'POST', body: {} });
+export const walletGoogle = (token: string) => call<{ saveUrl: string }>('/public/card/wallet/google', { token, method: 'POST', body: {} });
 export const putConsent = (token: string, granted: boolean, channels: string[]) => call<void>('/public/card/consent', { token, method: 'PUT', body: { granted, channels } });
 
 export interface JoinInfo {

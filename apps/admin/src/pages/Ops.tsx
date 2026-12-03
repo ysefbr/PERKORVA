@@ -489,26 +489,82 @@ export function AuditLog() {
 
 // ───────────────────────────── A-12 operations ─────────────────────────────
 
+interface ProviderHealth {
+  provider: 'apple' | 'google';
+  enabled: boolean;
+  status: string;
+  detail: string | null;
+  checkedAt: string | null;
+  certificateExpiresAt: string | null;
+  certificateDaysLeft: number | null;
+  issuerStatus: string | null;
+  activePasses: number;
+  attempts24h: number;
+  successRate24h: number | null;
+  deadLetters24h: number;
+  p95DeliverySeconds: number | null;
+  undelivered: number;
+  undeliveredOld: number;
+}
+const providerName = (p: string) => (p === 'apple' ? 'Apple Wallet' : 'Google Wallet');
+
+/** A-12 Wallet health and jobs (§18.12): provider status, delivery metrics, alerts, dead letters with retry. */
 export function Operations() {
   const { t, i18n } = useTranslation();
   const qc = useQueryClient();
-  const health = useQuery({ queryKey: ['wallet-health'], queryFn: () => api<{ providers: { provider: string; enabled: boolean; status: string }[]; deadLetters: number; note: string }>('/wallet-health') });
-  const dead = useQuery({ queryKey: ['dead-letters'], queryFn: () => api<{ items: { id: string; queue: string; error: string; retries: number; failedAt: string | null; data: unknown }[] }>('/jobs/dead-letter') });
-  const retry = useMutation({ mutationFn: (id: string) => api(`/jobs/${id}/retry`, { method: 'POST', body: {} }), onSuccess: () => qc.invalidateQueries({ queryKey: ['dead-letters'] }) });
+  const health = useQuery({ queryKey: ['wallet-health'], queryFn: () => api<{ providers: ProviderHealth[]; alerts: { code: string; provider?: string; value?: number }[]; deadLetters: number }>('/wallet-health') });
+  const dead = useQuery({ queryKey: ['dead-letters'], queryFn: () => api<{ items: { id: string; queue: string; deadLetter: boolean; error: string; retries: number; failedAt: string | null; data: unknown }[] }>('/jobs/dead-letter') });
+  const retry = useMutation({
+    mutationFn: (id: string) => api(`/jobs/${id}/retry`, { method: 'POST', body: {} }),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['dead-letters'] }), qc.invalidateQueries({ queryKey: ['wallet-health'] })]),
+  });
+  const tone = (status: string) => (status === 'ok' ? 'success' : status === 'not_configured' ? 'neutral' : 'danger');
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-2xl font-semibold">{t('nav.operations')}</h1>
-      <section className="grid gap-3 md:grid-cols-2">
+      {health.isError ? <Alert tone="danger">{errorText(t, health.error)}</Alert> : null}
+      <section className="grid gap-3 md:grid-cols-2" aria-label={t('wallet.title')}>
         {health.data?.providers.map((p) => (
-          <Card key={p.provider} className="text-sm">
-            <p className="font-semibold">{p.provider === 'apple' ? 'Apple Wallet' : 'Google Wallet'}</p>
-            <p>
-              {t('ops.flag')}: {p.enabled ? t('common.yes') : t('common.no')} · <Badge>{t('ops.notConfigured')}</Badge>
+          <Card key={p.provider} className="flex flex-col gap-2 text-sm">
+            <p className="flex flex-wrap items-center gap-2 font-semibold">
+              {providerName(p.provider)} <Badge tone={tone(p.status)}>{t(`wallet.status.${p.status}`)}</Badge>
             </p>
+            <p>
+              {t('wallet.flag')}: {p.enabled ? t('common.yes') : t('common.no')}
+              {p.checkedAt ? ` · ${t('wallet.checked', { date: dateTime(p.checkedAt, i18n.language) })}` : ''}
+            </p>
+            {p.certificateExpiresAt ? <p>{t('wallet.certificate', { date: dateTime(p.certificateExpiresAt, i18n.language), days: p.certificateDaysLeft })}</p> : null}
+            {p.issuerStatus ? <p>{t('wallet.issuer', { status: p.issuerStatus })}</p> : null}
+            {p.detail ? <p className="text-xs text-neutral-500">{p.detail}</p> : null}
+            <dl className="grid grid-cols-3 gap-2">
+              {(
+                [
+                  ['active', p.activePasses],
+                  ['success', p.successRate24h === null ? '—' : `${Math.round(p.successRate24h * 1000) / 10} %`],
+                  ['p95', p.p95DeliverySeconds ?? '—'],
+                  ['undelivered', p.undelivered],
+                  ['undeliveredOld', p.undeliveredOld],
+                  ['dead', p.deadLetters24h],
+                ] as const
+              ).map(([k, v]) => (
+                <div key={k}>
+                  <dt className="text-xs text-neutral-500">{t(`wallet.${k}`)}</dt>
+                  <dd className="font-semibold">{v}</dd>
+                </div>
+              ))}
+            </dl>
           </Card>
         ))}
       </section>
-      <p className="text-sm text-neutral-500">{t('ops.walletNote')}</p>
+      <section className="flex flex-col gap-2">
+        <h2 className="font-semibold">{t('wallet.alerts')}</h2>
+        {health.data && !health.data.alerts.length ? <p className="text-sm text-neutral-500">{t('wallet.none')}</p> : null}
+        {health.data?.alerts.map((a, i) => (
+          <Alert key={i} tone="warning">
+            {t(`wallet.alert.${a.code}`, { provider: a.provider ? providerName(a.provider) : '', value: a.value })}
+          </Alert>
+        ))}
+      </section>
       <section className="flex flex-col gap-2">
         <h2 className="font-semibold">{t('ops.deadLetters', { count: dead.data?.items.length ?? 0 })}</h2>
         {retry.isError ? <Alert tone="danger">{errorText(t, retry.error)}</Alert> : null}
@@ -518,7 +574,8 @@ export function Operations() {
           {dead.data?.items.map((j) => (
             <li key={j.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
               <span>
-                <span className="font-mono">{j.queue}</span> · {dateTime(j.failedAt, i18n.language)} · {t('ops.retries', { count: j.retries })}
+                <span className="font-mono">{j.queue}</span>
+                {j.deadLetter ? ` (${t('wallet.deadLetter')})` : ''} · {dateTime(j.failedAt, i18n.language)} · {t('ops.retries', { count: j.retries })}
                 <span className="block text-xs text-danger-600">{j.error}</span>
               </span>
               <Button variant="secondary" disabled={retry.isPending} onClick={() => retry.mutate(j.id)}>

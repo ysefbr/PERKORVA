@@ -4,7 +4,8 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCard } from '../card-state.js';
 import { BusinessHeader, CardError, Freshness, Page } from '../components.js';
-import { installPrompt } from '../lib/device.js';
+import { CardApiError, walletAppleTicket, walletGoogle } from '../lib/api.js';
+import { installPrompt, walletPlatform } from '../lib/device.js';
 import { progressLabel, remainingText } from '../lib/text.js';
 import { Link, navigate } from '../router.js';
 
@@ -61,6 +62,54 @@ function InstallPrompt({ opens, welcome }: { opens: number; welcome: boolean }) 
   );
 }
 
+/**
+ * C-06 wallet buttons (§18.1, §23): shown only when the API says the channel is available (platform
+ * flag, plan, provider health) AND the device matches; online only (tickets are never cached).
+ * Apple: ticket, then navigation to the `.pkpass`; Google: the save link. On failure the card itself
+ * keeps working.
+ */
+function WalletButtons({ token, available, online }: { token: string; available: { apple: boolean; google: boolean }; online: boolean }) {
+  const { t } = useTranslation();
+  const [busy, setBusy] = useState<'apple' | 'google' | null>(null);
+  const [failed, setFailed] = useState(false);
+  const platform = walletPlatform();
+  const show = { apple: available.apple && platform === 'ios', google: available.google && platform === 'android' };
+  if (!online || (!show.apple && !show.google)) return null;
+  const add = async (which: 'apple' | 'google') => {
+    setBusy(which);
+    setFailed(false);
+    try {
+      window.location.href = which === 'apple' ? (await walletAppleTicket(token)).downloadUrl : (await walletGoogle(token)).saveUrl;
+    } catch (e) {
+      setFailed(e instanceof CardApiError);
+    } finally {
+      setBusy(null);
+    }
+  };
+  return (
+    <section className="flex flex-col items-center gap-2" aria-label={t('wallet.title')}>
+      {(['apple', 'google'] as const)
+        .filter((w) => show[w])
+        .map((w) => (
+          <button
+            key={w}
+            type="button"
+            disabled={busy !== null}
+            onClick={() => void add(w)}
+            className="flex min-h-12 w-full max-w-[280px] items-center justify-center gap-2 rounded-xl bg-black px-4 font-semibold text-white disabled:opacity-60"
+          >
+            {busy === w ? t('wallet.opening') : t(`wallet.${w}`)}
+          </button>
+        ))}
+      {failed ? (
+        <p role="status" className="text-center text-sm text-neutral-600 dark:text-neutral-300">
+          {t('wallet.unavailable')}
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
 /** C-01 Loyalty card (`/c/:token`). */
 export function CardHome() {
   const { t, i18n } = useTranslation();
@@ -113,7 +162,7 @@ export function CardHome() {
           {card.rewards.available[0]!.expiresAt ? ` · ${t('card.until', { date: new Date(card.rewards.available[0]!.expiresAt).toLocaleDateString(i18n.language) })}` : ''}
         </Link>
       ) : null}
-      {/* C-06 wallet badges go here with wallet passes (P11, §18); the API reports both off until then. */}
+      {!ended ? <WalletButtons token={c.token} available={card.wallet} online={c.freshness === 'fresh'} /> : null}
       <nav className="flex justify-around border-t border-neutral-200 pt-2 dark:border-neutral-700" aria-label={t('nav.card')}>
         <Link to={`${base}/rewards`} className="min-h-12 content-center px-2 underline">
           {t('nav.rewards')}

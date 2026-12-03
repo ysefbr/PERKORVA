@@ -10,6 +10,8 @@ import { LocalObjectStore } from './core/storage/object-store.js';
 import { CaptureEmailSender, LogEmailSender } from './core/email/email.js';
 import { createLogger } from './core/logging/logger.js';
 import { providerFromEnv } from './modules/billing/index.js';
+import { setWalletSignalQueue } from './core/events/wallet-signals.js';
+import { walletFromEnv } from './modules/wallet/index.js';
 
 const surface: Surface = process.env.SURFACE === 'platform' ? 'platform' : 'tenant';
 const b64 = (s: string) => Buffer.from(s, 'base64');
@@ -38,6 +40,8 @@ function boot() {
       logger,
     };
     const platform = { appUrl: env.PUBLIC_APP_URL, jobs: billing.jobs };
+    // Status changes (suspend, cancel, archive) update or revoke wallet passes (§18.5).
+    setWalletSignalQueue(billing.jobs);
     return { env, logger, handle, auth: { db: handle.db, config, email: new LogEmailSender(logger) }, billing, platform };
   }
   const env = loadEnv('api-tenant');
@@ -68,7 +72,10 @@ function boot() {
     apiUrl: env.PUBLIC_API_URL,
     logger,
   };
-  return { env, logger, handle, auth: { db: handle.db, config, email }, customers, billing };
+  const { db: _db, ...wallet } = walletFromEnv(env, { db: handle.db, tokens: customers.tokens, jobs: customers.jobs, logger });
+  // §18.1: loyalty, customer and tenant writes signal wallet changes inside their transactions.
+  setWalletSignalQueue(customers.jobs);
+  return { env, logger, handle, auth: { db: handle.db, config, email }, customers, billing, wallet };
 }
 
 const booted = boot();
@@ -78,6 +85,7 @@ const app = buildApp({
   logger,
   auth,
   ...('customers' in booted ? { customers: booted.customers } : {}),
+  ...('wallet' in booted ? { wallet: booted.wallet } : {}),
   billing: booted.billing,
   ...('platform' in booted ? { platform: booted.platform } : {}),
   ping: async () => {

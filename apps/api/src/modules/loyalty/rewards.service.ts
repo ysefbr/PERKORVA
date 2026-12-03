@@ -10,6 +10,7 @@ import { planDebit, planEarn } from './engine.js';
 import { ensureProgram } from './program.service.js';
 import { loyaltyFor } from './progress.js';
 import { engineContext, liveSequenceTail, loadVersions, lockCycles, persistPlan, toEntry, type Tx } from './store.js';
+import { walletCustomerChanged } from '../../core/events/wallet-signals.js';
 
 export interface RequestMeta {
   ip: string | null;
@@ -112,6 +113,7 @@ export async function redeemReward(db: Kysely<Database>, t: TenantContext, userI
         .returningAll()
         .executeTakeFirst(); // L5
       if (r) {
+        await walletCustomerChanged(tx, t.tenantId, r.customer_id);
         await recordAudit(tx, { ...audit, action: 'reward.redeemed', targetType: 'reward', targetId: id, metadata: { branchId: body.branchId, redeemedValueMinor: body.redeemedValueMinor ?? null } });
         return ok({ reward: rewardView(r, locale) });
       }
@@ -119,6 +121,7 @@ export async function redeemReward(db: Kysely<Database>, t: TenantContext, userI
       if (cur.status === 'available' && cur.expires_at && cur.expires_at <= now) {
         await tx.updateTable('rewards').set({ status: 'expired', expired_at: now }).where('tenant_id', '=', t.tenantId).where('id', '=', id).where('status', '=', 'available').execute();
         await recordAudit(tx, { ...audit, action: 'reward.expired', targetType: 'reward', targetId: id, metadata: { trigger: 'redemption_attempt' } });
+        await walletCustomerChanged(tx, t.tenantId, cur.customer_id);
         return rejected(410, 'REWARD_EXPIRED', { expiresAt: cur.expires_at.toISOString(), expiredAt: now.toISOString() });
       }
       return rejected(409, 'REWARD_NOT_AVAILABLE', { rewardStatus: cur.status });
@@ -148,6 +151,7 @@ export async function cancelReward(db: Kysely<Database>, t: TenantContext, userI
         return rejected(409, 'REWARD_NOT_AVAILABLE', { rewardStatus: cur.status });
       }
       await recordAudit(tx, { tenantId: t.tenantId, actorType: 'user', actorUserId: userId, actorMembershipId: t.membershipId, action: 'reward.cancelled', targetType: 'reward', targetId: id, reason, metadata: { kind: 'staff' }, ...meta });
+      await walletCustomerChanged(tx, t.tenantId, r.customer_id);
       return ok({ reward: rewardView(r, locale) });
     }),
   );

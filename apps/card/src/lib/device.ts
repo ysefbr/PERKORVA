@@ -31,3 +31,10 @@ export const installPrompt = {
     for (const l of listeners) l();
   },
 };
+
+/** Device platform for the wallet buttons (§18.1: the button must match the device). */
+export function walletPlatform(ua: string = typeof navigator === 'undefined' ? '' : navigator.userAgent, touchPoints = typeof navigator === 'undefined' ? 0 : navigator.maxTouchPoints): 'ios' | 'android' | 'other' {
+  if (/Android/i.test(ua)) return 'android';
+  if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && touchPoints > 1)) return 'ios';
+  return 'other';
+}

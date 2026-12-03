@@ -11,7 +11,14 @@ import { statusTone } from './Subscriptions.js';
 
 /** A-04 Tenant detail: tabs, reason-gated data, status, capabilities, support category change, purge request. */
 type L = { fr: string; ar?: string; en?: string };
+interface WalletDetail {
+  providers: { provider: string; active: number; revoked: number; undelivered: number; devices: number }[];
+  googleClass: { external_id: string; review_status: string | null; last_synced_at: string | null; last_error: string | null } | null;
+  recentErrors: { provider: string; operation: string; outcome: string; httpStatus: number | null; error: string | null; at: string }[];
+}
+
 interface Detail {
+  wallet: WalletDetail;
   id: string;
   name: string;
   slug: string;
@@ -44,7 +51,7 @@ interface Detail {
   };
 }
 
-type Tab = 'overview' | 'loyalty' | 'billing' | 'capabilities' | 'history' | 'data' | 'actions';
+type Tab = 'overview' | 'loyalty' | 'billing' | 'capabilities' | 'history' | 'wallet' | 'data' | 'actions';
 const pct = (r: number) => `${(r * 100).toFixed(1)} %`;
 
 function DataTab({ id }: { id: string }) {
@@ -258,6 +265,53 @@ function CapabilityRow({ d, capability }: { d: Detail; capability: string }) {
   );
 }
 
+/** A-04 Wallet health tab (§24): passes per provider, Google class state, recent errors. */
+function WalletTab({ w }: { w: WalletDetail }) {
+  const { t, i18n } = useTranslation();
+  if (!w.providers.length) return <p className="text-sm text-neutral-500">{t('wallet.noPasses')}</p>;
+  return (
+    <div className="flex flex-col gap-3 text-sm">
+      <Card>
+        <table className="w-full">
+          <thead>
+            <tr className="text-neutral-500">
+              {(['provider', 'active', 'revoked', 'undelivered', 'devices'] as const).map((k) => (
+                <th key={k} className="py-1 text-start">
+                  {t(`wallet.passes.${k}`)}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {w.providers.map((p) => (
+              <tr key={p.provider} className="border-t border-neutral-200 dark:border-neutral-700">
+                <td className="py-1">{p.provider === 'apple' ? 'Apple Wallet' : 'Google Wallet'}</td>
+                <td className="py-1">{p.active}</td>
+                <td className="py-1">{p.revoked}</td>
+                <td className="py-1">{p.undelivered}</td>
+                <td className="py-1">{p.provider === 'apple' ? p.devices : '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Card>
+      {w.googleClass ? <p>{t('wallet.googleClass', { status: w.googleClass.review_status ?? '—', date: dateTime(w.googleClass.last_synced_at, i18n.language) })}</p> : null}
+      {w.recentErrors.length ? (
+        <Card>
+          <h3 className="mb-2 font-semibold">{t('wallet.recentErrors')}</h3>
+          {w.recentErrors.map((e, i) => (
+            <p key={i}>
+              {dateTime(e.at, i18n.language)} · {e.provider} · {e.operation} · {e.outcome}
+              {e.httpStatus ? ` · ${e.httpStatus}` : ''}
+              {e.error ? <span className="block text-xs text-danger-600">{e.error}</span> : null}
+            </p>
+          ))}
+        </Card>
+      ) : null}
+    </div>
+  );
+}
+
 export function TenantDetail() {
   const { id = '' } = useParams();
   const { t, i18n } = useTranslation();
@@ -267,7 +321,7 @@ export function TenantDetail() {
   if (q.isPending) return <Skeleton className="h-64" />;
   if (q.isError) return <Alert tone="danger">{errorText(t, q.error)}</Alert>;
   const d = q.data;
-  const tabs: Tab[] = ['overview', 'loyalty', 'billing', 'capabilities', 'history', ...(can(me, 'platform:tenant_data:read') ? (['data'] as Tab[]) : []), 'actions'];
+  const tabs: Tab[] = ['overview', 'loyalty', 'billing', 'capabilities', 'history', 'wallet', ...(can(me, 'platform:tenant_data:read') ? (['data'] as Tab[]) : []), 'actions'];
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
@@ -388,6 +442,7 @@ export function TenantDetail() {
           </Card>
         </div>
       ) : null}
+      {tab === 'wallet' ? <WalletTab w={d.wallet} /> : null}
       {tab === 'data' ? <DataTab id={d.id} /> : null}
       {tab === 'actions' ? <Actions d={d} /> : null}
     </div>
