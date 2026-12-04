@@ -2,6 +2,7 @@ import type { Kysely, Transaction } from 'kysely';
 import type { Logger } from 'pino';
 import { rejected, type Outcome } from '@lp/contracts';
 import type { TokenKeys } from '../../core/crypto/tokens.js';
+import { platformFlag } from '../../core/db/platform-flags.js';
 import type { Database } from '../../core/db/schema.js';
 import type { JobQueue } from '../../core/jobs/boss.js';
 import { effectiveEntitlements, hasFeature } from '../../core/tenancy/index.js';
@@ -91,8 +92,7 @@ const FEATURE: Record<WalletProviderId, 'apple_wallet' | 'google_wallet'> = { ap
  * `WALLET_UNAVAILABLE` otherwise.
  */
 export async function walletAccess(deps: WalletDeps, tx: Tx, tenantId: string, id: WalletProviderId, now: Date): Promise<Outcome<null> | null> {
-  const flag = await tx.selectFrom('platform_settings').select('value').where('key', '=', FLAG_KEY[id]).executeTakeFirst();
-  if (flag?.value !== true) return rejected(503, 'WALLET_UNAVAILABLE', { provider: id, reason: 'disabled' });
+  if (!(await platformFlag(tx, FLAG_KEY[id]))) return rejected(503, 'WALLET_UNAVAILABLE', { provider: id, reason: 'disabled' });
   if (!hasFeature(await effectiveEntitlements(tx, tenantId, now), FEATURE[id])) return rejected(402, 'FEATURE_NOT_IN_PLAN', { feature: FEATURE[id] });
   const health = await providerHealth(deps, id);
   if (health !== 'ok') return rejected(503, 'WALLET_UNAVAILABLE', { provider: id, reason: health });

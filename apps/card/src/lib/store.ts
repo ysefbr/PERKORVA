@@ -123,14 +123,17 @@ export class DeviceStore {
     this.write(this.list().filter((c) => c.hash !== hash));
   }
 
-  /** Start-up sweep: entries older than 30 days disappear from the list and the cache. */
+  /**
+   * Start-up sweep: entries older than 30 days disappear from the list and the cache. The list is
+   * rewritten synchronously, before the first await, so the first screen never shows an expired card
+   * (found by the P13 browser test: the device list rendered before the cache deletions finished).
+   */
   async sweep(): Promise<void> {
     const now = this.now();
-    const keep: DeviceCard[] = [];
-    for (const c of this.list()) {
-      if (now - c.savedAt > KEEP_DAYS * DAY) await this.cache.delete(c.hash);
-      else keep.push(c);
-    }
-    this.write(keep);
+    const all = this.list();
+    const expired = all.filter((c) => now - c.savedAt > KEEP_DAYS * DAY);
+    if (!expired.length) return;
+    this.write(all.filter((c) => !expired.includes(c)));
+    for (const c of expired) await this.cache.delete(c.hash);
   }
 }

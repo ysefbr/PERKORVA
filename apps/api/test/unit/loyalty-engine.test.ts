@@ -248,15 +248,18 @@ function run(first: VersionRules, cmds: Cmd[], alt: VersionRules[]): LoyaltyMode
   return m;
 }
 
+/** §26.3 budgets: 300 runs per PR, 10,000 in the nightly CI job (PROPERTY_BUDGET=nightly). */
+const NIGHTLY = process.env.PROPERTY_BUDGET === 'nightly';
+
 describe('§26.3 property tests: random programs and command sequences (pure model)', () => {
   it('invariants I1–I12 hold after every step, for every earning model', () => {
     fc.assert(
       fc.property(configArb('v1'), fc.array(configArb('alt'), { minLength: 1, maxLength: 3 }), fc.array(cmdArb, { minLength: 1, maxLength: 200 }), (first, alt, cmds) => {
         run(first, cmds, alt);
       }),
-      { numRuns: 300 },
+      { numRuns: NIGHTLY ? 10_000 : 300 },
     );
-  });
+  }, NIGHTLY ? 3_600_000 : 60_000);
 
   it('replays are deterministic: the same commands give the same state', () => {
     fc.assert(

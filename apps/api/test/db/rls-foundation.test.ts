@@ -146,10 +146,20 @@ describe('role and privilege foundation (plan §5.1)', () => {
       where rolname like 'lp\\_%' order by rolname`);
     expect(rows).toEqual([
       { rolname: 'lp_app', login: true, bypass: false },
+      { rolname: 'lp_backup', login: true, bypass: true },
       { rolname: 'lp_maintenance', login: false, bypass: true },
       { rolname: 'lp_owner', login: true, bypass: false },
       { rolname: 'lp_platform', login: true, bypass: true },
       { rolname: 'lp_resolver', login: false, bypass: true },
     ]);
+  });
+
+  it('lp_backup (P13 dumps) reads every table through pg_read_all_data and can write none', async () => {
+    const { rows } = await owner.query<{ member: boolean; ins: boolean; upd: boolean; del: boolean }>(`
+      select pg_has_role('lp_backup', 'pg_read_all_data', 'member') as member,
+             has_table_privilege('lp_backup', 'customers', 'INSERT') as ins,
+             has_table_privilege('lp_backup', 'loyalty_ledger_entries', 'UPDATE') as upd,
+             has_table_privilege('lp_backup', 'visits', 'DELETE') as del`);
+    expect(rows[0]).toEqual({ member: true, ins: false, upd: false, del: false });
   });
 });

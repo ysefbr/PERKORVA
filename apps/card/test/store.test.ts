@@ -74,8 +74,10 @@ describe('DeviceStore', () => {
     s.advance(20 * DAY);
     await s.store.saved(`ct1_${'c'.repeat(43)}`, card('Recent'));
     s.advance(11 * DAY);
-    await s.store.sweep();
+    const done = s.store.sweep();
+    // The list is already clean before any await: the first screen must not show the expired card.
     expect(s.store.list().map((c) => c.name)).toEqual(['Recent']);
+    await done;
     expect(s.entries.size).toBe(1);
   });
 });

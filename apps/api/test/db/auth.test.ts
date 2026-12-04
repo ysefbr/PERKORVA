@@ -20,6 +20,7 @@ import {
   uniqueEmail,
   uniqueIp,
   type TestApp,
+  freshTotp,
 } from './helpers.js';
 
 let t: TestApp;
@@ -214,9 +215,10 @@ describe('MFA (TOTP + recovery codes) and re-authentication', () => {
 
     const bad = await post(t.app, '/api/v1/auth/mfa/enable', APP_ORIGIN, { cookie: s1.cookie!, csrf: s1.csrf! }).send({ secret, code: '000000' });
     expect(bad.body.code).toBe('INVALID_MFA_CODE');
+    const enrolCode = currentTotp(secret);
     const enabled = await post(t.app, '/api/v1/auth/mfa/enable', APP_ORIGIN, { cookie: s1.cookie!, csrf: s1.csrf! }).send({
       secret,
-      code: currentTotp(secret),
+      code: enrolCode,
     });
     expect(enabled.status).toBe(200);
     const codes = enabled.body.recoveryCodes as string[];
@@ -224,7 +226,12 @@ describe('MFA (TOTP + recovery codes) and re-authentication', () => {
 
     expect((await loginStaff(t, email)).res.body.code).toBe('MFA_REQUIRED');
     expect((await loginStaff(t, email, STRONG_PASSWORD, '123456')).res.body.code).toBe('INVALID_MFA_CODE');
-    expect((await loginStaff(t, email, STRONG_PASSWORD, currentTotp(secret))).res.status).toBe(200);
+    // Replay protection (ADR 0016): the enrolment code cannot be used again, nor can a login code.
+    expect((await loginStaff(t, email, STRONG_PASSWORD, enrolCode)).res.body.code).toBe('INVALID_MFA_CODE');
+    const userId = (await owner.query(`select id from users where email = $1`, [email])).rows[0].id as string;
+    const code = await freshTotp(userId, secret);
+    expect((await loginStaff(t, email, STRONG_PASSWORD, code)).res.status).toBe(200);
+    expect((await loginStaff(t, email, STRONG_PASSWORD, code)).res.body.code).toBe('INVALID_MFA_CODE');
     expect((await loginStaff(t, email, STRONG_PASSWORD, codes[0])).res.status).toBe(200);
     expect((await loginStaff(t, email, STRONG_PASSWORD, codes[0])).res.body.code).toBe('INVALID_MFA_CODE');
 
@@ -247,11 +254,12 @@ describe('MFA (TOTP + recovery codes) and re-authentication', () => {
     });
     expect(stale.body.code).toBe('REAUTH_REQUIRED');
 
+    const userId = (await owner.query(`select id from users where email = $1`, [email])).rows[0].id as string;
     await post(t.app, '/api/v1/auth/reauthenticate', APP_ORIGIN, { cookie: s.cookie!, csrf: s.csrf! })
-      .send({ password: STRONG_PASSWORD, totp: currentTotp(secret) })
+      .send({ password: STRONG_PASSWORD, totp: await freshTotp(userId, secret) })
       .expect(204);
     await post(t.app, '/api/v1/auth/mfa/disable', APP_ORIGIN, { cookie: s.cookie!, csrf: s.csrf! })
-      .send({ password: STRONG_PASSWORD, code: currentTotp(secret) })
+      .send({ password: STRONG_PASSWORD, code: await freshTotp(userId, secret) })
       .expect(204);
     expect((await loginStaff(t, email)).res.status).toBe(200);
   });
@@ -259,6 +267,7 @@ describe('MFA (TOTP + recovery codes) and re-authentication', () => {
 
 describe('platform surface (admin-api, §4.1, §4.5)', () => {
   let adminEmail: string;
+  let adminId: string;
   let totpSecret: string;
 
   beforeAll(async () => {
@@ -273,6 +282,7 @@ describe('platform surface (admin-api, §4.1, §4.5)', () => {
       mfaKeyVersion: 1,
     });
     totpSecret = r.totpSecret;
+    adminId = r.userId;
     await ownerDb.close();
   });
 
@@ -280,7 +290,7 @@ describe('platform surface (admin-api, §4.1, §4.5)', () => {
     post(p.app, '/api/v1/platform/auth/login', ADMIN_ORIGIN).send({ email, password: STRONG_PASSWORD, totp });
 
   it('logs a platform admin in with password + TOTP and a separate __Host-lp_admin cookie', async () => {
-    const res = await platformLogin(adminEmail, currentTotp(totpSecret));
+    const res = await platformLogin(adminEmail, await freshTotp(adminId, totpSecret));
     expect(res.status).toBe(200);
     expect(res.body.platformRoles).toEqual(['super_admin']);
     const token = cookieValue(res, '__Host-lp_admin');
@@ -307,7 +317,7 @@ describe('platform surface (admin-api, §4.1, §4.5)', () => {
     const staffToken = cookie!.split('=')[1]!;
     await request(p.app).get('/api/v1/platform/auth/me').set('Cookie', `__Host-lp_admin=${staffToken}`).expect(401);
 
-    const res = await platformLogin(adminEmail, currentTotp(totpSecret));
+    const res = await platformLogin(adminEmail, await freshTotp(adminId, totpSecret));
     const adminToken = cookieValue(res, '__Host-lp_admin')!;
     await request(t.app).get('/api/v1/auth/me').set('Cookie', `__Host-lp_staff=${adminToken}`).expect(401);
   });

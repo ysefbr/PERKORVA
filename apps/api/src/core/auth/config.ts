@@ -1,3 +1,4 @@
+import type { KeyRing } from '../crypto/key-rings.js';
 import type { SessionScope } from '../db/schema.js';
 
 export type Surface = 'tenant' | 'platform';
@@ -20,35 +21,36 @@ export interface AuthConfig {
 
 const DAY = 86_400;
 
+/** MFA secrets are encrypted with `mfaKeys[mfaKeyVersion]`; older versions still decrypt (§12.4). */
+type MfaKeys = { mfaKey: Buffer } | { mfaRing: KeyRing };
+const mfa = (o: MfaKeys) => ('mfaRing' in o ? { mfaKeys: o.mfaRing.keys, mfaKeyVersion: o.mfaRing.current } : { mfaKeys: new Map([[1, o.mfaKey]]), mfaKeyVersion: 1 });
+
 export function tenantAuthConfig(o: {
   allowedOrigin: string;
   csrfSecret: Buffer;
-  mfaKey: Buffer;
   publicAppUrl: string;
-}): AuthConfig {
+} & MfaKeys): AuthConfig {
   return {
     surface: 'tenant',
     scope: 'tenant_app',
     allowedOrigin: o.allowedOrigin,
     cookieName: '__Host-lp_staff',
     csrfSecret: o.csrfSecret,
-    mfaKeys: new Map([[1, o.mfaKey]]),
-    mfaKeyVersion: 1,
+    ...mfa(o),
     idleSeconds: 7 * DAY, // counter tablets stay signed in (§4.2)
     absoluteSeconds: 30 * DAY,
     publicAppUrl: o.publicAppUrl,
   };
 }
 
-export function platformAuthConfig(o: { allowedOrigin: string; csrfSecret: Buffer; mfaKey: Buffer }): AuthConfig {
+export function platformAuthConfig(o: { allowedOrigin: string; csrfSecret: Buffer } & MfaKeys): AuthConfig {
   return {
     surface: 'platform',
     scope: 'platform',
     allowedOrigin: o.allowedOrigin,
     cookieName: '__Host-lp_admin',
     csrfSecret: o.csrfSecret,
-    mfaKeys: new Map([[1, o.mfaKey]]),
-    mfaKeyVersion: 1,
+    ...mfa(o),
     idleSeconds: 30 * 60,
     absoluteSeconds: 8 * 3600,
   };

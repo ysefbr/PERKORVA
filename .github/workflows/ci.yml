@@ -4,12 +4,16 @@ on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: "30 1 * * *" # nightly: browser tests, property budget (plan §26.12)
 
 permissions:
   contents: read
 
+# Actions are pinned by commit SHA (plan §25 "supply chain"); the comment names the tag.
 jobs:
   verify:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -27,8 +31,8 @@ jobs:
       TEST_DATABASE_APP_URL: postgres://lp_app:ci_app_pw@localhost:5432/loyalty_test
       TEST_DATABASE_PLATFORM_URL: postgres://lp_platform:ci_platform_pw@localhost:5432/loyalty_test
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
@@ -37,13 +41,98 @@ jobs:
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f db/roles.sql
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -c "alter role lp_owner password 'ci_owner_pw'; alter role lp_app password 'ci_app_pw'; alter role lp_platform password 'ci_platform_pw';"
       - run: npm ci
+      - name: Dependency audit (high and critical block, plan §26.12)
+        run: npm audit --audit-level=high
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
-      - name: Database tests (RLS foundation, migrations, job spike)
+      - name: Database tests (RLS, RBAC and route matrices, loyalty, §26.13–§26.16, restore check)
         run: npm run test:db
       - run: npm run build
+      - name: Bundle secret scan
+        run: node scripts/scan-bundles.mjs
       - name: Secret scan
-        uses: gitleaks/gitleaks-action@v2
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # §26.12: browser journeys and PWA tests on merge to main and nightly (they block a release, not a PR).
+  e2e:
+    if: github.event_name == 'schedule' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_superuser_pw
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      CI: "true"
+      PGPASSWORD: ci_superuser_pw
+      E2E_DATABASE_ADMIN_URL: postgres://postgres:ci_superuser_pw@localhost:5432/postgres
+      E2E_DATABASE_OWNER_URL: postgres://lp_owner:ci_owner_pw@localhost:5432/loyalty_e2e
+      E2E_DATABASE_APP_URL: postgres://lp_app:ci_app_pw@localhost:5432/loyalty_e2e
+      E2E_DATABASE_PLATFORM_URL: postgres://lp_platform:ci_platform_pw@localhost:5432/loyalty_e2e
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Database roles
+        run: |
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f db/roles.sql
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -c "alter role lp_owner password 'ci_owner_pw'; alter role lp_app password 'ci_app_pw'; alter role lp_platform password 'ci_platform_pw';"
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+        working-directory: e2e
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: failure()
+        with:
+          name: e2e-report
+          path: .data/e2e/
+          retention-days: 7
+
+  # §26.3 / §26.12: property suites at the nightly budget (10,000 model runs, 1,000 database runs of up to
+  # 200 commands) and the concurrency suite; a failure blocks the release.
+  nightly-property:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_superuser_pw
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      PGPASSWORD: ci_superuser_pw
+      PROPERTY_BUDGET: nightly
+      TEST_DATABASE_ADMIN_URL: postgres://postgres:ci_superuser_pw@localhost:5432/postgres
+      TEST_DATABASE_OWNER_URL: postgres://lp_owner:ci_owner_pw@localhost:5432/loyalty_test
+      TEST_DATABASE_APP_URL: postgres://lp_app:ci_app_pw@localhost:5432/loyalty_test
+      TEST_DATABASE_PLATFORM_URL: postgres://lp_platform:ci_platform_pw@localhost:5432/loyalty_test
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Database roles
+        run: |
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f db/roles.sql
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -c "alter role lp_owner password 'ci_owner_pw'; alter role lp_app password 'ci_app_pw'; alter role lp_platform password 'ci_platform_pw';"
+      - run: npm ci
+      - name: Model property tests (10,000 runs)
+        run: npx vitest run --config vitest.config.ts test/unit/loyalty-engine.test.ts
+        working-directory: apps/api
+      - name: Database property and concurrency tests (1,000 runs)
+        run: npx vitest run --config vitest.db.config.ts test/db/loyalty-property.test.ts test/db/loyalty-concurrency.test.ts
+        working-directory: apps/api

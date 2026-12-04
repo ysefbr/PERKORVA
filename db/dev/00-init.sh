@@ -9,6 +9,7 @@ psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname postgres <<'SQL'
 alter role lp_owner    password 'dev_owner_pw';
 alter role lp_app      password 'dev_app_pw';
 alter role lp_platform password 'dev_platform_pw';
+alter role lp_backup   password 'dev_backup_pw';
 create database loyalty      owner lp_owner;
 create database loyalty_test owner lp_owner;
 SQL

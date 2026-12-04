@@ -10,9 +10,10 @@ import { addCustomer, invariants, loyaltyBusiness, post, progressOf, setPerAmoun
 /**
  * §26.3 "against the real services and database": the same random command sequences run through the
  * HTTP API and through the in-memory model. After every step the database must equal the model
- * (progress, reward statuses, visit points) and the database invariants must hold. 50 runs per PR
- * here; the nightly job raises numRuns and maxLength.
+ * (progress, reward statuses, visit points) and the database invariants must hold. 50 runs of up to 40
+ * commands per PR; the nightly CI job (PROPERTY_BUDGET=nightly) runs 1,000 of up to 200 commands.
  */
+const NIGHTLY = process.env.PROPERTY_BUDGET === 'nightly';
 let t: TestApp;
 beforeAll(async () => {
   t = tenantApp();
@@ -235,10 +236,10 @@ async function runSequence(first: Config, cmds: Cmd[]) {
 describe('§26.3 property tests against the API and PostgreSQL', () => {
   it('random programs and command sequences: database = model, invariants hold after every step', async () => {
     await fc.assert(
-      fc.asyncProperty(configArb, fc.array(cmdArb, { minLength: 5, maxLength: 40 }), async (first, cmds) => {
+      fc.asyncProperty(configArb, fc.array(cmdArb, { minLength: 5, maxLength: NIGHTLY ? 200 : 40 }), async (first, cmds) => {
         await runSequence(first, cmds);
       }),
-      { numRuns: 50, endOnFailure: true },
+      { numRuns: NIGHTLY ? 1_000 : 50, endOnFailure: true },
     );
-  }, 600_000);
+  }, NIGHTLY ? 4 * 3_600_000 : 600_000);
 });

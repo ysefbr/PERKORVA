@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { hmacSha256 } from './crypto.js';
+import type { KeyRings } from './key-rings.js';
 
 /**
  * Customer credentials (plan §12): two NON-interchangeable tokens.
@@ -43,7 +44,10 @@ export function candidateHashes(keys: TokenKeys, kind: HashedTokenKind, token: s
 
 export const tokenHint = (token: string): string => token.slice(-4);
 
-export function tokenKeysFromEnv(env: { TOKEN_PEPPER_V1: string; QR_DERIVATION_KEY_V1: string }): TokenKeys {
-  const b = (s: string) => Buffer.from(s, 'base64').subarray(0, 32);
-  return { peppers: new Map([[1, b(env.TOKEN_PEPPER_V1)]]), pepperVersion: 1, qrKeys: new Map([[1, b(env.QR_DERIVATION_KEY_V1)]]), qrVersion: 1 };
+/** Token keys from the environment's key rings (every configured version; writes use `current`). */
+export function tokenKeysFromEnv(rings: KeyRings): TokenKeys {
+  const pepper = rings.TOKEN_PEPPER;
+  const qr = rings.QR_DERIVATION_KEY;
+  if (!pepper || !qr) throw new Error('TOKEN_PEPPER_V{n} and QR_DERIVATION_KEY_V{n} are required');
+  return { peppers: pepper.keys, pepperVersion: pepper.current, qrKeys: qr.keys, qrVersion: qr.current };
 }

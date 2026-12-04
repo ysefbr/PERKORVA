@@ -37,6 +37,9 @@ export const QUEUES = [
   'notify.review_digest',
   'loyalty.reward_expiring_reminders',
   'maintenance.purge_notifications',
+  // P13 operations (§27.4) and key rotation (§12.4)
+  'ops.monitor',
+  'security.rotate_credentials',
 ] as const;
 export type QueueName = (typeof QUEUES)[number];
 
@@ -62,7 +65,56 @@ export const QUEUE_OPTIONS: Partial<Record<QueueName, Omit<PgBoss.Queue, 'name'>
   'notify.review_digest': { retryLimit: 3, retryDelay: 300, retryBackoff: true },
   'loyalty.reward_expiring_reminders': { retryLimit: 3, retryDelay: 300, retryBackoff: true },
   'maintenance.purge_notifications': { retryLimit: 3, retryDelay: 600 },
+  'ops.monitor': { policy: 'singleton', retryLimit: 0 },
+  'security.rotate_credentials': { policy: 'short', retryLimit: 5, retryDelay: 60, retryBackoff: true },
 };
+
+/**
+ * Worker fetch options (P13 finding). A pg-boss worker waits `pollingIntervalSeconds` after EVERY fetch,
+ * so its throughput is at most batchSize ÷ interval: with the defaults (1 job, 2 s) a queue drains at
+ * 0.5 jobs/s, and a 10,000-pass wallet update would take hours. High-volume queues fetch batches every
+ * second; provider rate limits are still enforced by the spread `startAfter` of each job (§18.10).
+ */
+const BURST = { batchSize: 25, pollingIntervalSeconds: 1 } as const;
+const FAN_OUT = { batchSize: 5, pollingIntervalSeconds: 1 } as const;
+export const WORK_OPTIONS: Partial<Record<QueueName, { batchSize: number; pollingIntervalSeconds: number }>> = {
+  'wallet.apple.sync': BURST,
+  'wallet.google.sync': BURST,
+  'wallet.invalidate': BURST,
+  'wallet.customer_changed': BURST,
+  'notify.reward_unlocked': BURST,
+  'notify.send': BURST,
+  'billing.process_payment_event': { batchSize: 10, pollingIntervalSeconds: 1 },
+  'wallet.tenant_changed': FAN_OUT,
+  'wallet.google.class_sync': FAN_OUT,
+  'wallet.reconcile': FAN_OUT,
+  'loyalty.reward_expiring_reminders': FAN_OUT,
+  'notify.review_digest': FAN_OUT,
+  'security.rotate_credentials': FAN_OUT,
+};
+
+/**
+ * Registers a worker that handles each job of a batch on its own: a failing job is failed alone (and
+ * retried or dead-lettered by its queue policy) while the others of the batch complete. pg-boss only
+ * completes jobs still `active`, so a job failed here is not completed afterwards.
+ */
+export function workEach<T extends object>(
+  boss: PgBoss,
+  queue: QueueName,
+  handler: (job: PgBoss.JobWithMetadata<T>) => Promise<unknown>,
+  onError?: (err: unknown, job: PgBoss.JobWithMetadata<T>) => void,
+): Promise<string> {
+  return boss.work<T>(queue, { ...(WORK_OPTIONS[queue] ?? {}), includeMetadata: true }, async (jobs) => {
+    for (const job of jobs) {
+      try {
+        await handler(job);
+      } catch (err) {
+        onError?.(err, job);
+        await boss.fail(queue, job.id, { message: err instanceof Error ? err.message : String(err) });
+      }
+    }
+  });
+}
 
 export function createBoss(connectionString: string, options: { migrate: boolean; supervise?: boolean; schedule?: boolean }): PgBoss {
   return new PgBoss({

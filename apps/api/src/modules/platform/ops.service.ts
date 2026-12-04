@@ -190,7 +190,9 @@ export async function retryJob(deps: PlatformDeps, actor: Actor, id: string): Pr
   if (typeof queue !== 'string' || queue === 'wallet.dead_letter' || !(QUEUES as readonly string[]).includes(queue) || !deps.jobs) return rejected(409, 'INVALID_TRANSITION', { reason: 'queue_not_retryable' });
   const { error: _error, ...payload } = data;
   await deps.db.transaction().execute(async (tx) => {
-    const key = typeof payload.passId === 'string' ? payload.passId : typeof payload.tenantId === 'string' ? payload.tenantId : undefined;
+    // The most specific id is the singleton key: 'short' queues keep one queued job per key, so a coarser
+    // key (the tenant) would merge unrelated retries (e.g. two notifications of one business).
+    const key = (['passId', 'notificationId', 'rewardId', 'customerId', 'eventId', 'tenantId'] as const).map((k) => payload[k]).find((v): v is string => typeof v === 'string');
     await deps.jobs!.enqueue(tx, queue as QueueName, payload, key ? { singletonKey: key } : {});
     await platformAudit(tx, actor, { tenantId: typeof payload.tenantId === 'string' ? payload.tenantId : null, action: 'platform.job_retried', targetType: 'job', targetId: id, metadata: { queue } });
   });

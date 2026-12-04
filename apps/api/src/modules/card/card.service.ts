@@ -4,7 +4,7 @@ import { CARD_LINK_FORMAT, candidateHashes, hashToken } from '../../core/crypto/
 import { withTenantTx } from '../../core/db/tenant-tx.js';
 import { uuidv7 } from '../../core/ids.js';
 import { effectiveEntitlements, hasFeature } from '../../core/tenancy/index.js';
-import { activeQrValue, type CustomerDeps } from '../customers/index.js';
+import { activeQrValue, LAST_USED_GRANULARITY_MS, type CustomerDeps } from '../customers/index.js';
 import { readSettings } from '../tenants/index.js';
 import { loyaltyFor } from '../loyalty/index.js';
 import { rewardTextOf } from '../loyalty/progress.js';
@@ -125,7 +125,14 @@ export async function getCard(deps: CustomerDeps, s: CardSubject, locale: AppLoc
         .execute(),
     ]);
     const loyalty = (await loyaltyFor(tx, s.tenantId, [s.customerId], locale)).get(s.customerId)!;
-    await tx.updateTable('customer_credentials').set({ last_used_at: now }).where('tenant_id', '=', s.tenantId).where('id', '=', s.credentialId).execute();
+    // "Last used" has hour granularity: a card opened again within the hour writes nothing (P13).
+    await tx
+      .updateTable('customer_credentials')
+      .set({ last_used_at: now })
+      .where('tenant_id', '=', s.tenantId)
+      .where('id', '=', s.credentialId)
+      .where((w) => w.or([w('last_used_at', 'is', null), w('last_used_at', '<', new Date(now.getTime() - LAST_USED_GRANULARITY_MS))]))
+      .execute();
     const v = program?.current_version_id && program.reward_type ? program : null;
     const show = settings.cardDisplay;
     return ok({

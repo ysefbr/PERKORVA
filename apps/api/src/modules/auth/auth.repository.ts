@@ -4,7 +4,7 @@ import type { Database, PlatformRole } from '../../core/db/schema.js';
 import { uuidv7 } from '../../core/ids.js';
 
 /** Identity data access (global tables, no tenant context). Private to the auth module (§3.3). */
-type Tx = Transaction<Database>;
+export type Tx = Transaction<Database>;
 
 const USER_COLUMNS = [
   'id',
@@ -17,6 +17,7 @@ const USER_COLUMNS = [
   'mfa_key_version',
   'mfa_enabled_at',
   'mfa_recovery_code_hashes',
+  'mfa_last_totp_step',
   'status',
   'failed_login_count',
   'locked_until',

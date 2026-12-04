@@ -4,3 +4,4 @@ export * from './category-icons.js';
 export * from './form.js';
 export * from './dialog.js';
 export * from './progress.js';
+export * from './error-reporting.js';

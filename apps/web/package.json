@@ -14,6 +14,7 @@
     "@hookform/resolvers": "^5.9.2",
     "@lp/contracts": "*",
     "@lp/ui": "*",
+    "@sentry/browser": "^11.23.0",
     "@tanstack/react-query": "^5.108.4",
     "@zxing/browser": "^0.2.1",
     "@zxing/library": "^0.23.0",

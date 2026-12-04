@@ -4,6 +4,7 @@ import { ZodError } from 'zod';
 import { ERROR_CODES, type ErrorCode, type Outcome, type ProblemBody } from '@lp/contracts';
 import { currentRequestId } from './request-context.js';
 import { TransientConflictError } from '../db/retry.js';
+import { reportError } from '../observability/error-reporting.js';
 
 const TITLES: Partial<Record<ErrorCode, string>> = {
   VALIDATION_FAILED: 'Request validation failed',
@@ -97,6 +98,7 @@ export function errorHandler(logger: Logger): ErrorRequestHandler {
     if (e.type === 'entity.parse.failed') return sendProblem(res, problemBody('VALIDATION_FAILED', 'Malformed JSON body'));
     if (e.type === 'entity.too.large') return sendProblem(res, problemBody('PAYLOAD_TOO_LARGE'));
     logger.error({ err, requestId: currentRequestId() }, 'unhandled error');
+    reportError(err, { requestId: currentRequestId() });
     return sendProblem(res, problemBody('INTERNAL_ERROR'));
   };
 }

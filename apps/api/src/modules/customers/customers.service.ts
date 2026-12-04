@@ -13,7 +13,7 @@ import { hitRateLimit } from '../../core/rate-limit/rate-limit.js';
 import type { ObjectStore } from '../../core/storage/object-store.js';
 import type { CaptchaVerifier } from '../../core/captcha/turnstile.js';
 import { checkLimit, effectiveEntitlements, isOutcome, lockTenant, type TenantContext } from '../../core/tenancy/index.js';
-import { cardLinkUrl, credentialStatus, issueCredentials, revokeCredentials, type CredentialDeps } from './credentials.js';
+import { cardLinkUrl, credentialStatus, issueCredentials, LAST_USED_GRANULARITY_MS, revokeCredentials, type CredentialDeps } from './credentials.js';
 import type { CreateCustomerBody, ListCustomersQuery, UpdateCustomerBody } from './customers.schemas.js';
 import { lastServiceIds, loyaltyFor, scanContext } from '../loyalty/index.js';
 import { revokeCustomerPasses, walletCustomerChanged } from '../../core/events/wallet-signals.js';
@@ -503,7 +503,7 @@ export async function resolveQr(deps: CustomerDeps, t: TenantContext, userId: st
     const cred = await tx
       .selectFrom('customer_credentials as k')
       .innerJoin('customers as c', (j) => j.onRef('c.tenant_id', '=', 'k.tenant_id').onRef('c.id', '=', 'k.customer_id'))
-      .select(['k.id as credential_id', 'c.id', 'c.first_name', 'c.last_name', 'c.member_code', 'c.status'])
+      .select(['k.id as credential_id', 'k.last_used_at', 'c.id', 'c.first_name', 'c.last_name', 'c.member_code', 'c.status'])
       .where('k.tenant_id', '=', t.tenantId)
       .where('k.kind', '=', 'qr')
       .where('k.status', '=', 'active')
@@ -517,7 +517,10 @@ export async function resolveQr(deps: CustomerDeps, t: TenantContext, userId: st
       }
       return rejected(404, 'QR_NOT_FOUND');
     }
-    await tx.updateTable('customer_credentials').set({ last_used_at: now }).where('tenant_id', '=', t.tenantId).where('id', '=', cred.credential_id).execute();
+    // Hour granularity (P13): a scan within the hour of the last one writes nothing.
+    if (!cred.last_used_at || cred.last_used_at.getTime() < now.getTime() - LAST_USED_GRANULARITY_MS) {
+      await tx.updateTable('customer_credentials').set({ last_used_at: now }).where('tenant_id', '=', t.tenantId).where('id', '=', cred.credential_id).execute();
+    }
     const loyalty = (await loyaltyFor(tx, t.tenantId, [cred.id], locale)).get(cred.id)!;
     const scan = await scanContext(tx, t.tenantId, cred.id, now);
     return ok({

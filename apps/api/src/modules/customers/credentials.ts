@@ -12,6 +12,9 @@ export interface CredentialDeps {
   cardAppUrl: string;
 }
 
+/** `last_used_at` is refreshed at most once per hour per credential (no write on every card load or scan). */
+export const LAST_USED_GRANULARITY_MS = 3_600_000;
+
 export const cardLinkUrl = (deps: CredentialDeps, token: string) => `${deps.cardAppUrl.replace(/\/$/, '')}/c/${token}`;
 
 /** Inserts active credentials; returns the card-link token, which exists only in this response. */

@@ -2,6 +2,7 @@ import { sql, type Kysely, type Selectable } from 'kysely';
 import { formatReward, ok, percentToBp, pickLocalized, rejected, type AppLocale, type Outcome, type ProgramRulesInput } from '@lp/contracts';
 import { recordAudit } from '../../core/audit/audit.js';
 import type { Database, LoyaltyProgramVersionsTable } from '../../core/db/schema.js';
+import { platformFlag } from '../../core/db/platform-flags.js';
 import { withTenantTx } from '../../core/db/tenant-tx.js';
 import { idempotent } from '../../core/idempotency/idempotency.js';
 import { uuidv7 } from '../../core/ids.js';
@@ -101,10 +102,7 @@ export function listVersions(db: Kysely<Database>, t: TenantContext, userId: str
   });
 }
 
-async function perAmountEnabled(tx: Tx): Promise<boolean> {
-  const row = await tx.selectFrom('platform_settings').select('value').where('key', '=', 'loyalty.per_amount.enabled').executeTakeFirst();
-  return row?.value === true;
-}
+const perAmountEnabled = (tx: Tx): Promise<boolean> => platformFlag(tx, 'loyalty.per_amount.enabled');
 
 /** Models this tenant may choose now: plan entitlement ∩ platform flag for per_amount. */
 export async function allowedModels(tx: Tx, tenantId: string, now: Date): Promise<string[]> {

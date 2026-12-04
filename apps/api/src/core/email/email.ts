@@ -1,4 +1,6 @@
 import type { Logger } from 'pino';
+import { appendFileSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { renderEmail, type TemplateKey } from './templates.js';
 
 /**
@@ -35,6 +37,19 @@ export class LogEmailSender implements EmailSender {
     const rendered = renderEmail(message.template, message.locale, message.link, message.params);
     this.logger.debug({ template: message.template, locale: message.locale, devLink: message.link, subject: rendered.subject, text: rendered.text }, 'email (log mode)');
     this.logger.info({ template: message.template, subject: rendered.subject }, 'email queued (log mode)');
+  }
+}
+
+/** Development and browser tests: one JSON line per message (refused in staging and production). */
+export class FileEmailSender implements EmailSender {
+  private readonly file: string;
+  constructor(dir: string) {
+    mkdirSync(dir, { recursive: true });
+    this.file = join(dir, 'outbox.jsonl');
+  }
+  async send(message: EmailMessage): Promise<void> {
+    const rendered = renderEmail(message.template, message.locale, message.link, message.params);
+    appendFileSync(this.file, JSON.stringify({ ...message, subject: rendered.subject, at: new Date().toISOString() }) + '\n');
   }
 }
 

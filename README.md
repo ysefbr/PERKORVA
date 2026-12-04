@@ -3,7 +3,7 @@
 Implementation of `MULTI_SERVICE_LOYALTY_SAAS_DEVELOPMENT_PLAN_V2.1.md` (the single source of truth).
 Decisions: `docs/decisions.md`. Architecture decision records: `docs/adr/`.
 
-**Status:** Phase 1 (foundation) — local foundation complete; staging deployment, three spikes and UX prototype tests outstanding (see `docs/phase-1-status.md`).
+**Status:** Phases 1–13 built (see `docs/phase-13-status.md`). Production launch waits on the class C prerequisites listed there (domain, legal entity, tax, legal review, PITR database, providers) and the external penetration test.
 
 ## Layout
 
@@ -15,6 +15,11 @@ apps/card       Customer card PWA
 packages/contracts  Error registry, Outcome type, money helpers
 packages/ui         Design tokens, primitives, i18n (fr / ar RTL / en)
 db/             roles.sql, database-privileges.sql, migrations/, dev bootstrap
+e2e/            Playwright browser tests (built apps + API + PostgreSQL)
+load/k6/        k6 load test (docs/runbooks/load-test.md)
+ops/backup/     backup and restore scripts, backup job image (docs/runbooks/restore-drill.md)
+scripts/        security headers (Vercel), bundle secret scan
+docs/runbooks/  operations runbooks; docs/security/ penetration-test scope and self-assessment
 ```
 
 ## Local development
@@ -62,5 +67,17 @@ npm run lint        # includes plan guardrails: no category conditionals, no sql
 npm run typecheck
 npm test            # unit tests
 npm run test:db     # database tests (recreates loyalty_test; needs npm run db:up)
-npm run test:perf -w @lp/api   # analytics p95 on a seeded 50,000-customer tenant (~70 s)
+npm run test:perf -w @lp/api   # analytics p95, §26.16 category change on production-like data, wallet queue drain (~10 min)
+npm run test:e2e    # browser tests: §26.17 journeys in 3 categories, card PWA, Arabic RTL, security headers (~1 min after the builds)
+npm run build && node scripts/scan-bundles.mjs   # no key material or server variable in the front-end bundles
 ```
+
+Browser tests need Chromium for Playwright 1.60 (`npx playwright install chromium` once). They recreate the
+`loyalty_e2e` database, start the API with test keys, and serve the BUILT staff and card apps with the production
+security headers.
+
+## Operations
+
+- Runbooks: `docs/runbooks/` (alerts, incident response, restore drill, key rotation, load test, …).
+- Restore check against a restored copy: `RESTORE_CHECK_URL=… RESTORE_MANIFEST=… npm run restore-check -w @lp/api`.
+- Front-end security headers: once the domain is chosen (DEC-02), `node scripts/security-headers.mjs --domain <domain> [--sentry <ingest origin>]` writes each app's `vercel.json`.

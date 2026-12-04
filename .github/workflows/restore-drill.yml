@@ -1,0 +1,69 @@
+name: Restore drill
+
+# Plan §26.11 / §27.4: monthly automated restore of the latest encrypted logical dump into a scratch
+# PostgreSQL, then the restore check (migrations, row counts, invariants I1–I4, RLS catalog).
+# The PITR half of the drill is manual and provider-specific (docs/runbooks/restore-drill.md).
+# Without the backup secrets (no production yet) the job reports that it was skipped.
+on:
+  schedule:
+    - cron: "0 4 2 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: drill_superuser_pw
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      BACKUP_S3_URI: ${{ secrets.BACKUP_S3_URI }}
+      S3_ENDPOINT: ${{ secrets.BACKUP_S3_ENDPOINT }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_S3_ACCESS_KEY }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_S3_SECRET_KEY }}
+      AWS_DEFAULT_REGION: auto
+      PGPASSWORD: drill_superuser_pw
+    steps:
+      - name: Skip when backups are not configured
+        if: env.BACKUP_S3_URI == ''
+        run: echo "::notice::No BACKUP_S3_URI secret yet; restore drill skipped."
+      - uses: actions/checkout@v4
+        if: env.BACKUP_S3_URI != ''
+      - uses: actions/setup-node@v4
+        if: env.BACKUP_S3_URI != ''
+        with:
+          node-version: 22
+          cache: npm
+      - name: Tools and roles
+        if: env.BACKUP_S3_URI != ''
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends age postgresql-client-17 || sudo apt-get install -y --no-install-recommends age postgresql-client
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f db/roles.sql
+          npm ci
+      - name: Download the latest dump
+        if: env.BACKUP_S3_URI != ''
+        run: |
+          mkdir -p drill
+          latest=$(aws s3 ls ${S3_ENDPOINT:+--endpoint-url "$S3_ENDPOINT"} "$BACKUP_S3_URI/daily/" | awk '{print $4}' | grep '\.dump\.age$' | sort | tail -1)
+          test -n "$latest"
+          aws s3 cp --only-show-errors ${S3_ENDPOINT:+--endpoint-url "$S3_ENDPOINT"} "$BACKUP_S3_URI/daily/$latest" "drill/$latest"
+          aws s3 cp --only-show-errors ${S3_ENDPOINT:+--endpoint-url "$S3_ENDPOINT"} "$BACKUP_S3_URI/daily/${latest%.dump.age}.manifest.json" "drill/${latest%.dump.age}.manifest.json"
+          echo "DUMP=drill/$latest" >> "$GITHUB_ENV"
+      - name: Restore and check
+        if: env.BACKUP_S3_URI != ''
+        env:
+          AGE_IDENTITY: ${{ secrets.BACKUP_AGE_IDENTITY }}
+          RESTORE_ADMIN_URL: postgres://postgres:drill_superuser_pw@localhost:5432/postgres
+        run: |
+          umask 077
+          printf '%s\n' "$AGE_IDENTITY" > "$RUNNER_TEMP/age.key"
+          BACKUP_AGE_IDENTITY="$RUNNER_TEMP/age.key" sh ops/backup/restore.sh "$DUMP" | tee drill/report.txt
+          rm -f "$RUNNER_TEMP/age.key"

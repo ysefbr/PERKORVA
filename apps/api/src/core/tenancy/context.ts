@@ -85,20 +85,23 @@ export function txContext(req: Express.Request): TenantTxContext {
 }
 
 /** Route-level permission check (§6.4 rule 1). Services re-check resource-level rules. */
-export function requirePermission(...needed: TenantPermission[]): RequestHandler {
-  return (req, _res, next) => {
+/** The handler carries `permissions`, so the RBAC matrix test can read every route's requirement (§26.5). */
+export function requirePermission(...needed: TenantPermission[]): RequestHandler & { permissions: readonly TenantPermission[] } {
+  const handler: RequestHandler = (req, _res, next) => {
     const t = tenantOf(req);
     const missing = needed.filter((p) => !t.permissions.has(p));
     if (missing.length > 0) return next(new ProblemError('FORBIDDEN', undefined, { missing }));
     next();
   };
+  return Object.assign(handler, { permissions: needed });
 }
 
-export function requireRole(...roles: TenantRole[]): RequestHandler {
-  return (req, _res, next) => {
+export function requireRole(...roles: TenantRole[]): RequestHandler & { roles: readonly TenantRole[] } {
+  const handler: RequestHandler = (req, _res, next) => {
     if (!roles.includes(tenantOf(req).role)) return next(new ProblemError('FORBIDDEN'));
     next();
   };
+  return Object.assign(handler, { roles });
 }
 
 export const statusAllows = (policy: StatusPolicy, status: TenantStatus): boolean =>

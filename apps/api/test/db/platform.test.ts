@@ -5,7 +5,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { withTenantTx } from '../../src/core/db/tenant-tx.js';
 import { TEST_DB } from './env.js';
-import { adminCall, call, CARD_APP_URL, createBusiness, idemKey, platformAdmin, platformApp, signedInUser, tenantApp, trialBusiness, uniquePhone, type TestApp } from './helpers.js';
+import { adminCall, call, CARD_APP_URL, freshTotp, createBusiness, idemKey, platformAdmin, platformApp, signedInUser, tenantApp, trialBusiness, uniquePhone, type TestApp } from './helpers.js';
 import { addCustomer, invariants, loyaltyBusiness, perVisit, visit } from './loyalty-helpers.js';
 
 /** Phase 10: platform administration (§24 A-02–A-04, A-09–A-16; §26.14; §5.9; §8). */
@@ -135,8 +135,7 @@ describe('§26.14 test_generic_service: an admin-created category used end to en
     // Retire: TOTP re-auth + reason; the category leaves sign-up but existing businesses keep working.
     await p.handle.db.updateTable('sessions').set({ reauthenticated_at: new Date(Date.now() - 3_600_000) }).where('user_id', '=', root.userId).execute();
     expect((await adminCall(p, root, 'patch', `/categories/${catId}`).send({ status: 'retired', reason: 'test cleanup' })).body.code).toBe('REAUTH_REQUIRED');
-    const { currentTotp } = await import('../../src/core/auth/totp.js');
-    await adminCall(p, root, 'post', '/auth/reauthenticate').send({ password: 'correct-horse-battery-42', totp: currentTotp(root.totpSecret) }).expect(204);
+    await adminCall(p, root, 'post', '/auth/reauthenticate').send({ password: 'correct-horse-battery-42', totp: await freshTotp(root.userId, root.totpSecret) }).expect(204);
     const retired = await adminCall(p, root, 'patch', `/categories/${catId}`).send({ status: 'retired', reason: 'test cleanup' });
     expect(retired.status).toBe(200);
     expect(retired.body.tenants).toBe(1);

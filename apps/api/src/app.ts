@@ -4,6 +4,7 @@ import type { Logger } from 'pino';
 import { authenticate, cors, originGuard, requireSession } from './core/auth/middleware.js';
 import { errorHandler, notFoundHandler } from './core/http/problem.js';
 import { requestContext } from './core/http/request-context.js';
+import type { HttpMetrics } from './core/observability/http-metrics.js';
 import { meRouter, platformAuthRouter, tenantAuthRouter } from './modules/auth/auth.routes.js';
 import type { AuthDeps } from './modules/auth/auth.service.js';
 import { publicCardRouter, publicJoinRouter } from './modules/card/index.js';
@@ -41,18 +42,20 @@ export interface AppDeps {
   platform?: Omit<PlatformDeps, 'db' | 'email'>;
   /** Wallet passes (P11, tenant surface): card buttons, Apple downloads and web service, staff tab. */
   wallet?: Omit<WalletDeps, 'db'>;
+  /** Request counters for the 5xx-rate and latency alerts (§27.4). */
+  metrics?: HttpMetrics;
 }
 
 /**
  * Builds the HTTP app for one surface (plan §3.1, §3.3, §4). SURFACE=tenant serves api.DOMAIN;
  * SURFACE=platform serves admin-api.DOMAIN and mounts ONLY /api/v1/platform/*.
  */
-export function buildApp({ surface, logger, ping, auth, customers, billing, platform, wallet }: AppDeps): Express {
+export function buildApp({ surface, logger, ping, auth, customers, billing, platform, wallet, metrics }: AppDeps): Express {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
 
-  app.use(requestContext(logger));
+  app.use(requestContext(logger, metrics));
   app.use(
     helmet({
       strictTransportSecurity: { maxAge: 31_536_000, includeSubDomains: true },

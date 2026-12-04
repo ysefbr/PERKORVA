@@ -20,6 +20,8 @@ export interface UsersTable {
   mfa_key_version: Nullable<number>;
   mfa_enabled_at: Nullable<Date>;
   mfa_recovery_code_hashes: WithDefault<string[]>;
+  /** Last accepted TOTP time step (replay protection); bigint as string. */
+  mfa_last_totp_step: ColumnType<string | null, string | null | undefined, string | null>;
   status: WithDefault<'active' | 'locked' | 'disabled'>;
   failed_login_count: WithDefault<number>;
   locked_until: Nullable<Date>;

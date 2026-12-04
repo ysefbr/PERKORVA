@@ -83,3 +83,24 @@ describe('loadEnv — credential separation (plan §3.1, §5.9, §27.3)', () => 
     );
   });
 });
+
+describe('key rings (§12.4 rotation)', () => {
+  const K2 = Buffer.alloc(32, 8).toString('base64');
+  it('reads every version; the highest is current unless _CURRENT says otherwise', () => {
+    const env = loadEnv('api-tenant', { ...tenantEnv, TOKEN_PEPPER_V2: K2 });
+    expect([...env.keyRings.TOKEN_PEPPER!.keys.keys()]).toEqual([1, 2]);
+    expect(env.keyRings.TOKEN_PEPPER!.current).toBe(2);
+    expect(loadEnv('api-tenant', { ...tenantEnv, TOKEN_PEPPER_V2: K2, TOKEN_PEPPER_CURRENT: '1' }).keyRings.TOKEN_PEPPER!.current).toBe(1);
+  });
+  it('allows retiring V1 and refuses a missing ring, a short key or a _CURRENT that is not set', () => {
+    const { TOKEN_PEPPER_V1: _v1, ...withoutV1 } = tenantEnv;
+    expect(loadEnv('api-tenant', { ...withoutV1, TOKEN_PEPPER_V2: K2 }).keyRings.TOKEN_PEPPER!.current).toBe(2);
+    expect(() => loadEnv('api-tenant', withoutV1)).toThrow(/TOKEN_PEPPER_V1: required/);
+    expect(() => loadEnv('api-tenant', { ...tenantEnv, TOKEN_PEPPER_V2: 'c2hvcnQ=' })).toThrow(/TOKEN_PEPPER_V2: must be base64/);
+    expect(() => loadEnv('api-tenant', { ...tenantEnv, TOKEN_PEPPER_CURRENT: '3' })).toThrow(/TOKEN_PEPPER_CURRENT/);
+  });
+  it('the worker needs both token rings only for wallet jobs', () => {
+    expect(loadEnv('worker', { DATABASE_URL_APP: APP }).keyRings).toEqual({});
+    expect(() => loadEnv('worker', { DATABASE_URL_APP: APP, WALLET_PROVIDERS: 'fake' })).toThrow(/required for wallet jobs/);
+  });
+});

@@ -150,7 +150,9 @@ export function VisitSheet({ customerId, source, onClose }: { customerId: string
   const needsAmount = perAmount && (amountMinor === undefined || amountMinor === null);
   const needsPerformer = d.settings.visitForm.requirePerformer && !performer;
   const cooldownBlocks = cooldownActive && (staffRole || !override || overrideReason.trim().length < 3);
-  const disabled = record.isPending || !branch.branchId || chosen.length === 0 || needsAmount || needsReason || blockedIncrease || needsPerformer || cooldownBlocks || amountMinor === undefined;
+  // needsAmount covers an empty or invalid amount on per-amount programs; other models have no amount
+  // field, so `amountMinor` stays undefined there (P13: this used to disable the button for them).
+  const disabled = record.isPending || !branch.branchId || chosen.length === 0 || needsAmount || needsReason || blockedIncrease || needsPerformer || cooldownBlocks;
   const err = record.error;
   const activeRoster = roster.data?.items.filter((s) => s.status === 'active') ?? [];
 

@@ -16,8 +16,17 @@ function totp(secretBase32: string, label = 'account'): TOTP {
 export const otpauthUri = (secretBase32: string, email: string): string => totp(secretBase32, email).toString();
 
 export function verifyTotp(secretBase32: string, code: string, timestamp: number = Date.now()): boolean {
-  if (!/^\d{6}$/.test(code)) return false;
-  return totp(secretBase32).validate({ token: code, window: 1, timestamp }) !== null;
+  return totpStep(secretBase32, code, timestamp) !== null;
+}
+
+/**
+ * The 30-second time step the code belongs to (±1 step), or null. Callers store the last accepted
+ * step per user and refuse a step that is not newer, so a code cannot be replayed (RFC 6238 §5.2).
+ */
+export function totpStep(secretBase32: string, code: string, timestamp: number = Date.now()): number | null {
+  if (!/^\d{6}$/.test(code)) return null;
+  const delta = totp(secretBase32).validate({ token: code, window: 1, timestamp });
+  return delta === null ? null : Math.floor(timestamp / 30_000) + delta;
 }
 
 /** For tests and the bootstrap CLI. */

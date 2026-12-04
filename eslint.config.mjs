@@ -33,7 +33,7 @@ const coreRestrictions = [
 ];
 
 export default tseslint.config(
-  { ignores: ['**/dist/**', '**/node_modules/**', '**/coverage/**', '*.md'] },
+  { ignores: ['**/dist/**', '**/node_modules/**', '**/coverage/**', '*.md', '.data/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

@@ -11,7 +11,7 @@ import {
   newTotpSecret,
   otpauthUri,
   RECOVERY_CODE,
-  verifyTotp,
+  totpStep,
 } from '../../core/auth/totp.js';
 import { decryptSecret, encryptSecret } from '../../core/crypto/crypto.js';
 import { withIdentityTx } from '../../core/db/identity-tx.js';
@@ -194,7 +194,7 @@ export async function login(
     let mfaVerified = false;
     if (user.mfa_enabled_at !== null) {
       if (!input.totp) return rejected<LoginSuccess>(401, 'MFA_REQUIRED');
-      const result = await checkSecondFactor(deps.config, user, input.totp);
+      const result = await checkSecondFactor(tx, deps.config, user, input.totp);
       if (!result.ok) return fail(user.id, platform ? 'INVALID_CREDENTIALS' : 'INVALID_MFA_CODE', true);
       if (result.remainingRecoveryHashes) {
         await tx
@@ -216,6 +216,7 @@ export async function login(
 }
 
 async function checkSecondFactor(
+  tx: repo.Tx,
   config: AuthConfig,
   user: repo.UserRow,
   code: string,
@@ -227,7 +228,14 @@ async function checkSecondFactor(
   }
   const key = config.mfaKeys.get(user.mfa_key_version);
   if (!key) throw new Error(`MFA key version ${user.mfa_key_version} not configured`);
-  return { ok: verifyTotp(decryptSecret(user.mfa_totp_secret_enc, key), code) };
+  const secret = decryptSecret(user.mfa_totp_secret_enc, key);
+  const step = totpStep(secret, code);
+  // Replay protection: a code is accepted once (callers hold the user row lock).
+  if (step === null || (user.mfa_last_totp_step !== null && step <= Number(user.mfa_last_totp_step))) return { ok: false };
+  // §12.4 key rotation: a secret still encrypted with an older MFA key is re-encrypted with the current one.
+  const reencrypt = user.mfa_key_version !== config.mfaKeyVersion ? { mfa_totp_secret_enc: encryptSecret(secret, config.mfaKeys.get(config.mfaKeyVersion)!), mfa_key_version: config.mfaKeyVersion } : {};
+  await tx.updateTable('users').set({ mfa_last_totp_step: String(step), ...reencrypt }).where('id', '=', user.id).execute();
+  return { ok: true };
 }
 
 // ───────────────────────────── session-bound operations ─────────────────────────────
@@ -271,7 +279,7 @@ export async function reauthenticate(
     if (needsTotp) {
       if (!input.totp) return rejected<null>(401, 'MFA_REQUIRED');
       if (!/^\d{6}$/.test(input.totp)) return rejected<null>(401, 'INVALID_MFA_CODE');
-      const r = await checkSecondFactor(deps.config, user, input.totp);
+      const r = await checkSecondFactor(tx, deps.config, user, input.totp);
       if (!r.ok) return rejected<null>(401, 'INVALID_MFA_CODE');
     }
     await tx.updateTable('sessions').set({ reauthenticated_at: sql<Date>`now()` }).where('id', '=', session.sessionId).execute();
@@ -379,7 +387,8 @@ export async function mfaEnable(
   input: { secret: string; code: string },
   meta: RequestMeta,
 ): Promise<Outcome<{ recoveryCodes: string[] }>> {
-  if (!verifyTotp(input.secret, input.code)) return rejected(401, 'INVALID_MFA_CODE');
+  const enrolStep = totpStep(input.secret, input.code);
+  if (enrolStep === null) return rejected(401, 'INVALID_MFA_CODE');
   const codes = newRecoveryCodes();
   const hashes = await hashRecoveryCodes(codes);
   const key = deps.config.mfaKeys.get(deps.config.mfaKeyVersion)!;
@@ -394,6 +403,7 @@ export async function mfaEnable(
         mfa_key_version: deps.config.mfaKeyVersion,
         mfa_enabled_at: sql<Date>`now()`,
         mfa_recovery_code_hashes: hashes,
+        mfa_last_totp_step: String(enrolStep),
       })
       .where('id', '=', user.id)
       .execute();
@@ -416,7 +426,7 @@ export async function mfaDisable(
     const user = await repo.findUserById(tx, session.userId, true);
     if (!user || !(await verifyPassword(user.password_hash, input.password))) return rejected<null>(401, 'INVALID_CREDENTIALS');
     if (user.mfa_enabled_at === null) return rejected<null>(409, 'INVALID_TRANSITION', { reason: 'mfa_not_enabled' });
-    const r = await checkSecondFactor(deps.config, user, input.code);
+    const r = await checkSecondFactor(tx, deps.config, user, input.code);
     if (!r.ok) return rejected<null>(401, 'INVALID_MFA_CODE');
     await tx
       .updateTable('users')

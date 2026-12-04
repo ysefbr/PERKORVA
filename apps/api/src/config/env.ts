@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { readKeyRing, type KeyRingName, type KeyRings } from '../core/crypto/key-rings.js';
 
 /**
  * Environment validation (plan §27.3). Each process kind validates only its own subset and exits
@@ -76,9 +77,18 @@ const walletRules = (e: Record<string, unknown> & { APP_ENV: string; WALLET_PROV
   }
 };
 
+const noFileEmailInProduction = (e: { APP_ENV: string; EMAIL_MODE?: string }, ctx: z.RefinementCtx) => {
+  if ((e.APP_ENV === 'production' || e.APP_ENV === 'staging') && e.EMAIL_MODE === 'file') ctx.addIssue({ code: 'custom', path: ['EMAIL_MODE'], message: 'the file outbox is for development and tests only' });
+};
+
 const common = z.object({
   APP_ENV: z.enum(['development', 'test', 'staging', 'production']).default('development'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  /** Error tracking (§27.4); optional. The release is the commit SHA of the deployed image. */
+  SENTRY_DSN: z.string().url().optional(),
+  /** Connections per process to PostgreSQL (§27.2 sizing: replicas × pool ≤ the server's limit). */
+  DB_POOL_MAX: z.coerce.number().int().min(2).max(100).default(10),
+  SENTRY_RELEASE: z.string().regex(/^[A-Za-z0-9._-]{1,64}$/).optional(),
 });
 
 const schemas = {
@@ -89,11 +99,14 @@ const schemas = {
     APP_ORIGIN: origin,
     PUBLIC_APP_URL: z.string().url(),
     CSRF_SECRET: key32,
-    MFA_ENCRYPTION_KEY_V1: key32,
-    EMAIL_MODE: z.enum(['log', 'capture']).default('log'),
+    /** Versioned keys (`_V1`, `_V2`, … and optional `_CURRENT`) are read as key rings, see loadEnv. */
+    MFA_ENCRYPTION_KEY_V1: key32.optional(),
+    /** `file` (development and tests only): messages appended as JSON lines to EMAIL_OUTBOX_DIR/outbox.jsonl. */
+    EMAIL_MODE: z.enum(['log', 'capture', 'file']).default('log'),
+    EMAIL_OUTBOX_DIR: z.string().min(1).default('.data/outbox'),
     /** §12.2: keyed hashes of customer tokens; QR token derivation. 32 random bytes each, base64. */
-    TOKEN_PEPPER_V1: key32,
-    QR_DERIVATION_KEY_V1: key32,
+    TOKEN_PEPPER_V1: key32.optional(),
+    QR_DERIVATION_KEY_V1: key32.optional(),
     /** Customer card app base URL (card.DOMAIN); card links are `${CARD_APP_URL}/c/{token}`. */
     CARD_APP_URL: z.string().url(),
     OBJECT_STORE_DIR: z.string().min(1).default('.data/objects'),
@@ -111,6 +124,7 @@ const schemas = {
     }
     if (e.APPLE_PASS_TYPE_ID && !e.WALLET_TICKET_KEY) ctx.addIssue({ code: 'custom', path: ['WALLET_TICKET_KEY'], message: 'required with Apple Wallet' });
     noFakeInProduction(e, ctx);
+    noFileEmailInProduction(e, ctx);
     walletRules(e, ctx);
   }),
   'api-platform': common.extend({
@@ -119,7 +133,7 @@ const schemas = {
     DATABASE_URL_PLATFORM: postgresUrl,
     ADMIN_ORIGIN: origin,
     CSRF_SECRET: key32,
-    MFA_ENCRYPTION_KEY_V1: key32,
+    MFA_ENCRYPTION_KEY_V1: key32.optional(),
     OBJECT_STORE_DIR: z.string().min(1).default('.data/objects'),
     /** Staff app base URL, for links in support emails (resent invitations). */
     PUBLIC_APP_URL: z.string().url().default('http://localhost:5173'),
@@ -131,7 +145,9 @@ const schemas = {
     /** Staff app base URL for links in billing emails. */
     PUBLIC_APP_URL: z.string().url().default('http://localhost:5173'),
     PUBLIC_API_URL: z.string().url().default('http://localhost:3000'),
-    EMAIL_MODE: z.enum(['log', 'capture']).default('log'),
+    /** `file` (development and tests only): messages appended as JSON lines to EMAIL_OUTBOX_DIR/outbox.jsonl. */
+    EMAIL_MODE: z.enum(['log', 'capture', 'file']).default('log'),
+    EMAIL_OUTBOX_DIR: z.string().min(1).default('.data/outbox'),
     /** Wallet jobs rebuild pass content: QR derivation (§12.1) and Apple token hashes need these. */
     TOKEN_PEPPER_V1: key32.optional(),
     QR_DERIVATION_KEY_V1: key32.optional(),
@@ -140,9 +156,8 @@ const schemas = {
     ...wallet,
   }).superRefine((e, ctx) => {
     noFakeInProduction(e, ctx);
+    noFileEmailInProduction(e, ctx);
     walletRules(e, ctx);
-    const anyWallet = e.WALLET_PROVIDERS === 'fake' || !!e.APPLE_PASS_TYPE_ID || !!e.GOOGLE_WALLET_ISSUER_ID;
-    if (anyWallet && (!e.TOKEN_PEPPER_V1 || !e.QR_DERIVATION_KEY_V1)) ctx.addIssue({ code: 'custom', path: ['QR_DERIVATION_KEY_V1'], message: 'TOKEN_PEPPER_V1 and QR_DERIVATION_KEY_V1 are required for wallet jobs' });
   }),
   migrate: common.extend({
     DATABASE_URL_OWNER: postgresUrl,
@@ -156,7 +171,24 @@ const forbidden: Record<ProcessKind, readonly string[]> = {
   migrate: [],
 };
 
-export type EnvFor<K extends ProcessKind> = z.infer<(typeof schemas)[K]>;
+/** Key rings each process reads, and whether at least one version is required (plan §12.4, §27.3). */
+const RINGS: Record<ProcessKind, { name: KeyRingName; required: boolean }[]> = {
+  'api-tenant': [
+    { name: 'TOKEN_PEPPER', required: true },
+    { name: 'QR_DERIVATION_KEY', required: true },
+    { name: 'MFA_ENCRYPTION_KEY', required: true },
+    { name: 'APPLE_PASS_AUTH_KEY', required: false },
+  ],
+  'api-platform': [{ name: 'MFA_ENCRYPTION_KEY', required: true }],
+  worker: [
+    { name: 'TOKEN_PEPPER', required: false },
+    { name: 'QR_DERIVATION_KEY', required: false },
+    { name: 'APPLE_PASS_AUTH_KEY', required: false },
+  ],
+  migrate: [],
+};
+
+export type EnvFor<K extends ProcessKind> = z.infer<(typeof schemas)[K]> & { keyRings: KeyRings };
 
 export class EnvError extends Error {
   constructor(public readonly issues: string[]) {
@@ -174,6 +206,18 @@ export function loadEnv<K extends ProcessKind>(kind: K, source: NodeJS.ProcessEn
   if (!parsed.success) {
     for (const issue of parsed.error.issues) issues.push(`${issue.path.join('.') || '(root)'}: ${issue.message}`);
   }
+  const keyRings: KeyRings = {};
+  for (const { name, required } of RINGS[kind]) {
+    const r = readKeyRing(source, name);
+    issues.push(...r.issues);
+    if (r.ring) keyRings[name] = r.ring;
+    else if (required && !r.issues.length) issues.push(`${name}_V1: required (at least one ${name}_V{n})`);
+  }
+  if (kind === 'worker' && parsed.success) {
+    const e = parsed.data as { WALLET_PROVIDERS?: string; APPLE_PASS_TYPE_ID?: string; GOOGLE_WALLET_ISSUER_ID?: string };
+    const anyWallet = e.WALLET_PROVIDERS === 'fake' || !!e.APPLE_PASS_TYPE_ID || !!e.GOOGLE_WALLET_ISSUER_ID;
+    if (anyWallet && (!keyRings.TOKEN_PEPPER || !keyRings.QR_DERIVATION_KEY)) issues.push('QR_DERIVATION_KEY_V1: TOKEN_PEPPER_V{n} and QR_DERIVATION_KEY_V{n} are required for wallet jobs');
+  }
   if (issues.length > 0 || !parsed.success) throw new EnvError(issues);
-  return parsed.data as EnvFor<K>;
+  return { ...(parsed.data as object), keyRings } as EnvFor<K>;
 }

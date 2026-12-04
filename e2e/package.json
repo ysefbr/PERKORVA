@@ -1,0 +1,16 @@
+{
+  "name": "@lp/e2e",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Browser tests (plan §26.10, §26.17): Playwright against the built apps, a real API and PostgreSQL.",
+  "scripts": {
+    "test:e2e": "playwright test",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.60.0",
+    "pg": "^8.16.0",
+    "tsx": "^4.20.0"
+  }
+}

@@ -12,14 +12,21 @@ import { CaptureEmailSender } from '../../src/core/email/email.js';
 import { createBoss, pgBossQueue } from '../../src/core/jobs/boss.js';
 import { LocalObjectStore } from '../../src/core/storage/object-store.js';
 import type { TokenKeys } from '../../src/core/crypto/tokens.js';
+import type { KeyRing } from '../../src/core/crypto/key-rings.js';
 import { TEST_DB } from './env.js';
 import { FakeProvider, type BillingDeps } from '../../src/modules/billing/index.js';
 import { setWalletSignalQueue } from '../../src/core/events/wallet-signals.js';
+import { setPlatformFlagTtl } from '../../src/core/db/platform-flags.js';
+
+// Tests flip platform flags and expect the next request to see them.
+setPlatformFlagTtl(0);
 import { FakeWalletProvider, type WalletDeps, type WalletProvider, type WalletProviderId } from '../../src/modules/wallet/index.js';
 
 export const APP_ORIGIN = 'https://app.test.invalid';
 export const ADMIN_ORIGIN = 'https://admin.test.invalid';
 export const KEY = Buffer.alloc(32, 9);
+/** The test CSRF and MFA key as base64 (load-test servers use the same keys as the fixtures). */
+export const CSRF_KEY_B64 = KEY.toString('base64');
 export const STRONG_PASSWORD = 'correct-horse-battery-42';
 
 const silent = pino({ level: 'silent' });
@@ -56,10 +63,13 @@ export const TOKEN_KEYS: TokenKeys = {
   qrVersion: 1,
 };
 
-export function tenantApp(opts: { poolMax?: number; allowUnconfirmedTax?: boolean; noGateway?: boolean; walletProviders?: Partial<Record<WalletProviderId, WalletProvider>> } = {}): TestApp {
+export function tenantApp(
+  opts: { poolMax?: number; allowUnconfirmedTax?: boolean; noGateway?: boolean; walletProviders?: Partial<Record<WalletProviderId, WalletProvider>>; tokens?: TokenKeys; mfaRing?: KeyRing } = {},
+): TestApp {
+  const tokens = opts.tokens ?? TOKEN_KEYS;
   const raw = createDb(TEST_DB.app, { max: opts.poolMax ?? 4 });
   const email = new CaptureEmailSender();
-  const config = tenantAuthConfig({ allowedOrigin: APP_ORIGIN, csrfSecret: KEY, mfaKey: KEY, publicAppUrl: APP_ORIGIN });
+  const config = tenantAuthConfig({ allowedOrigin: APP_ORIGIN, csrfSecret: KEY, publicAppUrl: APP_ORIGIN, ...(opts.mfaRing ? { mfaRing: opts.mfaRing } : { mfaKey: KEY }) });
   const boss = createBoss(TEST_DB.app, { migrate: false, supervise: false, schedule: false });
   const started = boss.start();
   const store = new LocalObjectStore(mkdtempSync(join(tmpdir(), 'lp-store-')));
@@ -67,7 +77,7 @@ export function tenantApp(opts: { poolMax?: number; allowUnconfirmedTax?: boolea
   const fake = new FakeProvider(FAKE_STORE, FAKE_SECRET, API_URL);
   const billingNoDb = { allowUnconfirmedTax: opts.allowUnconfirmedTax ?? true, provider: opts.noGateway ? null : fake, store, jobs, appUrl: APP_ORIGIN, apiUrl: API_URL };
   const walletNoDb = {
-    tokens: TOKEN_KEYS,
+    tokens,
     providers: opts.walletProviders ?? { apple: new FakeWalletProvider('apple'), google: new FakeWalletProvider('google') },
     jobs,
     appleAuth: { keys: new Map([[1, APPLE_AUTH_KEY]]), version: 1 },
@@ -81,7 +91,7 @@ export function tenantApp(opts: { poolMax?: number; allowUnconfirmedTax?: boolea
     logger: silent,
     ping: async () => {},
     auth: { db: raw.db, config, email },
-    customers: { tokens: TOKEN_KEYS, cardAppUrl: CARD_APP_URL, store, jobs, captcha: FAKE_CAPTCHA },
+    customers: { tokens, cardAppUrl: CARD_APP_URL, store, jobs, captcha: FAKE_CAPTCHA },
     billing: billingNoDb,
     wallet: walletNoDb,
   });
@@ -220,6 +230,22 @@ export async function platformAdmin(p: TestApp, role: 'super_admin' | 'billing_a
   if (res.status !== 200) throw new Error(`platform login: ${res.status} ${JSON.stringify(res.body)}`);
   const token = cookieValue(res, '__Host-lp_admin');
   return { cookie: `__Host-lp_admin=${token}`, csrf: res.body.csrfToken as string, userId: r.userId, email, totpSecret: r.totpSecret };
+}
+
+/**
+ * A TOTP code that the server will accept now. The server refuses a code whose 30-second step is not
+ * newer than the last accepted one (replay protection, ADR 0016); tests that sign in and re-authenticate
+ * within one step clear the stored step first (fixture only, owner connection).
+ */
+export async function freshTotp(userId: string, secret: string): Promise<string> {
+  const { currentTotp } = await import('../../src/core/auth/totp.js');
+  const ownerDb = createDb(TEST_DB.owner, { max: 1 });
+  try {
+    await ownerDb.db.updateTable('users').set({ mfa_last_totp_step: null }).where('id', '=', userId).execute();
+  } finally {
+    await ownerDb.close();
+  }
+  return currentTotp(secret);
 }
 
 /** Request on admin-api with the platform session. */
