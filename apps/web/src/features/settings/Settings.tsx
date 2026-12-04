@@ -197,6 +197,46 @@ function CardAndRulesSection() {
   );
 }
 
+type NotificationForm = { rewardUnlocked: boolean; rewardExpiring: boolean };
+
+/**
+ * B-17 Notifications (§16, entitlement `notifications`): automatic customer emails. Customers receive
+ * them only if they agreed (card or counter); SMS and WhatsApp come later (DEC-09). Owners get a weekly
+ * email when visits wait for review.
+ */
+function NotificationsSection() {
+  const { t } = useTranslation();
+  const d = useTenantDetails();
+  const n = d.settings.notifications;
+  const entitled = d.entitlements.values.notifications === true;
+  const form = useForm<NotificationForm>({ defaultValues: { rewardUnlocked: n.rewardUnlocked.email, rewardExpiring: n.rewardExpiring.email } });
+  const save = useSectionSave(form, (v) => ({
+    settings: {
+      notifications: {
+        rewardUnlocked: { ...n.rewardUnlocked, email: v.rewardUnlocked },
+        rewardExpiring: { ...n.rewardExpiring, email: v.rewardExpiring },
+      },
+    },
+  }));
+  return (
+    <Section title={t('settings.notifications.title')} status={<SaveStatus m={save} />}>
+      {!entitled ? <Alert tone="info">{t('settings.notifications.locked')}</Alert> : null}
+      <form className="flex flex-col gap-2" onSubmit={form.handleSubmit((v) => save.mutate(v))}>
+        <Checkbox label={t('settings.notifications.rewardUnlocked')} disabled={!entitled} {...form.register('rewardUnlocked')} />
+        <Checkbox label={t('settings.notifications.rewardExpiring')} disabled={!entitled} {...form.register('rewardExpiring')} />
+        <p className="text-sm text-neutral-600 dark:text-neutral-400">{t('settings.notifications.consent')}</p>
+        <p className="text-sm text-neutral-600 dark:text-neutral-400">{t('settings.notifications.channels')}</p>
+        {entitled ? <p className="text-sm text-neutral-600 dark:text-neutral-400">{t('settings.notifications.digest')}</p> : null}
+        <div className="mt-2">
+          <Button type="submit" disabled={!entitled || save.isPending || !form.formState.isDirty}>
+            {t('common.save')}
+          </Button>
+        </div>
+      </form>
+    </Section>
+  );
+}
+
 /** B-17 "Join" poster: the self sign-up QR (C-08) to print and display at the counter. */
 const CARD_APP_URL = (import.meta.env.VITE_CARD_APP_URL as string | undefined) ?? 'http://localhost:5175';
 function JoinPoster() {
@@ -217,7 +257,7 @@ function JoinPoster() {
   );
 }
 
-/** B-17 Business settings: profile, business category, branding, customer card, staff rules. */
+/** B-17 Business settings: profile, business category, branding, customer card, staff rules, notifications. */
 export function Settings() {
   const { t } = useTranslation();
   const d = useTenantDetails();
@@ -242,6 +282,7 @@ export function Settings() {
       </Card>
       <BrandingSection />
       <CardAndRulesSection />
+      <NotificationsSection />
     </div>
   );
 }

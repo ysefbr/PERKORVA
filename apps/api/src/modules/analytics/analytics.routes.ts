@@ -41,6 +41,12 @@ export function analyticsRouter(db: Kysely<Database>): Router {
   r.get('/analytics/rewards', requirePermission('analytics:read'), requireStatus('read'), async (req, res) => {
     sendOutcome(res, await analytics.rewardStats(db, tenantOf(req), user(req), parseWith(Range, req.query)));
   });
+  r.get('/analytics/spend', requirePermission('analytics:read'), requireStatus('read'), async (req, res) => {
+    sendOutcome(res, await analytics.spendStats(db, tenantOf(req), user(req), parseWith(Range, req.query)));
+  });
+  r.get('/analytics/reviews', requirePermission('analytics:read'), requireStatus('read'), async (req, res) => {
+    sendOutcome(res, await analytics.reviewStats(db, tenantOf(req), user(req), parseWith(Range, req.query)));
+  });
   r.get('/analytics/staff', requirePermission('analytics:staff'), requireStatus('read'), async (req, res) => {
     sendOutcome(res, await analytics.staffStats(db, tenantOf(req), user(req), parseWith(Range, req.query)));
   });

@@ -21,6 +21,7 @@ import {
 } from './modules/billing/index.js';
 import { tokenKeysFromEnv } from './core/crypto/tokens.js';
 import { setWalletSignalQueue } from './core/events/wallet-signals.js';
+import { notificationTenants, rewardExpiringReminders, rewardUnlocked, reviewDigest, sendNotification, type NotifyDeps } from './modules/notifications/index.js';
 import { certCheck, classSync, customerChanged, reconcileTenant as reconcileWalletTenant, runPassJob, tenantChanged, tenantsWithPasses, walletFromEnv } from './modules/wallet/index.js';
 
 /**
@@ -145,6 +146,44 @@ if (env.TOKEN_PEPPER_V1 && env.QR_DERIVATION_KEY_V1) {
   await boss.schedule('wallet.reconcile', '0 2 * * *');
   await boss.schedule('wallet.cert_check', '20 6 * * *');
   await certCheck(wallet); // health rows at boot, so the API knows immediately
+}
+// §16: customer and owner messages (email v1). They need the token pepper (destination hashes).
+if (env.TOKEN_PEPPER_V1 && env.QR_DERIVATION_KEY_V1) {
+  const notify: NotifyDeps = {
+    db: handle.db,
+    email,
+    tokens: tokenKeysFromEnv({ TOKEN_PEPPER_V1: env.TOKEN_PEPPER_V1, QR_DERIVATION_KEY_V1: env.QR_DERIVATION_KEY_V1 }),
+    cardAppUrl: env.CARD_APP_URL ?? env.PUBLIC_APP_URL,
+    appUrl: env.PUBLIC_APP_URL,
+    jobs: billing.jobs!,
+    logger,
+  };
+  await boss.work<{ tenantId: string; rewardId: string }>('notify.reward_unlocked', async (jobs) => {
+    for (const job of jobs) await rewardUnlocked(notify, job.data);
+  });
+  await boss.work<{ tenantId: string; notificationId: string }>('notify.send', { includeMetadata: true }, async (jobs) => {
+    for (const job of jobs) await sendNotification(notify, job.data, { final: job.retryCount >= job.retryLimit });
+  });
+  // Daily fan-out (cron has no tenant; each tenant gets its own job).
+  await boss.work<{ tenantId?: string }>('loyalty.reward_expiring_reminders', async (jobs) => {
+    for (const job of jobs) {
+      if (job.data?.tenantId) logger.info({ tenantId: job.data.tenantId, ...(await rewardExpiringReminders(notify, job.data.tenantId)) }, 'reward expiry reminders');
+      else for (const tenantId of await notificationTenants(handle.db, 'reward_expiring')) await boss.send('loyalty.reward_expiring_reminders', { tenantId }, { singletonKey: tenantId });
+    }
+  });
+  await boss.work<{ tenantId?: string }>('notify.review_digest', async (jobs) => {
+    for (const job of jobs) {
+      if (job.data?.tenantId) logger.info({ tenantId: job.data.tenantId, ...(await reviewDigest(notify, job.data.tenantId)) }, 'review digest');
+      else for (const tenantId of await notificationTenants(handle.db, 'review_digest')) await boss.send('notify.review_digest', { tenantId }, { singletonKey: tenantId });
+    }
+  });
+  await boss.work('maintenance.purge_notifications', async () => {
+    const { rows } = await sql<{ purged: unknown }>`select purge_notification_rows() as purged`.execute(handle.db);
+    logger.info({ purged: rows[0]?.purged }, 'notification retention');
+  });
+  await boss.schedule('loyalty.reward_expiring_reminders', '30 8 * * *'); // 09:30 Tunis
+  await boss.schedule('notify.review_digest', '0 8 * * 1'); // Mondays 09:00 Tunis
+  await boss.schedule('maintenance.purge_notifications', '40 1 * * *');
 }
 await boss.schedule('platform.daily_metrics', '45 0 * * *');
 await boss.schedule('billing.reconcile_payments', '*/15 * * * *');

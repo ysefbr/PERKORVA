@@ -10,6 +10,7 @@ import { useTenantDetails } from '../../lib/outlet.js';
 import { can, useBranches } from '../../lib/queries.js';
 import type { Overview, RewardRow, Visit } from '../../lib/types.js';
 import { VisitsChart, type SeriesPoint } from './VisitsChart.js';
+import { AdvancedAnalytics } from './AdvancedAnalytics.js';
 
 /** B-03 Dashboard (`/t/:slug`, analytics:read). Staff-role users land on the scanner. */
 function Tile({ title, children }: { title: string; children: ReactNode }) {
@@ -157,7 +158,7 @@ export function TenantHome() {
               <ul className="flex flex-col gap-1 text-sm">
                 {o.pendingReviews ? (
                   <li>
-                    <Link className="underline" to={`/t/${slug}/visits`}>
+                    <Link className="underline" to={`/t/${slug}/visits?tab=review`}>
                       {t('dashboard.pendingReviews', { n: o.pendingReviews })}
                     </Link>
                   </li>
@@ -181,6 +182,7 @@ export function TenantHome() {
               </ul>
             </Card>
           </div>
+          <AdvancedAnalytics advanced={o.advanced} retention90d={o.retention90d} />
         </>
       ) : null}
     </div>

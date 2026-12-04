@@ -95,20 +95,48 @@ export function visitSeries(db: Kysely<Database>, t: TenantContext, userId: stri
     const f = await tenantFacts(tx, t.tenantId);
     if (q.to.getTime() - q.from.getTime() > 400 * 86_400_000) return rejected(400, 'VALIDATION_FAILED', { errors: [{ path: 'to', code: 'range', message: 'at most 400 days' }] });
     const g = GRANULARITY[q.granularity];
+    // Aggregate once (index range scan), then attach to the bucket calendar so empty buckets show as 0.
     const { rows } = await sql<{ bucket: string; visits: string; points: string }>`
-      with buckets as (
+      with agg as (
+        select date_trunc(${g}, v.occurred_at at time zone ${f.tz}) as bucket, count(*) as visits, sum(v.points) as points
+        from visits v
+        where v.tenant_id = ${t.tenantId} and v.status = 'confirmed' and v.occurred_at >= ${q.from} and v.occurred_at < ${q.to}
+          ${q.branchId ? sql`and v.branch_id = ${q.branchId}` : sql``}
+        group by 1),
+      buckets as (
         select generate_series(date_trunc(${g}, ${q.from}::timestamptz at time zone ${f.tz}),
                                date_trunc(${g}, ${q.to}::timestamptz at time zone ${f.tz}), ('1 ' || ${g})::interval) as bucket)
-      select to_char(b.bucket, 'YYYY-MM-DD') as bucket,
-             count(v.id) as visits,
-             coalesce(sum(v.points), 0) as points
-      from buckets b
-      left join visits v on v.tenant_id = ${t.tenantId} and v.status = 'confirmed'
-        and date_trunc(${g}, v.occurred_at at time zone ${f.tz}) = b.bucket
-        and v.occurred_at >= ${q.from} and v.occurred_at < ${q.to}
-        ${q.branchId ? sql`and v.branch_id = ${q.branchId}` : sql``}
-      group by b.bucket order by b.bucket`.execute(tx);
-    return ok({ unitLabelPlural: f.unitLabelPlural, series: rows.map((r) => ({ bucket: r.bucket, visits: n(r.visits), points: n(r.points) })) });
+      select to_char(b.bucket, 'YYYY-MM-DD') as bucket, coalesce(a.visits, 0) as visits, coalesce(a.points, 0) as points
+      from buckets b left join agg a on a.bucket = b.bucket
+      order by b.bucket`.execute(tx);
+    const tid = t.tenantId;
+    const branchFilter = q.branchId ? sql`and v.branch_id = ${q.branchId}` : sql``;
+    const [adj, byBranch, byService] = await Promise.all([
+      sql<{ given: string; removed: string }>`
+        select coalesce(sum(points) filter (where points > 0), 0) as given, coalesce(-sum(points) filter (where points < 0), 0) as removed
+        from loyalty_ledger_entries where tenant_id = ${tid} and entry_type = 'manual_adjustment' and effective_at >= ${q.from} and effective_at < ${q.to}`.execute(tx),
+      sql<{ id: string; name: string; visits: string }>`
+        select b.id, b.name, count(v.id) as visits from branches b
+        left join visits v on v.tenant_id = b.tenant_id and v.branch_id = b.id and v.status = 'confirmed' and v.occurred_at >= ${q.from} and v.occurred_at < ${q.to}
+        where b.tenant_id = ${tid} group by b.id, b.name order by count(v.id) desc, b.name`.execute(tx),
+      sql<{ id: string; name: string; visits: string; quantity: string }>`
+        -- (visit_id, service_id) is the key of visit_services: one row = one visit with that service.
+        select s.id, s.name, x.visits, x.quantity from (
+          select vs.service_id, count(*) as visits, sum(vs.quantity) as quantity
+          from visits v join visit_services vs on vs.visit_id = v.id and vs.tenant_id = v.tenant_id
+          where v.tenant_id = ${tid} and v.status = 'confirmed' and v.occurred_at >= ${q.from} and v.occurred_at < ${q.to} ${branchFilter}
+          group by vs.service_id order by count(*) desc limit 20) x
+        join services s on s.tenant_id = ${tid} and s.id = x.service_id
+        order by x.visits desc, s.name`.execute(tx),
+    ]);
+    const series = rows.map((r) => ({ bucket: r.bucket, visits: n(r.visits), points: n(r.points) }));
+    return ok({
+      unitLabelPlural: f.unitLabelPlural,
+      series,
+      totals: { visits: series.reduce((a, r) => a + r.visits, 0), points: series.reduce((a, r) => a + r.points, 0), adjustmentsGiven: n(adj.rows[0]!.given), adjustmentsRemoved: n(adj.rows[0]!.removed) },
+      byBranch: byBranch.rows.map((b) => ({ id: b.id, name: b.name, visits: n(b.visits) })),
+      byService: byService.rows.map((x) => ({ id: x.id, name: x.name, visits: n(x.visits), quantity: n(x.quantity) })),
+    });
   });
 }
 
@@ -165,6 +193,7 @@ export function rewardStats(db: Kysely<Database>, t: TenantContext, userId: stri
       redemptionRate: redeemed + expired === 0 ? null : redeemed / (redeemed + expired),
       byType: Object.fromEntries([...new Set(rows.map((r) => r.reward_type))].map((type) => [type, rows.filter((r) => r.reward_type === type).reduce((a, r) => a + n(r.count), 0)])),
       valueGivenMinor: advanced ? rows.reduce((a, r) => a + n(r.value), 0) : null,
+      cycleCompletion: advanced ? await cycleCompletion(tx, t.tenantId) : null,
       advanced,
     });
   });
@@ -205,6 +234,118 @@ export function writeOffs(db: Kysely<Database>, t: TenantContext, userId: string
       order by v.voided_at desc`.execute(tx);
     return ok({
       items: rows.map((r) => ({ visitId: r.id, occurredAt: r.occurred_at, voidedAt: r.voided_at, points: r.points, reason: r.void_reason, customer: { id: r.customer_id, name: [r.first_name, r.last_name].filter(Boolean).join(' ') } })),
+    });
+  });
+}
+
+/** Cycle completion (§17): completed ÷ started, non-superseded cycles started 90 or more days ago. */
+async function cycleCompletion(tx: Tx, tenantId: string): Promise<{ started: number; completed: number; rate: number | null }> {
+  const { rows } = await sql<{ started: string; completed: string }>`
+    select count(*) as started, count(*) filter (where status = 'completed') as completed
+    from loyalty_cycles where tenant_id = ${tenantId} and status <> 'superseded' and started_at <= now() - interval '90 days'`.execute(tx);
+  const started = n(rows[0]!.started);
+  const completed = n(rows[0]!.completed);
+  return { started, completed, rate: started ? completed / started : null };
+}
+
+const advancedOnly = () => rejected(402, 'FEATURE_NOT_IN_PLAN', { feature: 'analytics_advanced' });
+
+/**
+ * GET /t/{slug}/analytics/spend (advanced, §17): amounts entered on confirmed visits — total, average
+ * per visit and per customer, and per location. Only visits with an amount count.
+ */
+export function spendStats(db: Kysely<Database>, t: TenantContext, userId: string, q: { from: Date; to: Date }) {
+  return withTenantTx(db, ctxOf(t, userId), async (tx, now) => {
+    if (!hasFeature(await effectiveEntitlements(tx, t.tenantId, now), 'analytics_advanced')) return advancedOnly();
+    const f = await tenantFacts(tx, t.tenantId);
+    const tid = t.tenantId;
+    const { rows } = await sql<{ visits: string; customers: string; amount: string; eligible: string }>`
+      select count(*) as visits, count(distinct customer_id) as customers,
+             coalesce(sum(amount_minor), 0) as amount, coalesce(sum(eligible_amount_minor), 0) as eligible
+      from visits where tenant_id = ${tid} and status = 'confirmed' and occurred_at >= ${q.from} and occurred_at < ${q.to}
+        and (amount_minor is not null or eligible_amount_minor is not null)`.execute(tx);
+    const { rows: branches } = await sql<{ id: string; name: string; visits: string; amount: string }>`
+      select b.id, b.name, count(v.id) as visits, coalesce(sum(coalesce(v.amount_minor, v.eligible_amount_minor)), 0) as amount
+      from branches b join visits v on v.tenant_id = b.tenant_id and v.branch_id = b.id
+      where b.tenant_id = ${tid} and v.status = 'confirmed' and v.occurred_at >= ${q.from} and v.occurred_at < ${q.to}
+        and (v.amount_minor is not null or v.eligible_amount_minor is not null)
+      group by b.id, b.name order by 4 desc`.execute(tx);
+    const r = rows[0]!;
+    const visits = n(r.visits);
+    const customers = n(r.customers);
+    // The amount paid when entered, otherwise the eligible amount (per-amount programs).
+    const { rows: tot } = await sql<{ spend: string }>`
+      select coalesce(sum(coalesce(amount_minor, eligible_amount_minor)), 0) as spend from visits
+      where tenant_id = ${tid} and status = 'confirmed' and occurred_at >= ${q.from} and occurred_at < ${q.to}`.execute(tx);
+    const spend = n(tot[0]!.spend);
+    return ok({
+      currency: f.currency,
+      visitsWithAmount: visits,
+      customers,
+      spendMinor: spend,
+      amountMinor: n(r.amount),
+      eligibleAmountMinor: n(r.eligible),
+      averagePerVisitMinor: visits ? Math.round(spend / visits) : null,
+      averagePerCustomerMinor: customers ? Math.round(spend / customers) : null,
+      byBranch: branches.map((b) => ({ id: b.id, name: b.name, visits: n(b.visits), spendMinor: n(b.amount) })),
+    });
+  });
+}
+
+/**
+ * GET /t/{slug}/analytics/reviews (§17 [V2.1]): pending visits by flag, older than 7 days, median time to
+ * review (basic); amount overrides by direction and staff member and the flagged-amount rate (advanced).
+ */
+export function reviewStats(db: Kysely<Database>, t: TenantContext, userId: string, q: { from: Date; to: Date }) {
+  return withTenantTx(db, ctxOf(t, userId), async (tx, now) => {
+    const advanced = hasFeature(await effectiveEntitlements(tx, t.tenantId, now), 'analytics_advanced');
+    const tid = t.tenantId;
+    const [pending, reviewed] = await Promise.all([
+      sql<{ flag: string; count: string; old: string }>`
+        select f.flag, count(*) as count, count(*) filter (where v.occurred_at <= now() - interval '7 days') as old
+        from visits v cross join lateral unnest(v.review_flags) as f(flag)
+        where v.tenant_id = ${tid} and v.review_status = 'pending' group by f.flag`.execute(tx),
+      sql<{ reviewed: string; median_hours: string | null }>`
+        select count(*) as reviewed,
+               percentile_cont(0.5) within group (order by extract(epoch from reviewed_at - occurred_at) / 3600) as median_hours
+        from visits where tenant_id = ${tid} and reviewed_at is not null and reviewed_at >= ${q.from} and reviewed_at < ${q.to}`.execute(tx),
+    ]);
+    const totals = await sql<{ total: string; old: string }>`
+      select count(*) as total, count(*) filter (where occurred_at <= now() - interval '7 days') as old
+      from visits where tenant_id = ${tid} and review_status = 'pending'`.execute(tx);
+    let overrides: null | { total: number; increased: number; decreased: number; flaggedAmountRate: number | null; byMember: { id: string; name: string; increased: number; decreased: number }[] } = null;
+    if (advanced) {
+      const { rows: o } = await sql<{ id: string | null; name: string | null; increased: string; decreased: string }>`
+        select v.recorded_by_membership_id as id, m.display_name as name,
+               count(*) filter (where v.eligible_amount_minor > v.suggested_eligible_amount_minor) as increased,
+               count(*) filter (where v.eligible_amount_minor < v.suggested_eligible_amount_minor) as decreased
+        from visits v left join v_member_profiles m on m.tenant_id = v.tenant_id and m.membership_id = v.recorded_by_membership_id
+        where v.tenant_id = ${tid} and v.amount_source = 'override' and v.occurred_at >= ${q.from} and v.occurred_at < ${q.to}
+        group by v.recorded_by_membership_id, m.display_name order by 3 desc, 4 desc`.execute(tx);
+      const { rows: rate } = await sql<{ with_amount: string; flagged: string }>`
+        select count(*) as with_amount,
+               count(*) filter (where review_flags && array['above_review_threshold','amount_increased']::text[]) as flagged
+        from visits where tenant_id = ${tid} and occurred_at >= ${q.from} and occurred_at < ${q.to} and eligible_amount_minor is not null`.execute(tx);
+      const inc = o.reduce((a, x) => a + n(x.increased), 0);
+      const dec = o.reduce((a, x) => a + n(x.decreased), 0);
+      const withAmount = n(rate[0]!.with_amount);
+      overrides = {
+        total: inc + dec,
+        increased: inc,
+        decreased: dec,
+        flaggedAmountRate: withAmount ? n(rate[0]!.flagged) / withAmount : null,
+        byMember: o.map((x) => ({ id: x.id ?? '', name: x.name ?? '—', increased: n(x.increased), decreased: n(x.decreased) })),
+      };
+    }
+    const med = reviewed.rows[0]!.median_hours;
+    return ok({
+      pending: n(totals.rows[0]!.total),
+      pendingOlderThan7d: n(totals.rows[0]!.old),
+      pendingByFlag: Object.fromEntries(pending.rows.map((r) => [r.flag, { count: n(r.count), olderThan7d: n(r.old) }])),
+      reviewed: n(reviewed.rows[0]!.reviewed),
+      medianHoursToReview: med === null ? null : Math.round(Number(med) * 10) / 10,
+      overrides,
+      advanced,
     });
   });
 }

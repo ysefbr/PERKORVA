@@ -29,6 +29,7 @@ import { ensureProgram } from './program.service.js';
 import { loyaltyFor } from './progress.js';
 import { engineContext, liveSequenceTail, loadVersions, loadVoidState, lockCycles, persistPlan, type ProgramVersions, type Tx } from './store.js';
 import type { VisitBody } from './loyalty.schemas.js';
+import { notifyRewardsIssued } from '../../core/events/notification-signals.js';
 
 export interface RequestMeta {
   ip: string | null;
@@ -317,6 +318,7 @@ export async function recordVisit(db: Kysely<Database>, t: TenantContext, userId
       for (const r of plan?.rewardsInserted ?? []) {
         await recordAudit(tx, { ...audit, action: 'reward.issued', targetType: 'reward', targetId: r.id, metadata: { visitId, cycleId: r.cycleId, type: r.definition.type } });
       }
+      await notifyRewardsIssued(tx, t.tenantId, (plan?.rewardsInserted ?? []).map((r) => r.id));
       const loyalty = (await loyaltyFor(tx, t.tenantId, [body.customerId], locale)).get(body.customerId)!;
       return ok(
         {

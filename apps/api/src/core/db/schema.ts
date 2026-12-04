@@ -940,6 +940,27 @@ export interface WalletProviderHealthTable {
   updated_at: Generated<Date>;
 }
 
+export interface NotificationsTable {
+  id: string;
+  tenant_id: string;
+  customer_id: string | null;
+  recipient_user_id: string | null;
+  recipient_type: 'customer' | 'staff' | 'owner';
+  channel: 'email' | 'sms' | 'whatsapp';
+  template_key: string;
+  locale: 'fr' | 'ar' | 'en';
+  dedupe_key: string;
+  status: WithDefault<'queued' | 'suppressed' | 'sent' | 'failed'>;
+  suppression_reason: 'no_consent' | 'tenant_disabled' | 'not_entitled' | 'quiet_hours_expired' | 'no_address' | 'obsolete' | null;
+  destination_hash: Buffer | null;
+  provider_message_id: string | null;
+  error: string | null;
+  scheduled_for: WithDefault<Date>;
+  sent_at: Date | null;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
 export interface Database {
   users: UsersTable;
   sessions: SessionsTable;
@@ -998,4 +1019,5 @@ export interface Database {
   wallet_registrations: WalletRegistrationsTable;
   wallet_update_logs: WalletUpdateLogsTable;
   wallet_provider_health: WalletProviderHealthTable;
+  notifications: NotificationsTable;
 }

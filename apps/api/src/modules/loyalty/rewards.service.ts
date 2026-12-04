@@ -11,6 +11,7 @@ import { ensureProgram } from './program.service.js';
 import { loyaltyFor } from './progress.js';
 import { engineContext, liveSequenceTail, loadVersions, lockCycles, persistPlan, toEntry, type Tx } from './store.js';
 import { walletCustomerChanged } from '../../core/events/wallet-signals.js';
+import { notifyRewardsIssued } from '../../core/events/notification-signals.js';
 
 export interface RequestMeta {
   ip: string | null;
@@ -215,6 +216,7 @@ export async function adjustPoints(db: Kysely<Database>, t: TenantContext, userI
         metadata: { points: body.points, kind: body.kind, groupId: adjustment.groupId, before, after: loyalty.progress?.earnedPoints ?? 0, rewardsIssued: plan.rewardsInserted.length, relatedVisitId: body.relatedVisitId ?? null },
       });
       for (const r of plan.rewardsInserted) await recordAudit(tx, { ...audit, action: 'reward.issued', targetType: 'reward', targetId: r.id, metadata: { adjustmentGroupId: adjustment.groupId } });
+      await notifyRewardsIssued(tx, t.tenantId, plan.rewardsInserted.map((r) => r.id));
       return ok({ entries: plan.entries.map((e) => ({ id: e.id, cycleId: e.cycleId, points: e.points })), rewardsIssued: plan.rewardsInserted.length, progress: loyalty.progress }, 201);
     }),
   );

@@ -102,3 +102,49 @@ describe('audit query (B-18) and enriched lists', () => {
     });
   });
 });
+
+describe('advanced analytics (P12, §17)', () => {
+  it('spend, override directions per member, flagged-amount rate, reviews and visit totals', async () => {
+    const b = await loyaltyBusiness(t, { plan: 'business', services: [{ name: 'Fixed', priceType: 'fixed', priceMinor: 25000 }], rules: perAmount({ requiredPoints: 1000, amountReviewThresholdMinor: 100000 }) });
+    const c1 = await addCustomer(t, b);
+    const c2 = await addCustomer(t, b, 'Nour');
+    const line = [{ serviceId: b.services.Fixed!, quantity: 1 }];
+    await visit(t, b, c1, { lines: line, eligibleAmountMinor: 25000 }); // suggested
+    await visit(t, b, c1, { lines: line, eligibleAmountMinor: 30000, amountOverrideReason: 'extra product' }); // increased → flagged
+    await visit(t, b, c2, { lines: line, eligibleAmountMinor: 20000, amountOverrideReason: 'loyal discount' }); // decreased
+    await post(t, b, '/customers/' + c2 + '/loyalty-adjustments', { points: 5, kind: 'goodwill', reason: 'sorry for the wait' });
+
+    const spend = await get(b, '/analytics/spend');
+    expect(spend.status).toBe(200);
+    expect(spend.body).toMatchObject({ currency: 'TND', visitsWithAmount: 3, customers: 2, spendMinor: 75000, averagePerVisitMinor: 25000, averagePerCustomerMinor: 37500 });
+    expect(spend.body.byBranch).toEqual([{ id: b.branchId, name: expect.any(String), visits: 3, spendMinor: 75000 }]);
+
+    const rv = await get(b, '/analytics/reviews');
+    expect(rv.status).toBe(200);
+    expect(rv.body).toMatchObject({ pending: 1, pendingOlderThan7d: 0, pendingByFlag: { amount_increased: { count: 1, olderThan7d: 0 } }, reviewed: 0, medianHoursToReview: null });
+    expect(rv.body.overrides).toMatchObject({ total: 2, increased: 1, decreased: 1, flaggedAmountRate: 1 / 3 });
+    expect(rv.body.overrides.byMember).toEqual([{ id: expect.any(String), name: expect.any(String), increased: 1, decreased: 1 }]);
+    const pending = (await get(b, '/visits?reviewStatus=pending')).body.items[0];
+    await post(t, b, `/visits/${pending.id}/review`, {});
+    const after = await get(b, '/analytics/reviews');
+    expect(after.body).toMatchObject({ pending: 0, reviewed: 1 });
+    expect(after.body.medianHoursToReview).toBeGreaterThanOrEqual(0);
+
+    const vs = await get(b, '/analytics/visits');
+    expect(vs.body.totals).toMatchObject({ visits: 3, points: 75, adjustmentsGiven: 5, adjustmentsRemoved: 0 });
+    expect(vs.body.byService).toEqual([{ id: b.services.Fixed, name: 'Fixed', visits: 3, quantity: 3 }]);
+    expect(vs.body.byBranch[0]).toMatchObject({ id: b.branchId, visits: 3 });
+    const rw = await get(b, '/analytics/rewards');
+    expect(rw.body.cycleCompletion).toEqual({ started: 0, completed: 0, rate: null }); // no cycle is 90 days old
+  });
+
+  it('spend needs analytics_advanced; review overrides are hidden without it', async () => {
+    const s = await loyaltyBusiness(t, { plan: 'starter', rules: perVisit() });
+    const spend = await get(s, '/analytics/spend');
+    expect([spend.status, spend.body.code]).toEqual([402, 'FEATURE_NOT_IN_PLAN']);
+    const rv = await get(s, '/analytics/reviews');
+    expect(rv.status).toBe(200);
+    expect(rv.body).toMatchObject({ advanced: false, overrides: null });
+    expect((await get(s, '/analytics/rewards')).body.cycleCompletion).toBeNull();
+  });
+});

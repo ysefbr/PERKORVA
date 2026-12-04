@@ -2,7 +2,7 @@ import { Alert, Badge, Button, Field, Input, Select, Skeleton, Tabs } from '@lp/
 import { useInfiniteQuery, useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { api, newIdempotencyKey } from '../../lib/api.js';
 import { errorMessage } from '../../lib/forms.js';
 import { formatDateTime } from '../../lib/format.js';
@@ -44,7 +44,9 @@ export function Visits() {
   const members = useMembers(slug, can(d, 'staff:read'));
   const roster = useRoster(slug);
   const reviewer = can(d, 'visits:review');
-  const [tab, setTab] = useState<'all' | 'review'>('all');
+  const [params] = useSearchParams();
+  // The weekly owner digest links to ?tab=review (§11.16).
+  const [tab, setTab] = useState<'all' | 'review'>(reviewer && params.get('tab') === 'review' ? 'review' : 'all');
   const [f, setF] = useState({ from: '', to: '', branchId: '', memberId: '', staffMemberId: '', status: '' });
   const [dialog, setDialog] = useState<Dialog>(null);
 

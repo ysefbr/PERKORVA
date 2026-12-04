@@ -14,7 +14,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run --config vitest.config.ts",
     "test:db": "vitest run --config vitest.db.config.ts",
-    "create-platform-admin": "node --conditions=source --import tsx src/create-platform-admin.ts"
+    "create-platform-admin": "node --conditions=source --import tsx src/create-platform-admin.ts",
+    "test:perf": "vitest run --config vitest.perf.config.ts"
   },
   "dependencies": {
     "@lp/contracts": "*",

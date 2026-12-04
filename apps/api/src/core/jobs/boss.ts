@@ -31,6 +31,12 @@ export const QUEUES = [
   'wallet.reconcile',
   'wallet.cert_check',
   'wallet.dead_letter',
+  // P12 notifications (§16, §18.6)
+  'notify.reward_unlocked',
+  'notify.send',
+  'notify.review_digest',
+  'loyalty.reward_expiring_reminders',
+  'maintenance.purge_notifications',
 ] as const;
 export type QueueName = (typeof QUEUES)[number];
 
@@ -51,6 +57,11 @@ export const QUEUE_OPTIONS: Partial<Record<QueueName, Omit<PgBoss.Queue, 'name'>
   'wallet.reconcile': { retryLimit: 3, retryDelay: 60, retryBackoff: true },
   'wallet.cert_check': { retryLimit: 3, retryDelay: 60, retryBackoff: true },
   'wallet.dead_letter': { retentionDays: 30 },
+  'notify.reward_unlocked': { policy: 'short', retryLimit: 5, retryDelay: 30, retryBackoff: true },
+  'notify.send': { policy: 'short', retryLimit: 5, retryDelay: 60, retryBackoff: true },
+  'notify.review_digest': { retryLimit: 3, retryDelay: 300, retryBackoff: true },
+  'loyalty.reward_expiring_reminders': { retryLimit: 3, retryDelay: 300, retryBackoff: true },
+  'maintenance.purge_notifications': { retryLimit: 3, retryDelay: 600 },
 };
 
 export function createBoss(connectionString: string, options: { migrate: boolean; supervise?: boolean; schedule?: boolean }): PgBoss {

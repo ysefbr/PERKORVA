@@ -14,6 +14,9 @@ import type { JobQueue } from '../jobs/boss.js';
 type Tx = Transaction<Database>;
 let queue: JobQueue | null = null;
 
+/** The process's signal queue (also used by notification signals). */
+export const signalQueue = (): JobQueue | null => queue;
+
 /** Returns a function restoring the previous queue (tests). */
 export function setWalletSignalQueue(q: JobQueue | null): () => void {
   const previous = queue;

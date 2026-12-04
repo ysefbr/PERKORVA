@@ -1,4 +1,5 @@
 import type { Logger } from 'pino';
+import { renderEmail, type TemplateKey } from './templates.js';
 
 /**
  * Transactional email (plan §16). The real provider is decision DEC-13 / EXT-08; until then the
@@ -6,15 +7,7 @@ import type { Logger } from 'pino';
  */
 export interface EmailMessage {
   to: string;
-  template:
-    | 'email_verify'
-    | 'password_reset'
-    | 'invitation'
-    | 'billing_invoice_issued'
-    | 'billing_payment_received'
-    | 'billing_payment_failed'
-    | 'billing_trial_ending'
-    | 'billing_past_due';
+  template: TemplateKey;
   locale: 'fr' | 'ar' | 'en';
   link: string;
   /** Template variables (e.g. the business name of an invitation). */
@@ -39,8 +32,9 @@ export class LogEmailSender implements EmailSender {
   constructor(private readonly logger: Logger) {}
   async send(message: EmailMessage): Promise<void> {
     // Debug level only: the link contains a single-use token.
-    this.logger.debug({ template: message.template, locale: message.locale, devLink: message.link }, 'email (log mode)');
-    this.logger.info({ template: message.template }, 'email queued (log mode)');
+    const rendered = renderEmail(message.template, message.locale, message.link, message.params);
+    this.logger.debug({ template: message.template, locale: message.locale, devLink: message.link, subject: rendered.subject, text: rendered.text }, 'email (log mode)');
+    this.logger.info({ template: message.template, subject: rendered.subject }, 'email queued (log mode)');
   }
 }
 
