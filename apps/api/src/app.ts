@@ -4,6 +4,7 @@ import type { Logger } from 'pino';
 import { authenticate, cors, originGuard, requireSession } from './core/auth/middleware.js';
 import { errorHandler, notFoundHandler } from './core/http/problem.js';
 import { requestContext } from './core/http/request-context.js';
+import { publicContactRouter, type ContactDeps } from './modules/contact/index.js';
 import type { HttpMetrics } from './core/observability/http-metrics.js';
 import { meRouter, platformAuthRouter, tenantAuthRouter } from './modules/auth/auth.routes.js';
 import type { AuthDeps } from './modules/auth/auth.service.js';
@@ -44,13 +45,15 @@ export interface AppDeps {
   wallet?: Omit<WalletDeps, 'db'>;
   /** Request counters for the 5xx-rate and latency alerts (§27.4). */
   metrics?: HttpMetrics;
+  /** Public website contact form (P15.4, tenant surface). */
+  contact?: Omit<ContactDeps, 'db' | 'email'>;
 }
 
 /**
  * Builds the HTTP app for one surface (plan §3.1, §3.3, §4). SURFACE=tenant serves api.DOMAIN;
  * SURFACE=platform serves admin-api.DOMAIN and mounts ONLY /api/v1/platform/*.
  */
-export function buildApp({ surface, logger, ping, auth, customers, billing, platform, wallet, metrics }: AppDeps): Express {
+export function buildApp({ surface, logger, ping, auth, customers, billing, platform, wallet, metrics, contact }: AppDeps): Express {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
@@ -97,6 +100,7 @@ export function buildApp({ surface, logger, ping, auth, customers, billing, plat
       app.use('/api/v1/wallet/apple', passkitRouter(walletDeps));
     }
     if (customerDeps) app.use('/api/v1/public/join', publicJoinRouter(customerDeps));
+    if (surface === 'tenant' && contact) app.use('/api/v1/public/contact', publicContactRouter({ ...contact, db: auth.db, email: auth.email }));
     // Session-cookie surfaces: credentialed CORS for one origin, exact-Origin guard, session loading.
     // Public card endpoints and webhooks (later phases) are mounted OUTSIDE this chain (§4.4).
     app.use(base, cors(auth.config), originGuard(auth.config), authenticate(auth.db, auth.config));

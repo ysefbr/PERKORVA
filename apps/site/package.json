@@ -1,0 +1,32 @@
+{
+  "name": "@lp/site",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Public website (plan §28 P15): static pre-rendered pages in fr/ar/en, vanilla islands, no cookies.",
+  "scripts": {
+    "snapshot": "node --import tsx scripts/snapshot.ts",
+    "build": "npm run typecheck && npm run build -w @lp/contracts -w @lp/ui --prefix ../.. && npm run snapshot && vite build && node --import tsx scripts/prerender.tsx",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "preview": "node --import tsx scripts/serve.ts",
+    "test": "vitest run",
+    "test:dist": "vitest run test/dist.test.ts"
+  },
+  "dependencies": {
+    "@lp/contracts": "*",
+    "@lp/ui": "*",
+    "@sentry/browser": "^11.23.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "tailwindcss": "^4.1.0",
+    "tsx": "^4.20.0",
+    "vite": "^7.0.0",
+    "vitest": "^5.1.2"
+  }
+}

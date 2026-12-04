@@ -10,7 +10,7 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const APPS = ['web', 'card', 'admin'];
+const APPS = ['web', 'card', 'admin', 'site'];
 const RULES = [
   { name: 'private key', re: /-----BEGIN [A-Z ]*PRIVATE KEY-----/ },
   { name: 'certificate', re: /-----BEGIN CERTIFICATE-----/ },

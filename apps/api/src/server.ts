@@ -8,6 +8,7 @@ import { createDb } from './core/db/pool.js';
 import { createBoss, pgBossQueue } from './core/jobs/boss.js';
 import { LocalObjectStore } from './core/storage/object-store.js';
 import { CaptureEmailSender, FileEmailSender, LogEmailSender } from './core/email/email.js';
+import { setLegalSiteUrl } from './core/email/templates.js';
 import { createLogger } from './core/logging/logger.js';
 import { providerFromEnv } from './modules/billing/index.js';
 import { setWalletSignalQueue } from './core/events/wallet-signals.js';
@@ -78,7 +79,10 @@ function boot() {
   const { db: _db, ...wallet } = walletFromEnv(env, { db: handle.db, tokens: customers.tokens, jobs: customers.jobs, logger });
   // §18.1: loyalty, customer and tenant writes signal wallet changes inside their transactions.
   setWalletSignalQueue(customers.jobs);
-  return { env, logger, handle, auth: { db: handle.db, config, email }, customers, billing, wallet };
+  // P15: the website's contact form and the privacy link in email footers.
+  setLegalSiteUrl(env.SITE_ORIGIN ?? null);
+  const contact = { captcha: customers.captcha, inbox: env.CONTACT_INBOX ?? null, siteOrigin: env.SITE_ORIGIN ?? null, logger };
+  return { env, logger, handle, auth: { db: handle.db, config, email }, customers, billing, wallet, contact };
 }
 
 const booted = boot();
@@ -95,6 +99,7 @@ const app = buildApp({
   auth,
   ...('customers' in booted ? { customers: booted.customers } : {}),
   ...('wallet' in booted ? { wallet: booted.wallet } : {}),
+  ...('contact' in booted ? { contact: booted.contact } : {}),
   billing: booted.billing,
   ...('platform' in booted ? { platform: booted.platform } : {}),
   ping: async () => {

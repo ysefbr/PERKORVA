@@ -1,4 +1,10 @@
 import { Alert, CategoryIcon, LanguageSwitcher, Spinner } from '@lp/ui';
+import { LegalLinks } from '@lp/ui';
+import i18next from 'i18next';
+
+/** Public website (P15) for the legal links; unset until DEC-02. */
+const SITE_URL = import.meta.env.VITE_SITE_URL as string | undefined;
+const i18nLocale = () => i18next.language;
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -102,6 +108,7 @@ export function Shell() {
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-6">
         <Outlet context={d} />
       </main>
+      <LegalLinks siteUrl={SITE_URL} locale={i18nLocale()} className="mx-auto px-4 pb-4" />
     </div>
   );
 }

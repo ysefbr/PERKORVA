@@ -22,6 +22,9 @@ export const RULES = {
   invitationPerIp: { name: 'invitation:ip', limit: 30, windowSeconds: 3600 },
   /** §19.9: public self sign-up, 5 per hour per IP. */
   joinPerIp: { name: 'join:ip', limit: 5, windowSeconds: 3600 },
+  /** P15.4: website contact form, 5 per hour and 20 per day per IP. */
+  contactPerIpHour: { name: 'contact:ip:h', limit: 5, windowSeconds: 3600 },
+  contactPerIpDay: { name: 'contact:ip:d', limit: 20, windowSeconds: 86_400 },
 } as const satisfies Record<string, RateLimitRule>;
 
 export async function hitRateLimit(

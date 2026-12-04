@@ -7,10 +7,14 @@ import { fileURLToPath } from 'node:url';
  * headers (scripts/security-headers.mjs). Ports are unusual on purpose (no clash with `npm run dev:*`).
  */
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-export const PORTS = { api: 3290, web: 5290, card: 5291 } as const;
+export const PORTS = { api: 3290, web: 5290, card: 5291, site: 5292 } as const;
 export const API = `http://localhost:${PORTS.api}`;
 export const WEB = `http://localhost:${PORTS.web}`;
 export const CARD = `http://localhost:${PORTS.card}`;
+export const SITE = `http://localhost:${PORTS.site}`;
+export const CONTACT_INBOX = 'sales@e2e.invalid';
+/** A category created as data only (like one added in the admin console), to prove the site needs no code for it. */
+export const DATA_CATEGORY = { code: 'e2e_generic', name: { fr: 'Activité générique', ar: 'نشاط عام', en: 'Generic activity' } };
 export const OUTBOX = join(ROOT, '.data', 'e2e', 'outbox');
 
 const PG = process.env.E2E_PG ?? 'localhost:54329';
@@ -36,6 +40,8 @@ export const apiEnv: Record<string, string> = {
   APP_ORIGIN: WEB,
   PUBLIC_APP_URL: WEB,
   CARD_APP_URL: CARD,
+  SITE_ORIGIN: SITE,
+  CONTACT_INBOX,
   PUBLIC_API_URL: API,
   CSRF_SECRET: b64(9),
   MFA_ENCRYPTION_KEY_V1: b64(9),

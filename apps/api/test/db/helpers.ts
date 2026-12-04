@@ -53,6 +53,9 @@ export const FAKE_SECRET = 'test-fake-gateway-secret-0123456789';
 export const API_URL = 'https://api.test.invalid';
 
 export const CARD_APP_URL = 'https://card.test.invalid';
+/** Public website origin and sales inbox (P15 contact form). */
+export const SITE_ORIGIN = 'https://site.test.invalid';
+export const CONTACT_INBOX = 'sales@test.invalid';
 /** Turnstile stand-in: this token passes, any other fails (no network in tests). */
 export const CAPTCHA_OK = 'turnstile-test-pass';
 const FAKE_CAPTCHA = { verify: async (token: string) => token === CAPTCHA_OK };
@@ -94,6 +97,7 @@ export function tenantApp(
     customers: { tokens, cardAppUrl: CARD_APP_URL, store, jobs, captcha: FAKE_CAPTCHA },
     billing: billingNoDb,
     wallet: walletNoDb,
+    contact: { captcha: FAKE_CAPTCHA, inbox: CONTACT_INBOX, siteOrigin: SITE_ORIGIN },
   });
   const restoreSignals = setWalletSignalQueue(jobs);
   const handle: DbHandle = {

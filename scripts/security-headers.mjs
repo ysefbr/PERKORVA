@@ -16,8 +16,8 @@ import { fileURLToPath } from 'node:url';
 const TURNSTILE = 'https://challenges.cloudflare.com';
 
 /**
- * @param {'web' | 'card' | 'admin'} app
- * @param {{ api: string; assets?: string; sentry?: string }} origins exact origins (scheme://host[:port])
+ * @param {'web' | 'card' | 'admin' | 'site'} app
+ * @param {{ api: string; assets?: string; sentry?: string; host?: string; noindex?: boolean }} origins exact origins (scheme://host[:port])
  * @returns {{ source: string; headers: { key: string; value: string }[] }[]}
  */
 export function headersFor(app, origins) {
@@ -40,6 +40,24 @@ export function headersFor(app, origins) {
     for (const [k, v] of Object.entries(extra)) d[k] = [...(d[k]?.filter((x) => x !== "'none'") ?? []), ...v];
     return Object.entries(d).map(([k, v]) => `${k} ${[...new Set(v)].join(' ')}`).join('; ');
   };
+  if (app === 'site') {
+    // Public website (P15.7): Turnstile on the contact form, no cookies, HSTS without includeSubDomains or
+    // preload until every subdomain serves HTTPS; staging sends X-Robots-Tag noindex.
+    return [
+      {
+        source: '/(.*)',
+        headers: [
+          { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+          { key: 'Content-Security-Policy', value: csp({ 'script-src': [TURNSTILE], 'frame-src': [TURNSTILE], 'connect-src': [TURNSTILE] }) },
+          ...(origins.noindex ? [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] : []),
+        ],
+      },
+    ];
+  }
   const common = [
     { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' },
     { key: 'X-Content-Type-Options', value: 'nosniff' },
@@ -67,6 +85,21 @@ export function headersForPath(app, origins, path) {
 
 /** Full vercel.json: headers, SPA fallback; the card's service worker must never be cached. */
 export function vercelConfig(app, origins) {
+  if (app === 'site') {
+    // Static pages (P15.2): www → apex, / → /{locale}/ by Accept-Language (fr by default), 404.html.
+    const host = origins.host;
+    return {
+      $schema: 'https://openapi.vercel.sh/vercel.json',
+      trailingSlash: true,
+      headers: [...headersFor(app, origins), { source: '/', headers: [{ key: 'Vary', value: 'Accept-Language' }] }],
+      redirects: [
+        ...(host ? [{ source: '/(.*)', has: [{ type: 'host', value: `www.${host}` }], destination: `https://${host}/$1`, permanent: true }] : []),
+        { source: '/', has: [{ type: 'header', key: 'accept-language', value: '(?i)^ar.*' }], destination: '/ar/', permanent: false },
+        { source: '/', has: [{ type: 'header', key: 'accept-language', value: '(?i)^en.*' }], destination: '/en/', permanent: false },
+        { source: '/', destination: '/fr/', permanent: false },
+      ],
+    };
+  }
   const headers = headersFor(app, origins);
   if (app === 'card') headers.push({ source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache' }] });
   return {
@@ -92,9 +125,11 @@ if (isMain) {
   const sentry = arg('sentry');
   const root = join(dirname(fileURLToPath(import.meta.url)), '..');
   const assets = `https://${prefix}assets.${domain}`;
-  for (const [app, api] of [['web', `https://${prefix}api.${domain}`], ['card', `https://${prefix}api.${domain}`], ['admin', `https://${prefix}admin-api.${domain}`]]) {
+  const site = prefix ? `${prefix.replace(/-$/, '')}.${domain}` : domain;
+  for (const [app, api] of [['web', `https://${prefix}api.${domain}`], ['card', `https://${prefix}api.${domain}`], ['admin', `https://${prefix}admin-api.${domain}`], ['site', `https://${prefix}api.${domain}`]]) {
     const file = join(root, 'apps', app, 'vercel.json');
-    writeFileSync(file, JSON.stringify(vercelConfig(app, { api, assets, ...(sentry ? { sentry } : {}) }), null, 2) + '\n');
+    const extra = app === 'site' ? { host: site, noindex: !!prefix } : {};
+    writeFileSync(file, JSON.stringify(vercelConfig(app, { api, assets, ...(sentry ? { sentry } : {}), ...extra }), null, 2) + '\n');
     console.log(`wrote ${file}`);
   }
 }

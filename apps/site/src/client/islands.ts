@@ -1,0 +1,97 @@
+/**
+ * The site's only client code (plan §P15.2 "islands"): no framework, a few kilobytes. Each island is an
+ * element with `data-island`, already rendered as HTML at build time; this script only adds behaviour.
+ */
+interface TurnstileApi {
+  render(el: HTMLElement, opts: { sitekey: string; callback: (token: string) => void; 'expired-callback'?: () => void }): string;
+  reset(id?: string): void;
+}
+
+// Mobile menu
+for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-island="menu"]')) {
+  const nav = document.getElementById(btn.getAttribute('aria-controls') ?? '');
+  btn.addEventListener('click', () => {
+    const open = btn.getAttribute('aria-expanded') !== 'true';
+    btn.setAttribute('aria-expanded', String(open));
+    nav?.classList.toggle('hidden', !open);
+  });
+}
+
+// Monthly / yearly prices
+for (const group of document.querySelectorAll<HTMLElement>('[data-island="price-toggle"]')) {
+  const buttons = [...group.querySelectorAll<HTMLButtonElement>('button[data-interval]')];
+  for (const b of buttons) {
+    b.addEventListener('click', () => {
+      const interval = b.dataset.interval;
+      for (const x of buttons) x.setAttribute('aria-checked', String(x === b));
+      for (const p of document.querySelectorAll<HTMLElement>('[data-interval-price]')) p.hidden = p.dataset.intervalPrice !== interval;
+    });
+  }
+}
+
+// Contact form (P15.4): Turnstile, then POST /public/contact; the direct contacts stay visible.
+const form = document.querySelector<HTMLFormElement>('form[data-island="contact"]');
+if (form) {
+  const show = (name: string | null) => {
+    for (const m of form.querySelectorAll<HTMLElement>('[data-msg]')) m.hidden = m.dataset.msg !== name;
+  };
+  let token = '';
+  let widget: string | undefined;
+  const slot = form.querySelector<HTMLElement>('[data-turnstile]');
+  const w = window as unknown as { turnstile?: TurnstileApi };
+  const mount = () => {
+    if (!slot || !w.turnstile || widget) return;
+    widget = w.turnstile.render(slot, { sitekey: form.dataset.sitekey ?? '', callback: (t) => (token = t), 'expired-callback': () => (token = '') });
+  };
+  const s = document.createElement('script');
+  s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+  s.async = true;
+  s.onload = mount;
+  document.head.appendChild(s);
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    show(null);
+    const data = Object.fromEntries(new FormData(form)) as Record<string, string>;
+    const body: Record<string, string> = { name: data.name ?? '', businessName: data.businessName ?? '', email: data.email ?? '', message: data.message ?? '', locale: data.locale ?? 'fr', turnstileToken: token };
+    if (data.categoryCode) body.categoryCode = data.categoryCode;
+    if (data.phone?.trim()) body.phone = data.phone.trim();
+    if (!form.checkValidity() || !token) {
+      show('invalid');
+      return;
+    }
+    const button = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    const label = button.textContent;
+    button.disabled = true;
+    button.textContent = button.dataset.sending ?? label;
+    try {
+      const res = await fetch(`${form.dataset.api ?? ''}/api/v1/public/contact`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), credentials: 'omit' });
+      if (res.status === 202) {
+        form.reset();
+        show('sent');
+      } else show(res.status === 400 ? 'invalid' : 'failed');
+    } catch {
+      show('failed');
+    } finally {
+      button.disabled = false;
+      button.textContent = label;
+      token = '';
+      w.turnstile?.reset(widget);
+    }
+  });
+}
+
+// Error tracking, only when configured (§27.4); the SDK is a separate chunk.
+const dsn = document.documentElement.dataset.sentryDsn;
+if (dsn) {
+  void Promise.all([import('@sentry/browser'), import('@lp/ui/error-reporting')]).then(([Sentry, { scrubBrowserEvent }]) =>
+    Sentry.init({
+      dsn,
+      environment: document.documentElement.dataset.env ?? 'production',
+      tracesSampleRate: 0,
+      initialScope: { tags: { app: 'site' } },
+      beforeBreadcrumb: () => null,
+      beforeSend: (event) => scrubBrowserEvent(event),
+    }),
+  );
+}

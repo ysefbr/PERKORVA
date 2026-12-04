@@ -116,6 +116,9 @@ const schemas = {
     PUBLIC_API_URL: z.string().url().default('http://localhost:3000'),
     /** Signs 60-second Apple pass download tickets (§4.4, §12.2). */
     WALLET_TICKET_KEY: key32.optional(),
+    /** Public website (P15): its origin (contact-form CORS, legal links in emails) and the sales inbox. */
+    SITE_ORIGIN: origin.optional(),
+    CONTACT_INBOX: z.email().optional(),
     ...payments,
     ...wallet,
   }).superRefine((e, ctx) => {
@@ -152,6 +155,8 @@ const schemas = {
     TOKEN_PEPPER_V1: key32.optional(),
     QR_DERIVATION_KEY_V1: key32.optional(),
     CARD_APP_URL: z.string().url().optional(),
+    /** Public website origin (P15): privacy link in email footers. */
+    SITE_ORIGIN: origin.optional(),
     ...payments,
     ...wallet,
   }).superRefine((e, ctx) => {

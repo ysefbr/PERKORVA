@@ -12,6 +12,7 @@ import { applyServerErrors, errorMessage, slugify } from '../lib/forms.js';
 import { keys, useCategories } from '../lib/queries.js';
 import type { Tenant } from '../lib/types.js';
 import { Stepper } from './Stepper.js';
+import { clearSignupHint, signupHint } from '../lib/signup-hints.js';
 
 function Frame({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation();
@@ -34,6 +35,12 @@ export function CategoryStep() {
   const categories = useCategories();
   const [query, setQuery] = useState('');
   const items = (categories.data?.items ?? []).filter((c) => c.name.toLowerCase().includes(query.trim().toLowerCase()));
+  // P15.3: a category chosen on the website is preselected when it is active (unknown ones are ignored).
+  const hinted = signupHint('category');
+  if (hinted && categories.data) {
+    clearSignupHint('category');
+    if (categories.data.items.some((c) => c.code === hinted)) return <Navigate to={`/onboarding/business?category=${encodeURIComponent(hinted)}`} replace />;
+  }
   return (
     <Frame>
       <Stepper current="category" />

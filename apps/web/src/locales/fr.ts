@@ -234,6 +234,7 @@ export const fr = {
       brandingLater: 'Les couleurs de la carte se personnalisent dans les paramètres avec une offre qui l’inclut.',
     },
     plan: {
+      chosen: 'Choisie sur le site',
       title: 'Choisissez votre offre',
       subtitle: 'Commencez par un essai gratuit, sans moyen de paiement.',
       interval: 'Facturation',

@@ -118,6 +118,8 @@ export const ERROR_CODES = {
   TRANSIENT_CONFLICT: 503,
   WALLET_UNAVAILABLE: 503,
   GATEWAY_UNAVAILABLE: 503,
+  /** P15 contact form: no sales inbox configured, or the email provider failed. */
+  CONTACT_UNAVAILABLE: 503,
   // infrastructure (ADR 0002) and auth additions (ADR 0004)
   SESSION_NOT_FOUND: 404,
   ROUTE_NOT_FOUND: 404,

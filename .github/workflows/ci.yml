@@ -49,6 +49,8 @@ jobs:
       - name: Database tests (RLS, RBAC and route matrices, loyalty, §26.13–§26.16, restore check)
         run: npm run test:db
       - run: npm run build
+      - name: Public website checks on the build (links, 50 KB JavaScript budget, metadata, no cookies)
+        run: REQUIRE_DIST=1 npm run test:dist -w @lp/site
       - name: Bundle secret scan
         run: node scripts/scan-bundles.mjs
       - name: Secret scan

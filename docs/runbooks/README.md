@@ -15,6 +15,7 @@ paste secrets into tickets or chat.
 | [Payment provider outage](payment-provider-outage.md) | The gateway is down, webhooks stop, or payments go `needs_review` / unmatched |
 | [Wallet provider outage](wallet-provider-outage.md) | Apple or Google Wallet calls fail, passes stop updating, dead letters grow |
 | [Deadlock investigation](deadlock-investigation.md) | A `deadlocks` alert fired |
+| [Public website](public-website.md) | Deploying the site, plan or category changes, contact form problems |
 | [Load test](load-test.md) | Before launch and after changes to hot paths: the k6 run and how to read it |
 
 Related: [ADR 0016](../adr/0016-phase-13-hardening.md) (Phase 13 decisions), [security assessment](../security/pre-pentest-assessment.md).

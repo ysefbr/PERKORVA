@@ -14,6 +14,8 @@ export interface EmailMessage {
   link: string;
   /** Template variables (e.g. the business name of an invitation). */
   params?: Record<string, string>;
+  /** Reply-To header (contact requests: the visitor's address). */
+  replyTo?: string;
 }
 
 export interface EmailSender {

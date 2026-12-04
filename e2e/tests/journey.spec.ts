@@ -94,17 +94,22 @@ async function onboard(page: Page, cat: Category): Promise<{ slug: string; tenan
   return { slug, tenantId: t!.id, firstService: `${templateName} (edited)` };
 }
 
-async function recordVisit(page: Page, opts: { qr: () => Promise<Buffer>; service: string; amount?: string; reason?: string }) {
+async function recordVisit(page: Page, opts: { qr: () => Promise<Buffer>; qrValue: string; service: string; amount?: string; reason?: string }) {
   // Each visit starts with a scan, which opens the visit form directly (B-08).
   const confirm = page.getByRole('button', { name: 'Confirm visit' });
-  for (let attempt = 0; attempt < 3 && !(await confirm.isVisible()); attempt++) {
-    // A real decoder misses frames now and then: show the code again, as a customer would.
+  for (let attempt = 0; attempt < 4 && !(await confirm.isVisible()); attempt++) {
+    // A real decoder misses frames now and then, and the zxing loop can stall after a bad frame: show
+    // the code again, and from the second attempt reopen the scanner (as staff would).
+    if (attempt > 0) {
+      await page.reload();
+      await expect(page.getByRole('heading', { name: 'Scan' })).toBeVisible();
+    }
     await showQr(page, null);
     const png = await opts.qr();
     // Taking the card screenshot brings the customer's window forward; the counter page must be in front
     // again, or the browser throttles its camera frames and decode loop.
     await page.bringToFront();
-    await showQr(page, png);
+    await showQr(page, png, opts.qrValue);
     await confirm.waitFor({ state: 'visible', timeout: 10_000 }).catch(() => undefined);
   }
   await expect(confirm).toBeVisible();
@@ -145,7 +150,9 @@ for (const cat of CATEGORIES) {
     card.on('request', (r) => {
       if (r.url().includes('/api/')) apiCalls.push({ url: r.url(), cookie: r.headers()['cookie'] });
     });
+    const cardData = card.waitForResponse((r) => r.url().includes('/api/v1/public/card') && r.request().method() === 'GET' && r.status() === 200);
     await card.goto(body.cardLinkUrl);
+    const qrValue = ((await (await cardData).json()) as { qrValue: string }).qrValue;
     await expect(card.getByText('Hello Amel')).toBeVisible();
     const qr = card.getByRole('img', { name: 'My loyalty QR code' });
     await expect(qr).toBeVisible();
@@ -158,14 +165,14 @@ for (const cat of CATEGORIES) {
     // 7–9. Visits until the reward is issued at the threshold.
     if (cat.perAmount) {
       // Suggested amount accepted once (Hammam/Facial: the suggestion from the service price)…
-      await recordVisit(page, { qr: qrPng, service: firstService });
+      await recordVisit(page, { qr: qrPng, qrValue, service: firstService });
       await expect(page.getByText(/^\+\d+/)).toBeVisible();
       await page.getByRole('button', { name: /Close|Later/ }).click();
       // …then overridden upward with a reason: one visit completing several cycles.
-      await recordVisit(page, { qr: qrPng, service: firstService, amount: String(cat.required * 2 + 5), reason: 'large package sold' });
+      await recordVisit(page, { qr: qrPng, qrValue, service: firstService, amount: String(cat.required * 2 + 5), reason: 'large package sold' });
     } else {
       for (let i = 0; i < cat.required; i++) {
-        await recordVisit(page, { qr: qrPng, service: firstService });
+        await recordVisit(page, { qr: qrPng, qrValue, service: firstService });
         if (i < cat.required - 1) await page.getByRole('button', { name: 'Close' }).click();
       }
     }

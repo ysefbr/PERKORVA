@@ -234,6 +234,7 @@ export const en: Messages = {
       brandingLater: 'Card colours can be customised in settings with a plan that includes them.',
     },
     plan: {
+      chosen: 'Chosen on the website',
       title: 'Choose your plan',
       subtitle: 'Start with a free trial, no payment method needed.',
       interval: 'Billing',

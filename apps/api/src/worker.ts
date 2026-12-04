@@ -7,6 +7,7 @@ import { rotateTenantCredentials, runCustomerExport, tenantsWithStaleCredentials
 import { expireDueRewards, reconcileTenant, tenantsWithActivity } from './modules/loyalty/index.js';
 import { createLogger } from './core/logging/logger.js';
 import { CaptureEmailSender, FileEmailSender, LogEmailSender } from './core/email/email.js';
+import { setLegalSiteUrl } from './core/email/templates.js';
 import { pgBossQueue, workEach } from './core/jobs/boss.js';
 import {
   notifyOwners,
@@ -77,6 +78,7 @@ const billing: BillingDeps = {
   apiUrl: env.PUBLIC_API_URL,
   logger,
 };
+setLegalSiteUrl(env.SITE_ORIGIN ?? null); // P15: privacy link in email footers
 const email = env.EMAIL_MODE === 'capture' ? new CaptureEmailSender() : env.EMAIL_MODE === 'file' ? new FileEmailSender(env.EMAIL_OUTBOX_DIR) : new LogEmailSender(logger);
 await workEach<{ eventId: string; force?: boolean }>(boss, 'billing.process_payment_event', async (job) => {
   const outcome = await processPaymentEvent(billing, job.data.eventId, { force: job.data.force === true });

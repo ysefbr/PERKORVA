@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-import { API, apiEnv, CARD, PORTS, ROOT, WEB } from './env.js';
+import { API, apiEnv, CARD, PORTS, ROOT, SITE, WEB } from './env.js';
 
 /**
  * Plan §26.10 / §26.17 browser tests. One worker: the journeys share one API and database.
@@ -41,6 +41,15 @@ export default defineConfig({
     },
     preview('@lp/web', PORTS.web),
     preview('@lp/card', PORTS.card),
+    {
+      // The public website (P15): built from a snapshot of the running API, then served like Vercel.
+      command: `node -e "(async()=>{for(;;){try{if((await fetch('${API}/readyz')).ok)return}catch{}await new Promise(r=>setTimeout(r,500))}})()" && npm run build -w @lp/site && npm run preview -w @lp/site`,
+      cwd: ROOT,
+      url: `${SITE}/fr/`,
+      env: { SITE_API_URL: API, VITE_API_URL: API, VITE_APP_URL: WEB, SITE_URL: SITE, PORT: String(PORTS.site), SITE_CONTACT_EMAIL: 'contact@e2e.invalid', SITE_WHATSAPP: '21670000000' },
+      timeout: 300_000,
+      reuseExistingServer: !process.env.CI,
+    },
   ],
   metadata: { web: WEB, card: CARD },
 });

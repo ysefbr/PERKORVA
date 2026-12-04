@@ -3,7 +3,9 @@ import { Alert, Button, Field, Input } from '@lp/ui';
 import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { useEffect } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import { captureSignupHints } from '../lib/signup-hints.js';
 import { z } from 'zod';
 import { api } from '../lib/api.js';
 import { applyServerErrors, errorMessage } from '../lib/forms.js';
@@ -19,6 +21,12 @@ type Values = z.infer<typeof Schema>;
 export function Register() {
   const { t, i18n } = useTranslation();
   const form = useForm<Values>({ resolver: zodResolver(Schema) });
+  // P15.3: plan, category and language chosen on the public website (hints only).
+  const [params] = useSearchParams();
+  useEffect(() => {
+    const lang = captureSignupHints(params);
+    if (lang && lang !== i18n.language) void i18n.changeLanguage(lang);
+  }, [params, i18n]);
   const register = useMutation({
     mutationFn: (v: Values) => api('/auth/register', { method: 'POST', body: { ...v, locale: i18n.language } }),
     onError: (e) => applyServerErrors(e, form.setError, t),

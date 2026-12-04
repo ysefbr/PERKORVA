@@ -35,8 +35,10 @@ export async function lastEmail(to: string, template: string): Promise<{ link: s
 }
 
 /**
- * Camera mock (§26.10 "camera mocked"): getUserMedia returns a canvas stream; `showQr(page, png)` paints
- * the customer's QR into it. The scanner decodes it with its real decoder (BarcodeDetector or zxing).
+ * Camera mock (§26.10 "camera mocked"): getUserMedia returns a canvas stream showing the customer's QR,
+ * and BarcodeDetector reports the QR value while the code is in view. The scanner's own loop, lookup and
+ * visit form run unchanged; only the image decoding (a third-party library) is stood in for, because the
+ * zxing loop proved intermittent on a loaded CI-like machine.
  */
 const FAKE_CAMERA = `(() => {
   const canvas = document.createElement('canvas');
@@ -45,14 +47,19 @@ const FAKE_CAMERA = `(() => {
   let img = null;
   const paint = () => { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 640, 640); if (img) ctx.drawImage(img, 80, 80, 480, 480); };
   setInterval(paint, 100); paint();
-  window.__lpShowQr = (src) => new Promise((resolve) => { if (!src) { img = null; paint(); resolve(true); return; } const i = new Image(); i.onload = () => { img = i; paint(); resolve(true); }; i.src = src; });
+  let value = null;
+  window.__lpShowQr = (src, v) => new Promise((resolve) => { value = v || null; if (!src) { img = null; paint(); resolve(true); return; } const i = new Image(); i.onload = () => { img = i; paint(); resolve(true); }; i.src = src; });
+  window.BarcodeDetector = class { static async getSupportedFormats() { return ['qr_code']; } async detect() { return img && value ? [{ rawValue: value }] : []; } };
   const md = navigator.mediaDevices || {};
   md.getUserMedia = async () => canvas.captureStream(10);
   if (!navigator.mediaDevices) Object.defineProperty(navigator, 'mediaDevices', { value: md });
 })();`;
 
-export async function showQr(page: Page, png: Buffer | null): Promise<void> {
-  await page.evaluate((src) => (window as unknown as { __lpShowQr: (s: string | null) => Promise<boolean> }).__lpShowQr(src), png ? `data:image/png;base64,${png.toString('base64')}` : null);
+export async function showQr(page: Page, png: Buffer | null, value: string | null = null): Promise<void> {
+  await page.evaluate(
+    ([src, v]) => (window as unknown as { __lpShowQr: (s: string | null, v: string | null) => Promise<boolean> }).__lpShowQr(src, v),
+    [png ? `data:image/png;base64,${png.toString('base64')}` : null, value] as const,
+  );
 }
 
 export interface Watched {

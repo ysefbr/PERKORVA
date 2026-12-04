@@ -1,0 +1,255 @@
+{
+  "source": "fixture",
+  "takenAt": "2026-12-04T00:00:00.000Z",
+  "plans": [
+    {
+      "code": "starter",
+      "name": "Starter",
+      "description": null,
+      "trialDays": 14,
+      "prices": {
+        "month": {
+          "amountMinor": 29000,
+          "currency": "TND"
+        },
+        "year": {
+          "amountMinor": 290000,
+          "currency": "TND"
+        }
+      },
+      "entitlements": {
+        "export": true,
+        "notifications": false,
+        "analytics_advanced": false,
+        "google_wallet": false,
+        "apple_wallet": false,
+        "earning_models": [
+          "per_visit"
+        ],
+        "custom_branding": false,
+        "services_limit": 30,
+        "branches_limit": 1,
+        "seats_limit": 2,
+        "customers_limit": 500
+      }
+    },
+    {
+      "code": "pro",
+      "name": "Pro",
+      "description": null,
+      "trialDays": 14,
+      "prices": {
+        "month": {
+          "amountMinor": 59000,
+          "currency": "TND"
+        },
+        "year": {
+          "amountMinor": 590000,
+          "currency": "TND"
+        }
+      },
+      "entitlements": {
+        "export": true,
+        "notifications": true,
+        "analytics_advanced": true,
+        "google_wallet": true,
+        "apple_wallet": true,
+        "earning_models": [
+          "per_visit",
+          "per_service",
+          "per_amount"
+        ],
+        "custom_branding": true,
+        "services_limit": 100,
+        "branches_limit": 2,
+        "seats_limit": 6,
+        "customers_limit": 2000
+      }
+    },
+    {
+      "code": "business",
+      "name": "Business",
+      "description": null,
+      "trialDays": 14,
+      "prices": {
+        "month": {
+          "amountMinor": 99000,
+          "currency": "TND"
+        },
+        "year": {
+          "amountMinor": 990000,
+          "currency": "TND"
+        }
+      },
+      "entitlements": {
+        "export": true,
+        "notifications": true,
+        "analytics_advanced": true,
+        "google_wallet": true,
+        "apple_wallet": true,
+        "earning_models": [
+          "per_visit",
+          "per_service",
+          "per_amount"
+        ],
+        "custom_branding": true,
+        "services_limit": 300,
+        "branches_limit": 5,
+        "seats_limit": 15,
+        "customers_limit": null
+      }
+    }
+  ],
+  "categories": {
+    "fr": [
+      {
+        "code": "barbershop",
+        "name": "Barbier",
+        "description": "Coupes et soins de barbe",
+        "iconKey": "scissors"
+      },
+      {
+        "code": "hair_beauty_salon",
+        "name": "Salon de coiffure et beauté",
+        "description": "Coiffure, couleur et soins",
+        "iconKey": "sparkles"
+      },
+      {
+        "code": "nail_studio",
+        "name": "Onglerie",
+        "description": "Manucure, pédicure et gel",
+        "iconKey": "hand"
+      },
+      {
+        "code": "spa_wellness",
+        "name": "Spa et bien-être",
+        "description": "Hammam, soins du visage et du corps",
+        "iconKey": "flower"
+      },
+      {
+        "code": "massage_center",
+        "name": "Centre de massage",
+        "description": "Massages et relaxation",
+        "iconKey": "heart-handshake"
+      },
+      {
+        "code": "car_wash_detailing",
+        "name": "Lavage et esthétique auto",
+        "description": "Lavage extérieur, complet et detailing",
+        "iconKey": "car"
+      },
+      {
+        "code": "fitness_studio",
+        "name": "Studio de fitness",
+        "description": "Cours et coaching",
+        "iconKey": "dumbbell"
+      },
+      {
+        "code": "other",
+        "name": "Autre activité de service",
+        "description": "Toute entreprise de services",
+        "iconKey": "store"
+      }
+    ],
+    "ar": [
+      {
+        "code": "barbershop",
+        "name": "حلاق",
+        "description": "قص الشعر والعناية باللحية",
+        "iconKey": "scissors"
+      },
+      {
+        "code": "hair_beauty_salon",
+        "name": "صالون تجميل وتصفيف",
+        "description": "تصفيف وتلوين وعناية",
+        "iconKey": "sparkles"
+      },
+      {
+        "code": "nail_studio",
+        "name": "صالون أظافر",
+        "description": "مانيكير وباديكير وجل",
+        "iconKey": "hand"
+      },
+      {
+        "code": "spa_wellness",
+        "name": "سبا وعافية",
+        "description": "حمام وعناية بالوجه والجسم",
+        "iconKey": "flower"
+      },
+      {
+        "code": "massage_center",
+        "name": "مركز تدليك",
+        "description": "تدليك واسترخاء",
+        "iconKey": "heart-handshake"
+      },
+      {
+        "code": "car_wash_detailing",
+        "name": "غسيل وتلميع السيارات",
+        "description": "غسيل خارجي وكامل وتلميع",
+        "iconKey": "car"
+      },
+      {
+        "code": "fitness_studio",
+        "name": "استوديو لياقة",
+        "description": "حصص وتدريب",
+        "iconKey": "dumbbell"
+      },
+      {
+        "code": "other",
+        "name": "نشاط خدمات آخر",
+        "description": "أي نشاط خدمات",
+        "iconKey": "store"
+      }
+    ],
+    "en": [
+      {
+        "code": "barbershop",
+        "name": "Barbershop",
+        "description": "Haircuts and beard care",
+        "iconKey": "scissors"
+      },
+      {
+        "code": "hair_beauty_salon",
+        "name": "Hair & beauty salon",
+        "description": "Styling, colour and treatments",
+        "iconKey": "sparkles"
+      },
+      {
+        "code": "nail_studio",
+        "name": "Nail studio",
+        "description": "Manicure, pedicure and gel",
+        "iconKey": "hand"
+      },
+      {
+        "code": "spa_wellness",
+        "name": "Spa & wellness",
+        "description": "Hammam, facial and body care",
+        "iconKey": "flower"
+      },
+      {
+        "code": "massage_center",
+        "name": "Massage center",
+        "description": "Massage and relaxation",
+        "iconKey": "heart-handshake"
+      },
+      {
+        "code": "car_wash_detailing",
+        "name": "Car wash & detailing",
+        "description": "Exterior, full wash and detailing",
+        "iconKey": "car"
+      },
+      {
+        "code": "fitness_studio",
+        "name": "Fitness studio",
+        "description": "Classes and coaching",
+        "iconKey": "dumbbell"
+      },
+      {
+        "code": "other",
+        "name": "Other service business",
+        "description": "Any service business",
+        "iconKey": "store"
+      }
+    ]
+  }
+}

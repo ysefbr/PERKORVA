@@ -15,6 +15,16 @@
       "types": "./dist/qr.d.ts",
       "default": "./dist/qr.js"
     },
+    "./error-reporting": {
+      "source": "./src/error-reporting.ts",
+      "types": "./dist/error-reporting.d.ts",
+      "default": "./dist/error-reporting.js"
+    },
+    "./category-icons": {
+      "source": "./src/category-icons.tsx",
+      "types": "./dist/category-icons.d.ts",
+      "default": "./dist/category-icons.js"
+    },
     "./styles.css": "./src/styles.css"
   },
   "scripts": {

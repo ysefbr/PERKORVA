@@ -12,6 +12,7 @@ apps/api        Express 5 API (SURFACE=tenant|platform), worker, migrator
 apps/web        Business dashboard   (Vite + React 19)
 apps/admin      Platform admin console
 apps/card       Customer card PWA
+apps/site       Public website (static pre-render, fr/ar/en)
 packages/contracts  Error registry, Outcome type, money helpers
 packages/ui         Design tokens, primitives, i18n (fr / ar RTL / en)
 db/             roles.sql, database-privileges.sql, migrations/, dev bootstrap
@@ -68,7 +69,8 @@ npm run typecheck
 npm test            # unit tests
 npm run test:db     # database tests (recreates loyalty_test; needs npm run db:up)
 npm run test:perf -w @lp/api   # analytics p95, §26.16 category change on production-like data, wallet queue drain (~10 min)
-npm run test:e2e    # browser tests: §26.17 journeys in 3 categories, card PWA, Arabic RTL, security headers (~1 min after the builds)
+npm run test:e2e    # browser tests: §26.17 journeys, card PWA, Arabic RTL, security headers, public website (~1.5 min after the builds)
+npm run build -w @lp/site && npm run preview -w @lp/site   # public website on http://localhost:5292
 npm run build && node scripts/scan-bundles.mjs   # no key material or server variable in the front-end bundles
 ```
 

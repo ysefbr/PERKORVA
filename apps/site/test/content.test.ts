@@ -1,0 +1,70 @@
+import { formatMillimes } from '@lp/contracts/money';
+import { describe, expect, it } from 'vitest';
+import { CONTENT } from '../src/content/index.js';
+import { LOCALES } from '../src/content/schema.js';
+import { planLines, price, signupUrl } from '../src/pages/site.js';
+import type { Plan } from '../src/snapshot/types.js';
+
+/** P15.9 unit tests: content schema, wording rules (P15.5), price formatting, plan lines, sign-up links. */
+function strings(obj: unknown, path = ''): [string, string][] {
+  if (typeof obj === 'string') return [[path, obj]];
+  if (obj && typeof obj === 'object') return Object.entries(obj).flatMap(([k, v]) => strings(v, path ? `${path}.${k}` : k));
+  return [];
+}
+const shape = (obj: unknown): unknown => (typeof obj === 'string' ? 's' : Array.isArray(obj) ? obj.map(shape) : obj && typeof obj === 'object' ? Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, shape(v)])) : obj);
+
+// Same lists as the card and dashboard check (§11.17, §21.1), plus the P15.5 scope list (§1.5 deferred features).
+const THRESHOLD_ONLY = [/\bbalance\b/i, /\bsolde\b/i, /رصيد/, /\bcatalog(ue)?\b/i, /كتالوج/, /spend your points/i, /dépensez vos points/i, /اصرف نقاط/];
+const INDUSTRY = [/\bbarber/i, /\bhaircut/i, /\bcoiffure\b/i, /\bcar ?wash\b/i, /\blavage\b/i, /\bspa\b/i, /\bmassage\b/i, /\bmanucure\b/i, /\bfitness\b/i, /\bgym\b/i, /حلاق/, /غسيل/];
+const DEFERRED = [/\binventor/i, /\bstock\b/i, /\bvehicle/i, /véhicule/i, /\bprepaid/i, /prépayé/i, /points wallet/i, /portefeuille de points/i, /\bcampaign/i, /\bcampagne/i, /native app/i, /application native/i, /\bSMS\b/];
+const INTERNAL = [/\btenant\b/i, /earning model/i, /\bledger\b/i];
+
+describe('site content', () => {
+  it('every locale fills the same schema, with no empty string', () => {
+    const fr = shape(CONTENT.fr);
+    for (const l of LOCALES) {
+      expect(shape(CONTENT[l]), l).toEqual(fr);
+      expect(strings(CONTENT[l]).filter(([, s]) => !s.trim())).toEqual([]);
+    }
+  });
+
+  it('wording rules: threshold rewards only, no industry terms, no deferred feature, no internal terms', () => {
+    const all = LOCALES.flatMap((l) => strings(CONTENT[l], l));
+    const hits = (ps: RegExp[]) => all.filter(([, s]) => ps.some((p) => p.test(s))).map(([k, s]) => `${k}: ${s}`);
+    expect(hits(THRESHOLD_ONLY)).toEqual([]);
+    expect(hits(INDUSTRY)).toEqual([]);
+    expect(hits(DEFERRED)).toEqual([]);
+    expect(hits(INTERNAL)).toEqual([]);
+  });
+
+  it('the scope sentence says what the product is not (P15.3 Home, §29)', () => {
+    expect(CONTENT.en.home.heroText).toContain('Keep your booking and payment tools');
+    for (const l of LOCALES) expect(CONTENT[l].legal.declaredAmounts.length).toBeGreaterThan(20);
+  });
+});
+
+describe('prices and plans', () => {
+  it('formats TND with 3 decimals exactly like the dashboard', () => {
+    for (const l of LOCALES) expect(price(29000, l, 'TND')).toBe(formatMillimes(29000, l, 'TND'));
+    expect(price(29000, 'fr', 'TND')).toMatch(/^29[,.]000 TND$/);
+  });
+
+  it('describes entitlements in plain words and hides wallets unless enabled', () => {
+    const plan: Plan = {
+      code: 'pro',
+      name: 'Pro',
+      description: null,
+      trialDays: 14,
+      prices: { month: { amountMinor: 59000, currency: 'TND' }, year: null },
+      entitlements: { customers_limit: 2000, seats_limit: null, earning_models: ['per_visit', 'per_amount'], apple_wallet: true, export: true, analytics_advanced: false },
+    };
+    const lines = planLines(CONTENT.en, plan);
+    expect(lines).toEqual(['Customers: 2000', 'Users: unlimited', 'Ways to earn: per visit, per amount', 'Customer export']);
+  });
+
+  it('every sign-up link carries the language and, when given, the plan and category hints', () => {
+    const u = new URL(signupUrl('ar', { plan: 'pro', category: 'some_category' }));
+    expect(u.pathname).toBe('/register');
+    expect(Object.fromEntries(u.searchParams)).toEqual({ lang: 'ar', plan: 'pro', category: 'some_category' });
+  });
+});

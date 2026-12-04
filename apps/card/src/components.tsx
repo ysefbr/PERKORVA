@@ -1,4 +1,4 @@
-import { CategoryIcon, LanguageSwitcher } from '@lp/ui';
+import { CategoryIcon, LanguageSwitcher, LegalLinks } from '@lp/ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCard } from './card-state.js';
@@ -7,7 +7,7 @@ import { Link } from './router.js';
 
 /** Page frame: max 480 px, language switch, optional back link. */
 export function Page({ children, back }: { children: ReactNode; back?: string }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   return (
     <main className="mx-auto flex min-h-dvh max-w-[480px] flex-col gap-5 px-4 py-6">
       <header className="flex items-center justify-between gap-3">
@@ -21,6 +21,7 @@ export function Page({ children, back }: { children: ReactNode; back?: string })
         <LanguageSwitcher />
       </header>
       {children}
+      <LegalLinks siteUrl={import.meta.env.VITE_SITE_URL as string | undefined} locale={i18n.language} className="mt-auto justify-center" />
     </main>
   );
 }

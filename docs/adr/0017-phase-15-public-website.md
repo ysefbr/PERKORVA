@@ -1,0 +1,23 @@
+# ADR 0017 — Phase 15 public website (skeleton)
+
+- Status: accepted
+- Date: 2026-12-04
+- Plan references: §28 P15 (P15.1–P15.10), §3.6, §4, §25, §27.2
+- Start condition: the plan allows the skeleton with `{PRODUCT}` placeholders before DEC-24 (name), DEC-02
+  (domain) and EXT-15 (copy). P14 (category extensions) waits for pilot evidence (DEC-33); the owner chose
+  the P15 skeleton on 2026-12-04.
+
+| # | Topic | Decision | Reason |
+| --- | --- | --- | --- |
+| 1 | Workspace | `apps/site`: React 19 templates rendered to static HTML at build time with `react-dom/server` (`scripts/prerender.tsx`); Vite builds only the stylesheet and one islands script | §P15.2 "static pre-rendering, no new framework" |
+| 2 | Islands | Plain TypeScript, no framework in the browser: mobile menu, monthly/yearly toggle, contact form (with Turnstile loaded on demand), Sentry only when a DSN is set. The language switch is plain links. Home loads 1.7 KB of JavaScript (gzip), against a 50 KB budget | §P15.2 "near-zero JavaScript"; the budget is a test |
+| 3 | Snapshot | `scripts/snapshot.ts` fetches `GET /plans` and `GET /categories` (fr/ar/en) from `SITE_API_URL`; without it a committed fixture is used, which a production build refuses. The snapshot JSON is not committed | §P15.2 "Data"; prices cannot drift in production |
+| 4 | Content | Typed copy per locale (`src/content/{fr,ar,en}.ts`) validated by a Zod schema at build; drafts until EXT-15 / EXT-13. `{PRODUCT}` until `PRODUCT_NAME` is set. Tests: same shape in every locale, no empty string, threshold-only wording, no industry terms in shared copy, no deferred feature, no internal terms | §P15.5 |
+| 5 | Category pages | One generic template per active category from the snapshot (`/businesses/{code with dashes}`); no per-category copy yet (EXT-15 may add it keyed by code); an admin-created category gets a page on the next build | §P15.3, §3.6 |
+| 6 | Legal pages | `/legal/{terms,privacy,dpa,imprint}` show "published after legal review" until EXT-06 delivers the texts; the terms page already states that amounts are declared by businesses and the platform is not a POS. The dashboard, sign-in pages and card show Privacy/Terms links when `VITE_SITE_URL` is set; email footers link to the privacy page when `SITE_ORIGIN` is set | §P15.3, §29 |
+| 7 | Contact endpoint | `POST /api/v1/public/contact`: Zod-validated, Turnstile, 5/h and 20/day per IP, one `contact_request` email to `CONTACT_INBOX` with Reply-To; nothing stored. New error code `CONTACT_UNAVAILABLE` (503) when no inbox is configured or the provider fails. Non-credentialed CORS for `SITE_ORIGIN` on this route only | §P15.4 (the plan names the 503 but no code) |
+| 8 | Sign-up hand-off | "Start free trial" → `app.DOMAIN/register?lang&plan&category`. The staff app keeps valid hints on the device for 7 days (the email link may be opened later), merges plan and category, switches the language, skips the category step to a hinted ACTIVE category and highlights a hinted plan ("Chosen on the website"); unknown hints are ignored. No choice is made for the owner | §P15.3 "hints only" |
+| 9 | SEO | Title, description, canonical, hreflang (fr/ar/en, x-default fr), Open Graph, JSON-LD (Organization, SoftwareApplication with offers, FAQPage on Home and Pricing) — JSON-LD is produced by the pre-render from escaped attributes, never `dangerouslySetInnerHTML`; `sitemap.xml` with alternates; `robots.txt` and `noindex` everywhere except a production build | §P15.6, §25 |
+| 10 | Hosting config | `scripts/security-headers.mjs` gains the `site` entry: CSP with Turnstile, HSTS without `includeSubDomains`/`preload` (until every subdomain serves HTTPS), `X-Robots-Tag: noindex` for staging, `www` → apex, `/` → `/{ar,en,fr}/` by `Accept-Language`, trailing slashes. `apps/site/scripts/serve.ts` reproduces it locally for preview and tests | §P15.7, §P15.2 |
+| 11 | Not done yet | Open Graph share image (needs the brand, DEC-24), cookieless analytics (DEC-38 open), real screenshots on "How it works", Lighthouse CI, staging/production deploy and DNS | Need decisions or accounts |
+| 12 | Browser tests | 6 site tests (all pages × 3 locales without console errors, CSP violations or cookies; redirects, 404, headers; prices equal `GET /plans`; a data-only category page; hand-off into onboarding; contact form to the inbox). The §26.17 scanner tests now stand in `BarcodeDetector` with the card's real QR value (from the card API) instead of relying on zxing image decoding, which stalled intermittently under load; camera stream, scan loop, lookup and visit form remain real | Stable suite: 16/16 on repeated runs |

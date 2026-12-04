@@ -5,8 +5,8 @@ import { isoWeek, scheduleOutsideQuietHours } from '../../src/modules/notificati
 /** §16: templates per locale, opt-out on customer messages, quiet hours, digest week key. */
 describe('email templates', () => {
   it('every template exists in fr, ar and en with a subject, lines and no unreplaced placeholder', () => {
-    expect(TEMPLATE_KEYS).toHaveLength(11);
-    const params = { business: 'Atlas', firstName: 'Sami', reward: 'Free wash', date: '12 Dec 2026', untilDate: '12 Dec 2026', count: '3', old: '2', invoiceNumber: 'INV-2026-000001', totalMinor: '71210', currency: 'TND' };
+    expect(TEMPLATE_KEYS).toHaveLength(12);
+    const params = { business: 'Atlas', firstName: 'Sami', reward: 'Free wash', date: '12 Dec 2026', untilDate: '12 Dec 2026', count: '3', old: '2', invoiceNumber: 'INV-2026-000001', totalMinor: '71210', currency: 'TND', name: 'Amel', businessName: 'Salon', category: '—', phone: '—', email: 'a@b.tn', locale: 'fr', message: 'Bonjour' };
     for (const locale of ['fr', 'ar', 'en'] as const) {
       for (const key of TEMPLATE_KEYS) {
         expect(COPIES[locale][key].subject.length, `${locale} ${key}`).toBeGreaterThan(3);

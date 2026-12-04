@@ -13,6 +13,7 @@ import { useTenantDetails } from '../lib/outlet.js';
 import { useInvalidateTenant, useOnboarding, usePlans, useProgram } from '../lib/queries.js';
 import { describeRules } from '../features/loyalty/LoyaltySettings.js';
 import { Stepper } from './Stepper.js';
+import { clearSignupHint, signupHint } from '../lib/signup-hints.js';
 
 /** `/t/:slug/onboarding`: resume at the first unfinished step (B-02 "resume at onboarding_step"). */
 export function OnboardingResume() {
@@ -137,9 +138,12 @@ export function PlanStep() {
   const plans = usePlans();
   const invalidate = useInvalidateTenant(d.tenant.slug);
   const [interval, setInterval] = useState<'month' | 'year'>('month');
+  // P15.3: the plan chosen on the website is highlighted when it exists (a hint, never a choice made for the owner).
+  const hintedPlan = signupHint('plan');
   const start = useMutation({
     mutationFn: (planCode: string) => api(`/t/${d.tenant.slug}/onboarding/start-trial`, { method: 'POST', body: { planCode, billingInterval: interval } }),
     onSuccess: async () => {
+      clearSignupHint('plan');
       await invalidate();
       void navigate(`/t/${d.tenant.slug}/onboarding/loyalty`, { replace: true });
     },
@@ -168,7 +172,9 @@ export function PlanStep() {
       {plans.isPending ? <Spinner label={t('common.loading')} /> : null}
       <div className="mt-4 grid gap-4 md:grid-cols-3">
         {plans.data?.items.map((p) => (
-          <Card key={p.code} className="flex flex-col gap-3">
+          <div key={p.code} data-plan={p.code} aria-current={p.code === hintedPlan ? 'true' : undefined} className={p.code === hintedPlan ? 'rounded-xl ring-2 ring-brand-600' : ''}>
+          <Card className="flex h-full flex-col gap-3">
+            {p.code === hintedPlan ? <span className="w-fit rounded bg-brand-600 px-2 py-0.5 text-xs font-medium text-white">{t('onboarding.plan.chosen')}</span> : null}
             <h2 className="text-lg font-semibold">{p.name}</h2>
             <Price money={interval === 'month' ? p.prices.month : p.prices.year} per={t(`onboarding.plan.per_${interval}`)} />
             <ul className="flex flex-col gap-1 text-sm">
@@ -184,6 +190,7 @@ export function PlanStep() {
               {t('onboarding.plan.startTrial', { days: p.trialDays })}
             </Button>
           </Card>
+          </div>
         ))}
       </div>
     </>
