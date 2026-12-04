@@ -1,6 +1,6 @@
 import type { Content } from './schema.js';
 
-/** Texte français provisoire (remplacé par EXT-15). `{PRODUCT}` jusqu’à DEC-24. */
+/** Texte français provisoire (remplacé par EXT-15). `{PRODUCT}` = le nom configuré (PERKORVA). */
 export const fr: Content = {
   meta: {
     siteName: '{PRODUCT}',
@@ -33,8 +33,17 @@ export const fr: Content = {
   home: {
     title: '{PRODUCT} — la carte de fidélité digitale des entreprises de services',
     description: 'Récompensez vos clients réguliers avec une carte de fidélité digitale. Gardez vos outils de réservation et de paiement.',
+    heroBadge: 'Carte de fidélité digitale',
     heroTitle: 'Vos clients fidèles méritent une récompense',
     heroText: '{PRODUCT} récompense vos clients réguliers avec une carte de fidélité digitale. Gardez vos outils de réservation et de paiement.',
+    heroSecondary: 'Voir comment ça marche',
+    trust: ['Sans application à installer', 'Prêt en moins de 15 minutes', 'Français, arabe et anglais'],
+    mock: { business: 'Maison Nour', hello: 'Bonjour Amel', progress: '6 sur 8 passages', next: 'Encore 2 passages pour : une prestation offerte', reward: 'Récompense disponible', member: 'Membre' },
+    benefits: [
+      { title: 'Sans application', text: 'Vos clients ouvrent leur carte depuis un lien ou un QR code, sur n’importe quel téléphone.' },
+      { title: 'Simple au comptoir', text: 'Un scan, une confirmation : votre équipe reste concentrée sur vos clients.' },
+      { title: 'Vos données vous appartiennent', text: 'Exportez votre liste de clients quand vous voulez. Aucune publicité, jamais.' },
+    ],
     stepsTitle: 'Comment ça marche, en trois étapes',
     steps: [
       { title: 'Le client montre son QR code', text: 'Sa carte s’ouvre sur son téléphone, sans application à installer.' },
@@ -49,6 +58,7 @@ export const fr: Content = {
     },
     cardTitle: 'Une carte qui vit dans le téléphone',
     cardText: 'Vos couleurs, votre nom, la progression vers la récompense et le QR code. Elle fonctionne même hors ligne.',
+    cardPoints: ['À vos couleurs et à votre nom', 'Fonctionne même hors ligne', 'Le QR code toujours à portée de main'],
     categoriesTitle: 'Pensé pour toutes les entreprises de services',
     pricingTitle: 'Un abonnement simple',
     pricingText: 'Commencez par un essai gratuit, sans moyen de paiement. Changez d’offre quand vous grandissez.',

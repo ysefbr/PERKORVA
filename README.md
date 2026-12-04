@@ -1,4 +1,4 @@
-# {PRODUCT} — multi-service loyalty SaaS
+# PERKORVA — multi-service loyalty SaaS
 
 Implementation of `MULTI_SERVICE_LOYALTY_SAAS_DEVELOPMENT_PLAN_V2.1.md` (the single source of truth).
 Decisions: `docs/decisions.md`. Architecture decision records: `docs/adr/`.

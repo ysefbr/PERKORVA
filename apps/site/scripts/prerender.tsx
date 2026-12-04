@@ -68,8 +68,8 @@ write(
   `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=/fr/"><link rel="canonical" href="${SITE.url}/fr/">${INDEXABLE ? '' : '<meta name="robots" content="noindex, nofollow">'}<title>${SITE.product}</title></head><body><a href="/fr/">Français</a> · <a href="/ar/">العربية</a> · <a href="/en/">English</a></body></html>`,
 );
 
-// Neutral placeholder icon until the brand exists (DEC-24); also stops the browser's /favicon.ico 404.
-write('favicon.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#1d4ed8"/><path d="M10 17l4 4 8-10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>\n');
+// The PERKORVA mark (DEC-24); also stops the browser's /favicon.ico 404.
+write('favicon.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#1f55c4"/><circle cx="16.00" cy="6.50" r="1.9" fill="#fff"/><circle cx="22.72" cy="9.28" r="1.9" fill="#fff"/><circle cx="25.50" cy="16.00" r="1.9" fill="#fff"/><circle cx="22.72" cy="22.72" r="1.9" fill="#fff"/><circle cx="16.00" cy="25.50" r="1.9" fill="#fff"/><circle cx="9.28" cy="22.72" r="1.9" fill="#fff"/><circle cx="6.50" cy="16.00" r="1.4" fill="#fff" fill-opacity="0.45"/><circle cx="9.28" cy="9.28" r="1.4" fill="#fff" fill-opacity="0.45"/><path d="M12.2 16.3l2.6 2.6 5-5.4" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>\n');
 
 // sitemap.xml with hreflang alternates (P15.6); robots.txt per environment.
 const loc = (l: Locale, p: string) => `${SITE.url}/${l}/${p ? `${p}/` : ''}`;

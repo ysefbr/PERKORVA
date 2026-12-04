@@ -13,7 +13,7 @@ export const SITE = {
   turnstileSiteKey: e.VITE_TURNSTILE_SITE_KEY ?? '1x00000000000000000000AA',
   env: e.VITE_APP_ENV ?? 'development',
   sentryDsn: e.VITE_SENTRY_DSN ?? '',
-  product: e.PRODUCT_NAME ?? '{PRODUCT}',
+  product: e.PRODUCT_NAME ?? 'PERKORVA',
   /** Wallet features are mentioned only when enabled in production (P15.5, P11 flags). */
   wallets: e.SITE_WALLETS === 'on',
   contactEmail: e.SITE_CONTACT_EMAIL ?? 'contact@example.invalid',

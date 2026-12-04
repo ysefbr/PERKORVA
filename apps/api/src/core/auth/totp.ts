@@ -3,7 +3,7 @@ import { Secret, TOTP } from 'otpauth';
 import { hashPassword, verifyPassword } from './password.js';
 
 /** TOTP per RFC 6238: SHA-1, 6 digits, 30 s, ±1 step (plan §4.5). */
-const ISSUER = process.env.TOTP_ISSUER ?? '{PRODUCT}';
+const ISSUER = process.env.TOTP_ISSUER ?? 'PERKORVA';
 
 export function newTotpSecret(): string {
   return new Secret({ size: 20 }).base32;

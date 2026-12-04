@@ -1,6 +1,6 @@
 {
-  "name": "{PRODUCT} Card",
-  "short_name": "{PRODUCT}",
+  "name": "PERKORVA Card",
+  "short_name": "PERKORVA",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#1f4fb8"

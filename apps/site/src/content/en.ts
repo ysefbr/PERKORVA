@@ -1,6 +1,6 @@
 import type { Content } from './schema.js';
 
-/** Draft English copy (EXT-15 replaces it). `{PRODUCT}` until DEC-24. */
+/** Draft English copy (EXT-15 replaces it). `{PRODUCT}` = the configured name (PERKORVA). */
 export const en: Content = {
   meta: {
     siteName: '{PRODUCT}',
@@ -33,8 +33,17 @@ export const en: Content = {
   home: {
     title: '{PRODUCT} — the digital loyalty card for service businesses',
     description: 'Reward your regular customers with a digital loyalty card. Keep your booking and payment tools.',
+    heroBadge: 'Digital loyalty card',
     heroTitle: 'Your regular customers deserve a reward',
     heroText: '{PRODUCT} rewards your regular customers with a digital loyalty card. Keep your booking and payment tools.',
+    heroSecondary: 'See how it works',
+    trust: ['No app to install', 'Ready in under 15 minutes', 'French, Arabic and English'],
+    mock: { business: 'Maison Nour', hello: 'Hello Amel', progress: '6 of 8 visits', next: '2 more visits to: a free service', reward: 'Reward available', member: 'Member' },
+    benefits: [
+      { title: 'No app', text: 'Customers open their card from a link or a QR code, on any phone.' },
+      { title: 'Simple at the counter', text: 'One scan, one confirmation: your team stays focused on your customers.' },
+      { title: 'Your data is yours', text: 'Export your customer list whenever you want. No advertising, ever.' },
+    ],
     stepsTitle: 'How it works, in three steps',
     steps: [
       { title: 'The customer shows the QR code', text: 'Their card opens on their phone, with no app to install.' },
@@ -49,6 +58,7 @@ export const en: Content = {
     },
     cardTitle: 'A card that lives on the phone',
     cardText: 'Your colours, your name, the progress towards the reward and the QR code. It also works offline.',
+    cardPoints: ['Your colours and your name', 'Works even offline', 'The QR code always at hand'],
     categoriesTitle: 'Made for every service business',
     pricingTitle: 'A simple subscription',
     pricingText: 'Start with a free trial, no payment method needed. Change plans when you grow.',

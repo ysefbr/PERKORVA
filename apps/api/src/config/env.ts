@@ -63,7 +63,7 @@ const wallet = {
   /** Directory with real pass artwork (icon.png, logo.png and @2x/@3x); placeholders otherwise. */
   WALLET_ASSETS_DIR: z.string().min(1).optional(),
   /** Product name printed on passes ("Powered by …"); DEC-24. */
-  PRODUCT_NAME: z.string().min(1).default('{PRODUCT}'),
+  PRODUCT_NAME: z.string().min(1).default('PERKORVA'),
 };
 // APPLE_PASS_AUTH_KEY is a ring (any version, §12.4): checked in loadEnv, not as V1 here.
 const APPLE_KEYS = ['APPLE_PASS_TYPE_ID', 'APPLE_TEAM_ID', 'APPLE_PASS_CERT_PEM_B64', 'APPLE_PASS_KEY_PEM_B64', 'APPLE_WWDR_PEM_B64'] as const;

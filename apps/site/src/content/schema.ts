@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 /**
  * Page copy of the public website (plan §P15.2 "content/", §P15.5). Every locale fills the same typed
- * shape; the build refuses empty strings. `{PRODUCT}` stays until DEC-24 names the product; the copy is
+ * shape; the build refuses empty strings. `{PRODUCT}` is filled from the build's `PRODUCT_NAME` (PERKORVA, DEC-24); the copy is
  * a draft until EXT-15 delivers it and EXT-13 reviews the Arabic. No internal terms ("tenant", "earning
  * model", "ledger") and no deferred feature (§1.5): the forbidden-terms test enforces the wording rules.
  */
@@ -30,14 +30,20 @@ export const Content = z.strictObject({
   home: z.strictObject({
     title: text,
     description: text,
+    heroBadge: text,
     heroTitle: text,
     heroText: text,
+    heroSecondary: text,
+    trust: z.array(text).length(3),
+    mock: z.strictObject({ business: text, hello: text, progress: text, next: text, reward: text, member: text }),
+    benefits: z.array(item).length(3),
     stepsTitle: text,
     steps: z.array(item).length(3),
     modelsTitle: text,
     models: z.strictObject({ per_visit: item, per_service: item, per_amount: item }),
     cardTitle: text,
     cardText: text,
+    cardPoints: z.array(text).length(3),
     categoriesTitle: text,
     pricingTitle: text,
     pricingText: text,

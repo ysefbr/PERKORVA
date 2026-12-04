@@ -2,7 +2,9 @@
 
 Updated 2026-12-04. Decisions: [ADR 0017](adr/0017-phase-15-public-website.md). Scope chosen by the owner:
 the **skeleton** the plan allows before DEC-24 (name), DEC-02 (domain) and EXT-15 (copy). P14 waits for
-pilot evidence (DEC-33).
+pilot evidence (DEC-33). Since then the owner named the product **PERKORVA** (DEC-24) and the site got its
+visual design ([ADR 0019](adr/0019-product-name-and-website-design.md)): Lighthouse 100 accessibility / best
+practices / SEO, performance 96–100, LCP ≈ 0.76 s on Home, Pricing, a category page and Arabic Home.
 
 ## Done and verified
 
@@ -37,7 +39,7 @@ tests 16/16 on three consecutive runs; lint and typecheck clean; `npm audit` 0; 
 
 ## To finish P15 (owner inputs)
 
-- DEC-24 product name (`PRODUCT_NAME`), DEC-02 domain (then `node scripts/security-headers.mjs --domain …`
+- ~~DEC-24 product name~~ (PERKORVA, done), DEC-02 domain (then `node scripts/security-headers.mjs --domain …`
   writes `apps/site/vercel.json`), a fourth Vercel project with root `apps/site`.
 - EXT-15 copy and per-category texts, EXT-13 Arabic review, EXT-06 legal texts.
 - DEC-38 analytics, DEC-39 contact channels (email address, WhatsApp number: `SITE_CONTACT_EMAIL`, `SITE_WHATSAPP`).

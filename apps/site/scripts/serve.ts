@@ -2,11 +2,13 @@ import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createGzip } from 'node:zlib';
 import { headersForPath } from '../../../scripts/security-headers.mjs';
 
 /**
  * Local preview of the built site with the production behaviour of vercel.json (plan §P15.2, §P15.7):
- * security headers, `/` → `/{locale}/` by Accept-Language, trailing slashes, 404.html with status 404.
+ * security headers, `/` → `/{locale}/` by Accept-Language, trailing slashes, 404.html with status 404, and
+ * gzip for text assets (as the Vercel edge compresses them, so Lighthouse measures realistic transfer sizes).
  * Used by `npm run preview` and the browser tests. Never used in production (Vercel serves the files).
  */
 const dist = join(dirname(fileURLToPath(import.meta.url)), '..', 'dist');
@@ -33,6 +35,9 @@ createServer((req, res) => {
   const file = normalize(join(dist, path));
   const found = file.startsWith(dist) && existsSync(file) && statSync(file).isFile();
   const target = found ? file : join(dist, '404.html');
-  res.writeHead(found ? 200 : 404, { 'Content-Type': TYPES[extname(target)] ?? 'application/octet-stream' });
-  createReadStream(target).pipe(res);
+  const type = TYPES[extname(target)] ?? 'application/octet-stream';
+  const gzip = /^(text\/|application\/(json|xml)|image\/svg)/.test(type) && /\bgzip\b/.test(String(req.headers['accept-encoding'] ?? ''));
+  res.writeHead(found ? 200 : 404, { 'Content-Type': type, Vary: 'Accept-Encoding', ...(gzip ? { 'Content-Encoding': 'gzip' } : {}) });
+  if (gzip) createReadStream(target).pipe(createGzip()).pipe(res);
+  else createReadStream(target).pipe(res);
 }).listen(port, () => console.log(`site preview on http://localhost:${port}`));
