@@ -17,6 +17,33 @@ for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-island="me
   });
 }
 
+// Light / dark toggle: flips the effective theme and remembers the choice (localStorage, no cookie).
+const THEME_KEY = 'perkorva.theme';
+const darkQuery = matchMedia('(prefers-color-scheme: dark)');
+const isDark = () => {
+  const t = document.documentElement.dataset.theme;
+  return t ? t === 'dark' : darkQuery.matches;
+};
+const themeButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-island="theme"]')];
+const syncTheme = () => {
+  for (const b of themeButtons) b.setAttribute('aria-pressed', String(isDark()));
+  document.dispatchEvent(new CustomEvent('perkorva:theme'));
+};
+for (const b of themeButtons) {
+  b.addEventListener('click', () => {
+    const next = isDark() ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try {
+      localStorage.setItem(THEME_KEY, next);
+    } catch {
+      // Private mode: the choice lasts for this page only.
+    }
+    syncTheme();
+  });
+}
+darkQuery.addEventListener('change', syncTheme);
+syncTheme();
+
 // Monthly / yearly prices
 for (const group of document.querySelectorAll<HTMLElement>('[data-island="price-toggle"]')) {
   const buttons = [...group.querySelectorAll<HTMLButtonElement>('button[data-interval]')];

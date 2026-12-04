@@ -25,6 +25,7 @@ export const Content = z.strictObject({
     menu: text,
     language: text,
     skip: text,
+    darkMode: text,
   }),
   footer: z.strictObject({ legal: text, terms: text, privacy: text, dpa: text, imprint: text, notPos: text, rights: text }),
   home: z.strictObject({

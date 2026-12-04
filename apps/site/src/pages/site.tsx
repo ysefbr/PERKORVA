@@ -8,6 +8,7 @@ import {
   Gift,
   Languages,
   Mail,
+  Moon,
   MapPin,
   MessageCircle,
   Palette,
@@ -18,6 +19,7 @@ import {
   ShieldCheck,
   Smartphone,
   Sparkles,
+  Sun,
   Users,
   Wallet,
   WifiOff,
@@ -339,6 +341,8 @@ function Head({ ctx, title, description, jsonLd }: { ctx: PageContext; title: st
       <meta name="viewport" content="width=device-width, initial-scale=1" />
       <title>{title}</title>
       <meta name="description" content={description} />
+      {/* Placeholder: the pre-render step puts the theme script here (inline, allowed by its CSP hash). */}
+      <meta name="x-theme-script" content="" />
       <meta name="theme-color" content="#f2ede3" media="(prefers-color-scheme: light)" />
       <meta name="theme-color" content="#12110f" media="(prefers-color-scheme: dark)" />
       {INDEXABLE ? null : <meta name="robots" content="noindex, nofollow" />}
@@ -423,6 +427,17 @@ function Header({ ctx }: { ctx: PageContext }) {
               </a>
             ))}
           </nav>
+          <button
+            type="button"
+            data-island="theme"
+            aria-pressed="false"
+            aria-label={c.nav.darkMode}
+            title={c.nav.darkMode}
+            className="inline-flex size-10 items-center justify-center rounded-full text-ink-2 ring-1 ring-ink/20 transition-colors hover:bg-ink hover:text-paper dark:text-chalk dark:ring-chalk/25 dark:hover:bg-chalk dark:hover:text-night"
+          >
+            <Icon icon={Moon} className="size-[1.15rem] dark:hidden" />
+            <Icon icon={Sun} className="hidden size-[1.15rem] dark:block" />
+          </button>
           <span className="hidden xl:inline-flex">
             <a href={`${SITE.appUrl}/sign-in`} className={navLink}>
               {c.nav.signIn}
@@ -637,7 +652,7 @@ function PlanCards({ ctx, plans, level = 2 }: { ctx: PageContext; plans: Plan[];
             <li
               key={p.code}
               data-plan={p.code}
-              className={`reveal relative flex flex-col gap-7 overflow-hidden rounded-[1.75rem] p-8 ${hi ? 'bg-ink text-paper md:-my-4 md:py-12 dark:bg-chalk dark:text-night' : 'bg-card text-ink ring-1 ring-ink/10 dark:bg-night-2 dark:text-chalk dark:ring-night-line'}`}
+              className={`relative flex flex-col gap-7 overflow-hidden rounded-[1.75rem] p-8 ${hi ? 'bg-ink text-paper md:-my-4 md:py-12 dark:bg-chalk dark:text-night' : 'bg-card text-ink ring-1 ring-ink/10 dark:bg-night-2 dark:text-chalk dark:ring-night-line'}`}
             >
               {hi ? <InkMark className="pointer-events-none absolute -end-6 -top-6 size-28 rotate-12 opacity-90" /> : null}
               <H className={`${DISPLAY} text-2xl`}>{p.name}</H>

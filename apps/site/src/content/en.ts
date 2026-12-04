@@ -20,6 +20,7 @@ export const en: Content = {
     menu: 'Menu',
     language: 'Language',
     skip: 'Skip to content',
+    darkMode: 'Dark mode',
   },
   footer: {
     legal: 'Legal',

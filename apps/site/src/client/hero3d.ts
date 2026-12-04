@@ -336,7 +336,15 @@ export async function mountHero(stage: HTMLElement): Promise<void> {
   sun.shadow.radius = 6;
   scene.add(sun);
 
-  const ground = new Mesh(new PlaneGeometry(30, 30).rotateX(-Math.PI / 2), new ShadowMaterial({ opacity: matchMedia('(prefers-color-scheme: dark)').matches ? 0.5 : 0.17 }));
+  const shadow = new ShadowMaterial();
+  const dark = () => {
+    const t = document.documentElement.dataset.theme;
+    return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  };
+  const shade = () => (shadow.opacity = dark() ? 0.5 : 0.17);
+  shade();
+  document.addEventListener('perkorva:theme', shade);
+  const ground = new Mesh(new PlaneGeometry(30, 30).rotateX(-Math.PI / 2), shadow);
   ground.position.y = -0.16;
   ground.receiveShadow = true;
   ground.material.depthWrite = false;

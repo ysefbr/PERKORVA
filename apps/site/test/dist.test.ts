@@ -1,7 +1,9 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { headersForPath, SITE_THEME_SCRIPT } from '../../../scripts/security-headers.mjs';
 
 /**
  * Checks on the BUILT site (P15.9): internal links resolve, JavaScript on Home ≤ 50 KB gzip and no code
@@ -58,6 +60,17 @@ d('built site', () => {
       expect(html, rel).toContain('rel="canonical"');
       for (const l of ['fr', 'ar', 'en', 'x-default']) expect(html, rel).toContain(`hrefLang="${l}"`);
       for (const m of html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)) expect(() => JSON.parse(m[1]!), rel).not.toThrow();
+    }
+  });
+
+  it('the only inline script is the theme script, and the CSP allows it by hash', () => {
+    const csp = headersForPath('site', { api: 'http://localhost:3000' }, '/')['Content-Security-Policy']!;
+    const hash = `'sha256-${createHash('sha256').update(SITE_THEME_SCRIPT).digest('base64')}'`;
+    expect(csp).toContain(hash);
+    expect(csp).not.toContain('unsafe-inline');
+    for (const f of all.filter((x) => relative(dist, x) !== 'index.html')) {
+      const inline = [...readFileSync(f, 'utf8').matchAll(/<script>(.*?)<\/script>/g)].map((m) => m[1]);
+      expect(inline, relative(dist, f)).toEqual([SITE_THEME_SCRIPT]);
     }
   });
 

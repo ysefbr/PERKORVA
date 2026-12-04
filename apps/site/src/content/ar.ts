@@ -20,6 +20,7 @@ export const ar: Content = {
     menu: 'القائمة',
     language: 'اللغة',
     skip: 'الانتقال إلى المحتوى',
+    darkMode: 'الوضع الداكن',
   },
   footer: {
     legal: 'معلومات قانونية',

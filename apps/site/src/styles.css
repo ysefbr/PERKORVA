@@ -2,6 +2,27 @@
 @source "./pages";
 
 /*
+ * Light / dark: an explicit choice (header toggle, stored in localStorage) sets <html data-theme>;
+ * without one the system preference applies. /theme.js sets the attribute before the first paint.
+ */
+@custom-variant dark {
+  :where(html[data-theme="dark"]) & {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    :where(html:not([data-theme="light"])) & {
+      @slot;
+    }
+  }
+}
+html[data-theme="light"] {
+  color-scheme: light;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/*
  * Self-hosted fonts (font-src 'self'), declared here rather than @import-ed from @fontsource: Tailwind's
  * URL rebasing of imported CSS produced absolute Windows paths. Only the subsets the site uses.
  */

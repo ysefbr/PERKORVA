@@ -9,11 +9,19 @@
  * connect-src = own API host + Sentry; frame-ancestors 'none'. Turnstile hosts only on the card's
  * self sign-up page (/j/…). Card: Referrer-Policy no-referrer, camera off. Dashboard: camera for the scanner.
  */
+import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const TURNSTILE = 'https://challenges.cloudflare.com';
+
+/**
+ * The public website's only inline script: applies a stored light/dark choice before the first paint
+ * (a separate file would add a render-blocking request). The CSP allows exactly this text by its hash.
+ */
+export const SITE_THEME_SCRIPT = "try{var t=localStorage.getItem('perkorva.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}";
+const SITE_THEME_HASH = `'sha256-${createHash('sha256').update(SITE_THEME_SCRIPT).digest('base64')}'`;
 
 /**
  * @param {'web' | 'card' | 'admin' | 'site'} app
@@ -52,7 +60,7 @@ export function headersFor(app, origins) {
           { key: 'X-Frame-Options', value: 'DENY' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
-          { key: 'Content-Security-Policy', value: csp({ 'script-src': [TURNSTILE], 'frame-src': [TURNSTILE], 'connect-src': [TURNSTILE] }) },
+          { key: 'Content-Security-Policy', value: csp({ 'script-src': [SITE_THEME_HASH, TURNSTILE], 'frame-src': [TURNSTILE], 'connect-src': [TURNSTILE] }) },
           ...(origins.noindex ? [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] : []),
         ],
       },

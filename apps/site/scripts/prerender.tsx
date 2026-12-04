@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { SITE_THEME_SCRIPT } from '../../../scripts/security-headers.mjs';
 import { INDEXABLE, SITE } from '../src/env.js';
 import { LOCALES, type Locale } from '../src/content/schema.js';
 import { Business, Contact, Customers, Features, Home, HowItWorks, Legal, NotFound, Pricing, slugOf, type PageContext } from '../src/pages/site.js';
@@ -30,7 +31,9 @@ const assets = {
 const decode = (s: string) => s.replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 const finish = (html: string) =>
   '<!doctype html>' +
-  html.replace(/<meta name="x-jsonld" content="([^"]*)"\/>/g, (_, c: string) => `<script type="application/ld+json">${decode(c).replace(/</g, '\\u003c')}</script>`);
+  html
+    .replace('<meta name="x-theme-script" content=""/>', `<script>${SITE_THEME_SCRIPT}</script>`)
+    .replace(/<meta name="x-jsonld" content="([^"]*)"\/>/g, (_, c: string) => `<script type="application/ld+json">${decode(c).replace(/</g, '\\u003c')}</script>`);
 
 interface Route {
   path: string;
