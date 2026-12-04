@@ -65,7 +65,8 @@ const wallet = {
   /** Product name printed on passes ("Powered by …"); DEC-24. */
   PRODUCT_NAME: z.string().min(1).default('{PRODUCT}'),
 };
-const APPLE_KEYS = ['APPLE_PASS_TYPE_ID', 'APPLE_TEAM_ID', 'APPLE_PASS_CERT_PEM_B64', 'APPLE_PASS_KEY_PEM_B64', 'APPLE_WWDR_PEM_B64', 'APPLE_PASS_AUTH_KEY_V1'] as const;
+// APPLE_PASS_AUTH_KEY is a ring (any version, §12.4): checked in loadEnv, not as V1 here.
+const APPLE_KEYS = ['APPLE_PASS_TYPE_ID', 'APPLE_TEAM_ID', 'APPLE_PASS_CERT_PEM_B64', 'APPLE_PASS_KEY_PEM_B64', 'APPLE_WWDR_PEM_B64'] as const;
 const GOOGLE_KEYS = ['GOOGLE_WALLET_ISSUER_ID', 'GOOGLE_WALLET_SERVICE_ACCOUNT_B64', 'GOOGLE_WALLET_LOGO_URL'] as const;
 const walletRules = (e: Record<string, unknown> & { APP_ENV: string; WALLET_PROVIDERS: string }, ctx: z.RefinementCtx) => {
   if (e.APP_ENV === 'production' && e.WALLET_PROVIDERS === 'fake') ctx.addIssue({ code: 'custom', path: ['WALLET_PROVIDERS'], message: 'fake wallet providers are not allowed in production' });
@@ -217,6 +218,9 @@ export function loadEnv<K extends ProcessKind>(kind: K, source: NodeJS.ProcessEn
     issues.push(...r.issues);
     if (r.ring) keyRings[name] = r.ring;
     else if (required && !r.issues.length) issues.push(`${name}_V1: required (at least one ${name}_V{n})`);
+  }
+  if ((kind === 'api-tenant' || kind === 'worker') && parsed.success && (parsed.data as { APPLE_PASS_TYPE_ID?: string }).APPLE_PASS_TYPE_ID && !keyRings.APPLE_PASS_AUTH_KEY) {
+    issues.push('APPLE_PASS_AUTH_KEY_V1: required with Apple Wallet (at least one APPLE_PASS_AUTH_KEY_V{n})');
   }
   if (kind === 'worker' && parsed.success) {
     const e = parsed.data as { WALLET_PROVIDERS?: string; APPLE_PASS_TYPE_ID?: string; GOOGLE_WALLET_ISSUER_ID?: string };

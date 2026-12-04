@@ -1,7 +1,9 @@
 import { sql, type Transaction } from 'kysely';
 import type { Database } from '../../core/db/schema.js';
 import { withTenantTx } from '../../core/db/tenant-tx.js';
+import { hashToken } from '../../core/crypto/tokens.js';
 import { uuidv7 } from '../../core/ids.js';
+import { appleAuthToken } from './providers/apple/apple-provider.js';
 import type { QueueName } from '../../core/jobs/boss.js';
 import { buildCustomerContents, buildTenantPart, contentHash, type PassContent, type TenantPart } from './pass-content.js';
 import { PROVIDERS, providerHealth, setHealth, type WalletDeps } from './deps.js';
@@ -463,4 +465,54 @@ export async function certCheck(deps: WalletDeps, now = new Date()): Promise<Rec
     out[id] = { status, daysLeft };
   }
   return out;
+}
+
+// ───────────────────────────── Apple auth-key rotation (§12.4) ─────────────────────────────
+
+/** Tenants with active Apple passes still on another auth-key version and not yet handed over. */
+export async function tenantsWithStaleAppleAuth(deps: WalletDeps): Promise<string[]> {
+  if (!deps.appleAuth) return [];
+  const { rows } = await sql<{ id: string }>`select t as id from tenants_with_stale_apple_auth(${deps.appleAuth.version}) t`.execute(deps.db);
+  return rows.map((r) => r.id);
+}
+
+/**
+ * Starts the hand-over of the new Apple auth token for one tenant: per batch, stores the new token's hash
+ * as pending, bumps the content version and queues a sync (spread at the provider rate). The device
+ * fetches the update with its old token, receives the new one, and its first call with it promotes it
+ * (passes.service). Existing passes keep working throughout; the old KEY is no longer needed afterwards.
+ */
+export async function rotateAppleAuth(deps: WalletDeps, tenantId: string, batch = BATCH): Promise<{ handedOver: number }> {
+  const auth = deps.appleAuth;
+  if (!auth) return { handedOver: 0 };
+  let total = 0;
+  for (;;) {
+    const n = await withTenantTx(deps.db, sys(tenantId), async (tx) => {
+      const rows = await tx
+        .selectFrom('wallet_passes')
+        .select('id')
+        .where('tenant_id', '=', tenantId)
+        .where('provider', '=', 'apple')
+        .where('status', '=', 'active')
+        .where('auth_key_version', '!=', auth.version)
+        .where('pending_auth_token_hash', 'is', null)
+        .orderBy('id')
+        .limit(batch)
+        .forNoKeyUpdate()
+        .execute();
+      for (const [i, r] of rows.entries()) {
+        const token = appleAuthToken({ authKeys: auth.keys }, auth.version, r.id);
+        await tx
+          .updateTable('wallet_passes')
+          .set({ pending_auth_token_hash: hashToken(deps.tokens, 'apple_auth', token), pending_auth_key_version: auth.version, content_version: sql`content_version + 1`, last_updated_at: sql`clock_timestamp()` })
+          .where('tenant_id', '=', tenantId)
+          .where('id', '=', r.id)
+          .execute();
+        await enqueue(deps, tx, 'wallet.apple.sync', { tenantId, passId: r.id }, r.id, Math.floor((total + i) / RATE_PER_SECOND));
+      }
+      return rows.length;
+    });
+    total += n;
+    if (n < batch) return { handedOver: total };
+  }
 }

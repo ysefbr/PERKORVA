@@ -92,6 +92,11 @@ jobs:
       - run: npx playwright install --with-deps chromium
         working-directory: e2e
       - run: npm run test:e2e
+      - name: Lighthouse on the public website (P15.10: ≥ 95 everywhere, LCP < 1.2 s)
+        run: |
+          PORT=5292 npm run preview -w @lp/site > /dev/null 2>&1 &
+          node -e "(async()=>{for(let i=0;i<60;i++){try{if((await fetch('http://localhost:5292/fr/')).ok)return}catch{}await new Promise(r=>setTimeout(r,500))}process.exit(1)})()"
+          npm run lighthouse -w @lp/site
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: failure()
         with:

@@ -100,5 +100,5 @@ capped at 0.5/s per queue; TOTP code replay; 2 high advisories (joi). Details in
 
 - The plan-target load run (100 visits/s + 300 card loads/s for 15 minutes) on staging infrastructure.
 - PITR restore drill (needs the production provider), the external penetration test, pilot measurements.
-- Apple pass authentication-key rotation (pass reissue job) — needed only before Apple Wallet goes live.
-- Fuzzing of search and filter parameters (§25); pixel baselines for the RTL screenshots.
+- Pixel baselines for the RTL screenshots.
+- (Closed after P15, ADR 0018: Apple pass auth-key rotation, fuzzing of search and filter parameters.)

@@ -173,6 +173,8 @@ interface ResolvedPass {
   customer_id: string;
   status: 'active' | 'revoked';
   auth_token_hash: Buffer | null;
+  pending_auth_token_hash: Buffer | null;
+  pending_auth_key_version: number | null;
 }
 
 /** `Authorization: ApplePass <token>` → the pass, by serial and constant-time hash comparison. */
@@ -182,8 +184,21 @@ export async function verifyApplePass(deps: WalletDeps, serial: string, header: 
   const { rows } = await sql<ResolvedPass>`select * from resolve_wallet_pass('apple', ${serial})`.execute(deps.db);
   const r = rows[0];
   if (!r?.auth_token_hash) return null;
+  const same = (a: Buffer, b: Buffer | null) => !!b && a.length === b.length && timingSafeEqual(a, b);
   for (const { hash } of candidateHashes(deps.tokens, 'apple_auth', m[1]!)) {
-    if (hash.length === r.auth_token_hash.length && timingSafeEqual(hash, r.auth_token_hash)) return r;
+    if (same(hash, r.auth_token_hash)) return r;
+    if (same(hash, r.pending_auth_token_hash)) {
+      // §12.4 rotation: the device now holds the new token; it becomes the only accepted one.
+      await withTenantTx(deps.db, sys(r.tenant_id), (tx) =>
+        tx
+          .updateTable('wallet_passes')
+          .set({ auth_token_hash: r.pending_auth_token_hash, auth_key_version: r.pending_auth_key_version, pending_auth_token_hash: null, pending_auth_key_version: null })
+          .where('tenant_id', '=', r.tenant_id)
+          .where('id', '=', r.pass_id)
+          .execute(),
+      );
+      return { ...r, auth_token_hash: r.pending_auth_token_hash, pending_auth_token_hash: null, pending_auth_key_version: null };
+    }
   }
   return null;
 }

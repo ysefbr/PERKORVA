@@ -9,9 +9,11 @@ export {
   classSync,
   customerChanged,
   reconcileTenant,
+  rotateAppleAuth,
   runPassJob,
   tenantChanged,
   tenantsWithPasses,
+  tenantsWithStaleAppleAuth,
   WalletRetryError,
 } from './wallet-update.service.js';
 export { FakeWalletProvider } from './providers/fake-provider.js';

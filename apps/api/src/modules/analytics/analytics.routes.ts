@@ -6,11 +6,12 @@ import { parseWith, sendOutcome } from '../../core/http/problem.js';
 import { requirePermission, requireStatus, tenantOf } from '../../core/tenancy/index.js';
 import * as analytics from './analytics.service.js';
 import { auditTrail } from './audit.service.js';
+import { queryDate } from '../../core/validation/fields.js';
 
 /** Default window: the last 30 days. */
 const Range = z.strictObject({
-  from: z.coerce.date().default(() => new Date(Date.now() - 30 * 86_400_000)),
-  to: z.coerce.date().default(() => new Date()),
+  from: queryDate.default(() => new Date(Date.now() - 30 * 86_400_000)),
+  to: queryDate.default(() => new Date()),
   locale: z.string().optional(),
 });
 const SeriesQuery = Range.extend({ granularity: z.enum(['day', 'week', 'month']).default('day'), branchId: z.uuid().optional() });
@@ -19,8 +20,8 @@ const AuditQuery = z.strictObject({
   action: z.string().regex(/^[a-z_]+(\.[a-z_.]+)?$/).optional(),
   actorId: z.uuid().optional(),
   targetId: z.uuid().optional(),
-  from: z.coerce.date().optional(),
-  to: z.coerce.date().optional(),
+  from: queryDate.optional(),
+  to: queryDate.optional(),
   cursor: z.string().max(200).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
 });

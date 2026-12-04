@@ -26,7 +26,7 @@ import { notificationTenants, rewardExpiringReminders, rewardUnlocked, reviewDig
 import { createAlerts } from './core/observability/alerts.js';
 import { initErrorReporting, reportError } from './core/observability/error-reporting.js';
 import { collectOpsSignals, evaluateOpsSignals } from './core/observability/ops-monitor.js';
-import { certCheck, classSync, customerChanged, reconcileTenant as reconcileWalletTenant, runPassJob, tenantChanged, tenantsWithPasses, walletFromEnv } from './modules/wallet/index.js';
+import { certCheck, classSync, customerChanged, rotateAppleAuth, tenantsWithStaleAppleAuth, reconcileTenant as reconcileWalletTenant, runPassJob, tenantChanged, tenantsWithPasses, walletFromEnv } from './modules/wallet/index.js';
 
 /**
  * Worker process (plan §3.1). Holds only lp_app credentials (enforced by loadEnv('worker')).
@@ -177,10 +177,15 @@ if (hasTokenKeys) {
 // Runs nightly and once at boot, so deploying a new key version starts the migration.
 if (hasTokenKeys) {
   const rotation = { db: handle.db, tokens: tokenKeysFromEnv(env.keyRings) };
+  // Apple pass auth tokens rotate in the same job when wallets are configured (§12.4).
+  const walletForRotation = walletFromEnv(env, { db: handle.db, tokens: rotation.tokens, jobs: billing.jobs!, logger });
   await workEach<{ tenantId?: string }>(boss, 'security.rotate_credentials', async (job) => {
-    if (job.data?.tenantId) logger.info({ tenantId: job.data.tenantId, ...(await rotateTenantCredentials(rotation, job.data.tenantId)) }, 'credentials rotated');
-    else {
-      const ids = await tenantsWithStaleCredentials(rotation);
+    if (job.data?.tenantId) {
+      const credentials = await rotateTenantCredentials(rotation, job.data.tenantId);
+      const apple = await rotateAppleAuth(walletForRotation, job.data.tenantId);
+      logger.info({ tenantId: job.data.tenantId, ...credentials, ...apple }, 'credentials rotated');
+    } else {
+      const ids = [...new Set([...(await tenantsWithStaleCredentials(rotation)), ...(await tenantsWithStaleAppleAuth(walletForRotation))])];
       for (const tenantId of ids) await boss.send('security.rotate_credentials', { tenantId }, { singletonKey: tenantId });
       if (ids.length) logger.info({ tenants: ids.length, pepperVersion: rotation.tokens.pepperVersion, qrVersion: rotation.tokens.qrVersion }, 'credential rotation fan-out');
     }

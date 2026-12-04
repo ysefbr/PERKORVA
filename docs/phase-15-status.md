@@ -26,7 +26,7 @@ tests 16/16 on three consecutive runs; lint and typecheck clean; `npm audit` 0; 
 | Criterion | State |
 | --- | --- |
 | All pages live at DOMAIN in fr/ar/en; www → apex; staging and previews noindex | Built and tested locally (noindex outside production); **deploy waits for DEC-02** |
-| Lighthouse mobile ≥ 95, LCP < 1.2 s on 4G | Not measured (no Lighthouse CI yet; pages are static HTML with 1.7 KB JS and 3.7 KB CSS) |
+| Lighthouse mobile ≥ 95, LCP < 1.2 s on 4G | Done (ADR 0018): 100 in all four categories on Home, Pricing, a category page and Arabic Home; LCP ≈ 0.9 s; in CI |
 | Prices on /pricing match GET /plans (automated in CI) | Done (browser test) |
 | One click from any page to Register with plan, category and language | Done |
 | Every active category has a page, incl. an admin-created one, no category conditionals | Done |
@@ -41,4 +41,4 @@ tests 16/16 on three consecutive runs; lint and typecheck clean; `npm audit` 0; 
   writes `apps/site/vercel.json`), a fourth Vercel project with root `apps/site`.
 - EXT-15 copy and per-category texts, EXT-13 Arabic review, EXT-06 legal texts.
 - DEC-38 analytics, DEC-39 contact channels (email address, WhatsApp number: `SITE_CONTACT_EMAIL`, `SITE_WHATSAPP`).
-- A share image per locale, screenshots from staging, Lighthouse CI.
+- A share image per locale, screenshots from staging.

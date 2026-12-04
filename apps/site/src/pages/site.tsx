@@ -75,6 +75,7 @@ function Head({ ctx, title, description, jsonLd }: { ctx: PageContext; title: st
       <meta property="og:url" content={abs(ctx.locale, ctx.path)} />
       <meta property="og:locale" content={{ fr: 'fr_TN', ar: 'ar_TN', en: 'en_US' }[ctx.locale]} />
       <meta name="twitter:card" content="summary" />
+      <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
       <link rel="stylesheet" href={`/${ctx.assets.css}`} />
       <script type="module" src={`/${ctx.assets.js}`} />
       {/* Structured data travels as an escaped attribute; the pre-render step turns it into JSON-LD
@@ -102,7 +103,7 @@ function Header({ ctx }: { ctx: PageContext }) {
         {c.nav.skip}
       </a>
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-        <a href={href(l, '')} className="text-lg font-bold text-brand-700 dark:text-brand-500">
+        <a href={href(l, '')} className="text-lg font-bold text-brand-700 dark:text-brand-50">
           {SITE.product}
         </a>
         <button type="button" data-island="menu" aria-expanded="false" aria-controls="site-nav" className="min-h-11 rounded-lg px-3 ring-1 ring-current/20 md:hidden">
@@ -255,7 +256,7 @@ function PlanCards({ ctx, plans }: { ctx: PageContext; plans: Plan[] }) {
       <ul className="grid gap-4 md:grid-cols-3">
         {plans.map((p) => (
           <li key={p.code} data-plan={p.code} className="flex flex-col gap-3 rounded-xl border border-neutral-200 p-5 dark:border-neutral-800">
-            <h3 className="text-xl font-semibold">{p.name}</h3>
+            <h2 className="text-xl font-semibold">{p.name}</h2>
             {(['month', 'year'] as const).map((i) =>
               p.prices[i] ? (
                 <p key={i} data-interval-price={i} hidden={i === 'year'} className="text-2xl font-bold">

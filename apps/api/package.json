@@ -26,7 +26,6 @@
     "express": "^5.1.0",
     "google-auth-library": "^11.3.4",
     "helmet": "^8.1.0",
-    "i18next": "27.2.10",
     "kysely": "^0.28.0",
     "libphonenumber-js": "^1.13.17",
     "otpauth": "^9.6.0",

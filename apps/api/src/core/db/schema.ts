@@ -885,6 +885,9 @@ export interface WalletPassesTable {
   serial_number: string;
   auth_token_hash: Buffer | null;
   auth_key_version: number | null;
+  /** Key rotation hand-over (0017): the new token's hash until the device first uses it. */
+  pending_auth_token_hash: Nullable<Buffer>;
+  pending_auth_key_version: Nullable<number>;
   external_object_id: string | null;
   content_version: Int8;
   delivered_version: Int8;

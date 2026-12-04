@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { deriveQrToken } from '../../src/core/crypto/tokens.js';
 import { withTenantTx } from '../../src/core/db/tenant-tx.js';
 import { AppleWalletProvider, type AppleConfig } from '../../src/modules/wallet/providers/apple/apple-provider.js';
-import { customerChanged, runPassJob, WalletRetryError } from '../../src/modules/wallet/wallet-update.service.js';
+import { customerChanged, rotateAppleAuth, runPassJob, tenantsWithStaleAppleAuth, WalletRetryError } from '../../src/modules/wallet/wallet-update.service.js';
 import { makePki, unzip, verifyPkcs7, type TestPki } from '../wallet-fixtures.js';
 import { TEST_DB } from './env.js';
 import { APPLE_AUTH_KEY, call, CARD_APP_URL, idemKey, tenantApp, TEST_PASS_TYPE_ID, TOKEN_KEYS, uniquePhone, type TestApp } from './helpers.js';
@@ -234,6 +234,43 @@ describe('certificate health (§18.8, §26.8)', () => {
       expect((e.wallet.providers.apple as AppleWalletProvider).certificateExpiresAt()!.getTime()).toBeLessThan(Date.now());
     } finally {
       await e.handle.close();
+    }
+  });
+});
+
+describe('Apple auth-key rotation (§12.4, ADR 0018)', () => {
+  it('hands the new token over through an update; the first use promotes it; the old token then stops', async () => {
+    const b = await loyaltyBusiness(t, { rules: perVisit({ requiredPoints: 8 }) });
+    const c = await customerWithCard(b);
+    const pj1 = JSON.parse(unzip((await download(c.token)).body).get('pass.json')!.toString()) as { serialNumber: string; authenticationToken: string };
+    const pass = (serial: string, token: string, app = t.app) => request(app).get(`${BASE}/passes/${TEST_PASS_TYPE_ID}/${serial}`).set('Authorization', `ApplePass ${token}`).buffer(true).parse(binary);
+
+    // Deploy V2 next to V1 (worker and API): the provider signs new tokens with V2.
+    const keys = new Map([[1, APPLE_AUTH_KEY], [2, Buffer.alloc(32, 31)]]);
+    const t2 = tenantApp({ walletProviders: { apple: new AppleWalletProvider({ ...appleConfig(pki), authKeys: keys, authKeyVersion: 2 }) }, appleAuth: { keys, version: 2 } });
+    try {
+      expect(await tenantsWithStaleAppleAuth(t2.wallet)).toContain(b.tenantId);
+      expect(await rotateAppleAuth(t2.wallet, b.tenantId)).toEqual({ handedOver: 1 });
+      expect(await tenantsWithStaleAppleAuth(t2.wallet)).not.toContain(b.tenantId);
+      const row = () => withTenantTx(t2.handle.db, sys(b.tenantId), (tx) => tx.selectFrom('wallet_passes').select(['auth_key_version', 'pending_auth_key_version', 'content_version']).where('customer_id', '=', c.id).executeTakeFirstOrThrow());
+      expect(await row()).toMatchObject({ auth_key_version: 1, pending_auth_key_version: 2 });
+
+      // The device fetches the update with its OLD token and receives the NEW one.
+      const update = await pass(pj1.serialNumber, pj1.authenticationToken, t2.app);
+      expect(update.status).toBe(200);
+      const pj2 = JSON.parse(unzip(update.body as Buffer).get('pass.json')!.toString()) as { authenticationToken: string };
+      expect(pj2.authenticationToken).not.toBe(pj1.authenticationToken);
+      expect(await row()).toMatchObject({ auth_key_version: 1, pending_auth_key_version: 2 }); // old token still current
+
+      // Its first call with the new token promotes it; the old token no longer works.
+      expect((await pass(pj1.serialNumber, pj2.authenticationToken, t2.app)).status).toBe(200);
+      expect(await row()).toMatchObject({ auth_key_version: 2, pending_auth_key_version: null });
+      expect((await pass(pj1.serialNumber, pj1.authenticationToken, t2.app)).status).toBe(401);
+      // Nothing left to hand over, and no key is needed to verify (hashes only).
+      expect(await rotateAppleAuth(t2.wallet, b.tenantId)).toEqual({ handedOver: 0 });
+    } finally {
+      (t2.wallet.providers.apple as AppleWalletProvider).apns.close();
+      await t2.handle.close();
     }
   });
 });

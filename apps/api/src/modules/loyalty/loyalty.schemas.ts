@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ADJUSTMENT_KINDS, LOCALES, MoneyInput, ProgramRulesInput, REVIEW_FLAGS } from '@lp/contracts';
+import { queryDate } from '../../core/validation/fields.js';
 
 /** Loyalty requests (plan §19.6). Money fields accept integer millimes or a decimal string (§11.16). */
 export const LocaleQuery = z.object({ locale: z.enum(LOCALES).catch('fr') }).loose();
@@ -42,8 +43,8 @@ export const PreviewBody = z.strictObject({
 
 export const VisitsQuery = z.strictObject({
   locale: z.enum(LOCALES).optional(),
-  from: z.coerce.date().optional(),
-  to: z.coerce.date().optional(),
+  from: queryDate.optional(),
+  to: queryDate.optional(),
   branchId: z.uuid().optional(),
   memberId: z.uuid().optional(),
   staffMemberId: z.uuid().optional(),

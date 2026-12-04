@@ -52,6 +52,11 @@ export function appleAuthToken(cfg: Pick<AppleConfig, 'authKeys'>, version: numb
   return hmacSha256(key, `apple_auth:${passId}`).toString('base64url');
 }
 
+function tokenVersion(cfg: Pick<AppleConfig, 'authKeys' | 'authKeyVersion'>, pass: { auth_key_version: number | null; pending_auth_key_version?: number | null }): number {
+  const v = pass.pending_auth_key_version ?? pass.auth_key_version ?? cfg.authKeyVersion;
+  return cfg.authKeys.has(v) ? v : cfg.authKeyVersion;
+}
+
 const PLATFORM_COLORS = { bg: 'rgb(15, 118, 110)', fg: 'rgb(255, 255, 255)', label: 'rgb(204, 251, 241)' };
 function rgb(hex: string): string {
   const h = hex.replace('#', '');
@@ -61,7 +66,7 @@ function rgb(hex: string): string {
 }
 
 /** pass.json for a store card (§18.9 field table). Labels are keys localized through pass.strings. */
-export function passJson(cfg: AppleConfig, pass: Pick<WalletPassRow, 'id' | 'serial_number' | 'auth_key_version'>, c: PassContent): Record<string, unknown> {
+export function passJson(cfg: AppleConfig, pass: Pick<WalletPassRow, 'id' | 'serial_number' | 'auth_key_version'> & Partial<Pick<WalletPassRow, 'pending_auth_key_version'>>, c: PassContent): Record<string, unknown> {
   const L = PASS_LABELS[c.locale];
   const colors = c.tenant.colors ? { bg: rgb(c.tenant.colors.bg), fg: rgb(c.tenant.colors.fg), label: rgb(c.tenant.colors.label) } : PLATFORM_COLORS;
   const voided = c.state === 'voided';
@@ -83,7 +88,9 @@ export function passJson(cfg: AppleConfig, pass: Pick<WalletPassRow, 'id' | 'ser
     backgroundColor: colors.bg,
     foregroundColor: colors.fg,
     labelColor: colors.label,
-    authenticationToken: appleAuthToken(cfg, pass.auth_key_version ?? cfg.authKeyVersion, pass.id),
+    // During a key rotation the pass carries the NEW token (pending until the device first uses it). A
+    // pass whose key was retired (e.g. a revoked pass being voided) gets a current-key token.
+    authenticationToken: appleAuthToken(cfg, tokenVersion(cfg, pass), pass.id),
     webServiceURL: cfg.webServiceUrl,
     sharingProhibited: true,
     ...(voided ? { voided: true } : {}),
@@ -108,7 +115,7 @@ export function passJson(cfg: AppleConfig, pass: Pick<WalletPassRow, 'id' | 'ser
 }
 
 /** Signed `.pkpass` (ZIP: pass.json, manifest.json, signature, images, *.lproj/pass.strings). */
-export function buildPkpass(cfg: AppleConfig, pass: Pick<WalletPassRow, 'id' | 'serial_number' | 'auth_key_version'>, c: PassContent): Buffer {
+export function buildPkpass(cfg: AppleConfig, pass: Pick<WalletPassRow, 'id' | 'serial_number' | 'auth_key_version'> & Partial<Pick<WalletPassRow, 'pending_auth_key_version'>>, c: PassContent): Buffer {
   const files: Record<string, Buffer> = { 'pass.json': Buffer.from(JSON.stringify(passJson(cfg, pass, c))) };
   for (const [name, bytes] of Object.entries(passImages(cfg.assetsDir))) files[name] = bytes;
   try {

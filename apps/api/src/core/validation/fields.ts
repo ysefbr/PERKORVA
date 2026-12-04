@@ -27,3 +27,12 @@ export const timeZone = z.string().refine((tz) => ZONES.has(tz), { message: 'unk
 export const httpsUrl = z
   .url({ protocol: /^https$/ })
   .max(200);
+
+/**
+ * A date from a query string (filters, report ranges): any ISO date or date-time, limited to years
+ * 1970–9999. `z.coerce.date()` alone accepts extended years such as `-089414-11-13`, which PostgreSQL
+ * rejects with an error instead of a 400 (found by the P13 fuzz test).
+ */
+export const queryDate = z.coerce
+  .date()
+  .refine((d) => d.getUTCFullYear() >= 1970 && d.getUTCFullYear() <= 9999, { message: 'date out of range (1970–9999)' });

@@ -67,7 +67,7 @@ export const TOKEN_KEYS: TokenKeys = {
 };
 
 export function tenantApp(
-  opts: { poolMax?: number; allowUnconfirmedTax?: boolean; noGateway?: boolean; walletProviders?: Partial<Record<WalletProviderId, WalletProvider>>; tokens?: TokenKeys; mfaRing?: KeyRing } = {},
+  opts: { poolMax?: number; allowUnconfirmedTax?: boolean; noGateway?: boolean; walletProviders?: Partial<Record<WalletProviderId, WalletProvider>>; tokens?: TokenKeys; mfaRing?: KeyRing; appleAuth?: { keys: ReadonlyMap<number, Buffer>; version: number } } = {},
 ): TestApp {
   const tokens = opts.tokens ?? TOKEN_KEYS;
   const raw = createDb(TEST_DB.app, { max: opts.poolMax ?? 4 });
@@ -83,7 +83,7 @@ export function tenantApp(
     tokens,
     providers: opts.walletProviders ?? { apple: new FakeWalletProvider('apple'), google: new FakeWalletProvider('google') },
     jobs,
-    appleAuth: { keys: new Map([[1, APPLE_AUTH_KEY]]), version: 1 },
+    appleAuth: opts.appleAuth ?? { keys: new Map([[1, APPLE_AUTH_KEY]]), version: 1 },
     applePassTypeId: TEST_PASS_TYPE_ID,
     ticketKey: WALLET_TICKET_KEY,
     publicApiUrl: API_URL,
