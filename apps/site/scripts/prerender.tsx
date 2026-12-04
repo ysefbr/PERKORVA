@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ReactElement } from 'react';
@@ -18,7 +18,13 @@ const snapshot = JSON.parse(readFileSync(join(root, 'src', 'snapshot', 'snapshot
 if (snapshot.source !== 'api' && SITE.env === 'production') throw new Error('prerender: a production build needs the API snapshot');
 
 const manifest = JSON.parse(readFileSync(join(dist, '.vite', 'manifest.json'), 'utf8')) as Record<string, { file: string; css?: string[] }>;
-const assets = { js: manifest['src/client/islands.ts']!.file, css: manifest['src/styles.css']!.file };
+// The main font file of each script is preloaded (the Arabic one on Arabic pages): it is on the LCP path.
+const font = (prefix: string) => `assets/${readdirSync(join(dist, 'assets')).find((f) => f.startsWith(prefix) && f.endsWith('.woff2'))!}`;
+const assets = {
+  js: manifest['src/client/islands.ts']!.file,
+  css: manifest['src/styles.css']!.file,
+  fonts: { latin: font('bricolage-grotesque-latin-wght-'), arabic: font('noto-kufi-arabic-arabic-wght-') },
+};
 
 /** The escaped `x-jsonld` meta attributes become JSON-LD script blocks (`<` escaped inside). */
 const decode = (s: string) => s.replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');

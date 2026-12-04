@@ -16,3 +16,17 @@
 | 6 | Accessibility | The decorative step numbers are `aria-hidden`; the compact language links ("FR", "ع", "EN") carry an accessible name that contains the visible text (`FR · Français`) | axe `color-contrast` and `label-content-name-mismatch` |
 
 Still open in DEC-24: the Apple Pass Type ID and wallet accounts (EXT-01/02/03).
+
+## Revision 2026-12-04 — redesign ("make something better, three.js and animations")
+
+The first design read as a generic SaaS template. It is replaced; rows 2, 3 and 5 above are superseded by this table.
+
+| # | Topic | Decision | Reason |
+| --- | --- | --- | --- |
+| R1 | Concept | The paper stamp card, reinvented: warm paper `#f2ede3`, ink `#161411`, one stamp red (`#e5482d` decoration only; `#c1371d` for text and buttons, 4.5:1 on paper); its own dark palette (night, chalk, ember). Tickets with notches and perforations, ink stamps, cards fanned out, an index list of business types — no icon tiles, no gradient blobs | The product replaces the paper loyalty card; the visual language says so |
+| R2 | Type | Bricolage Grotesque (Latin) and Noto Kufi Arabic, self-hosted woff2 (`font-src 'self'`), declared in `styles.css` with only the subsets used; the main file of the page's script is preloaded. No letter-spacing on Arabic, taller line-height in RTL | Distinctive display type; Arabic joining must not break. Importing the @fontsource CSS produced absolute Windows paths through Tailwind's URL rebasing |
+| R3 | 3D hero | `src/client/hero3d.ts` (three.js r187): a paper card on the page, a wooden rubber stamp presses one ink mark per visit, the counter on the card goes up, at 8/8 the card flips to the reward, then loops. Card texts are drawn from the page's copy (`data-copy`), so the scene follows the locale (RTL fills from the right). Lazy chunk (~140 KB gzip) loaded after `load` + idle, only from 900 px wide, with motion allowed, no data saver and WebGL 2; renders only while visible. Until its first frame, and everywhere else, the static HTML card (with CSS stamp animation) is shown | The Home JavaScript budget (≤ 50 KB gzip, static imports) is unchanged: three.js never loads on phones or for Lighthouse's mobile run |
+| R4 | Motion | CSS only outside the hero: stamps pressing in, a hand-drawn underline, a marquee of business types, a scan line, a rotating seal, scroll-driven reveals and fanning cards (`animation-timeline: view()`, nothing hidden where unsupported), and a sticky "how it works" phone whose screen follows the step in view (cycles on small screens). Only transform/opacity animate continuously (compositor); everything stops under `prefers-reduced-motion` | Motion that explains the product, without main-thread cost |
+| R5 | New copy key | `home.mock.confirmed` (fr/ar/en) for the scan screen | |
+| R6 | Result | Lighthouse (mobile): 100 accessibility / best practices / SEO on all four pages, performance 99–100, LCP ≈ 0.76–0.91 s. Browser tests 16/16 | |
+

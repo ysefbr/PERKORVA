@@ -81,6 +81,51 @@ if (form) {
   });
 }
 
+// How it works: on wide screens the step crossing the middle of the viewport drives the phone; on
+// narrow ones the phone cycles through the screens while it is visible (not under reduced motion).
+const story = document.querySelector<HTMLElement>('[data-island="story"]');
+if (story) {
+  const phone = story.querySelector<HTMLElement>('[data-story-phone]');
+  const steps = [...story.querySelectorAll<HTMLElement>('[data-step]')];
+  const set = (n: string) => {
+    phone?.setAttribute('data-story', n);
+    for (const s of steps) s.toggleAttribute('data-active', s.dataset.step === n);
+  };
+  const wide = matchMedia('(min-width: 1024px)');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  story.setAttribute('data-story-ready', '');
+  set('1');
+  const byStep = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) set((e.target as HTMLElement).dataset.step ?? '1');
+  }, { rootMargin: '-45% 0px -45% 0px' });
+  let timer: number | undefined;
+  const cycle = new IntersectionObserver(([e]) => {
+    window.clearInterval(timer);
+    timer = undefined;
+    if (!e?.isIntersecting || wide.matches || reduce.matches) return;
+    let n = Number(phone?.dataset.story ?? '1');
+    timer = window.setInterval(() => set(String((n = (n % 3) + 1))), 2800);
+  });
+  const apply = () => {
+    byStep.disconnect();
+    if (wide.matches) for (const s of steps) byStep.observe(s);
+  };
+  apply();
+  wide.addEventListener('change', apply);
+  if (phone) cycle.observe(phone);
+}
+
+// 3D hero: three.js is a separate chunk, loaded after the page is idle and only on large screens with
+// motion allowed and no data saver. The static card stays in place until the scene has drawn a frame.
+const stage = document.querySelector<HTMLElement>('[data-island="hero3d"]');
+const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
+if (stage && !saveData && matchMedia('(min-width: 900px) and (prefers-reduced-motion: no-preference)').matches) {
+  const start = () => void import('./hero3d.js').then((m) => m.mountHero(stage)).catch(() => undefined);
+  const idle = (f: () => void) => (typeof window.requestIdleCallback === 'function' ? window.requestIdleCallback(f, { timeout: 2500 }) : setTimeout(f, 400));
+  if (document.readyState === 'complete') idle(start);
+  else window.addEventListener('load', () => idle(start), { once: true });
+}
+
 // Error tracking, only when configured (§27.4); the SDK is a separate chunk.
 const dsn = document.documentElement.dataset.sentryDsn;
 if (dsn) {

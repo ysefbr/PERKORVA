@@ -35,7 +35,7 @@ export const Content = z.strictObject({
     heroText: text,
     heroSecondary: text,
     trust: z.array(text).length(3),
-    mock: z.strictObject({ business: text, hello: text, progress: text, next: text, reward: text, member: text }),
+    mock: z.strictObject({ business: text, hello: text, progress: text, next: text, reward: text, member: text, confirmed: text }),
     benefits: z.array(item).length(3),
     stepsTitle: text,
     steps: z.array(item).length(3),

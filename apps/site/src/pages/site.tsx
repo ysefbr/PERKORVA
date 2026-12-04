@@ -1,19 +1,17 @@
 import type { ReactNode } from 'react';
 import {
   ArrowRight,
+  ArrowUpRight,
   BarChart3,
-  CalendarCheck,
   Check,
-  ChevronDown,
-  Coins,
   Download,
   Gift,
   Languages,
-  ListChecks,
   Mail,
   MapPin,
   MessageCircle,
   Palette,
+  Plus,
   QrCode,
   Scale,
   ScanLine,
@@ -23,7 +21,6 @@ import {
   Users,
   Wallet,
   WifiOff,
-  Zap,
   type LucideIcon,
 } from 'lucide-react';
 import { formatMillimes } from '@lp/contracts/money';
@@ -36,19 +33,20 @@ import type { Category, Plan, Snapshot } from '../snapshot/types.js';
 /**
  * Page templates of the public website (plan §P15.3, §P15.5), rendered to static HTML at build time with
  * react-dom/server. No React reaches the browser: interactive parts are `data-island` elements wired by
- * the small vanilla script in src/client (menu, price toggle, contact form). Category pages come from
- * ONE generic template and the category data; there is no category-code conditional anywhere.
+ * the small vanilla script in src/client (menu, price toggle, contact form, story, 3D hero). Category
+ * pages come from ONE generic template and the category data; no category-code conditional anywhere.
  *
- * Design: the neutral PERKORVA identity (§21.1 rule 3): one blue accent, neutral greys, line icons, no
- * stock photos; the customer card is shown as a drawn phone mock-up. Logical properties only (RTL-safe),
- * dark mode through the system preference, motion limited to hover states.
+ * Design (ADR 0019): the paper stamp card, reinvented. Warm paper, ink and one stamp red; a display
+ * grotesque; tickets, stamps and cards as the visual language instead of generic icon tiles. Motion is
+ * CSS (stamps pressing, scroll-driven reveals) plus a lazily loaded WebGL hero on large screens; all of
+ * it stops under prefers-reduced-motion. Logical properties only (RTL-safe); no letter-spacing on Arabic.
  */
 export interface PageContext {
   locale: Locale;
   /** Path after the locale, without slashes ("" for home, "pricing", "businesses/x"). */
   path: string;
   snapshot: Snapshot;
-  assets: { css: string; js: string };
+  assets: { css: string; js: string; fonts?: { latin: string; arabic: string } };
 }
 
 export const slugOf = (code: string) => code.replace(/_/g, '-');
@@ -87,136 +85,249 @@ export function planLines(c: Content, p: Plan): string[] {
 
 export const price = (amountMinor: number, l: Locale, currency: string) => formatMillimes(amountMinor, l, currency);
 
-// ───────────────────────────── building blocks ─────────────────────────────
+// ───────────────────────────── type & building blocks ─────────────────────────────
 
-const Container = ({ children, className = '' }: { children: ReactNode; className?: string }) => <div className={`mx-auto w-full max-w-6xl px-4 sm:px-6 ${className}`}>{children}</div>;
+/** Display headings: tight Latin tracking, none on Arabic (it would break letter joining). */
+const DISPLAY = 'font-display font-bold tracking-[-0.035em] rtl:tracking-normal';
+const MUTED = 'text-muted dark:text-dim';
+const RULE = 'border-ink/15 dark:border-night-line';
+
+const Container = ({ children, className = '', ...rest }: { children: ReactNode; className?: string } & Record<`data-${string}`, string>) => (
+  <div className={`mx-auto w-full max-w-7xl px-5 sm:px-8 ${className}`} {...rest}>
+    {children}
+  </div>
+);
 
 const Icon = ({ icon: I, className = 'size-6' }: { icon: LucideIcon; className?: string }) => <I aria-hidden="true" className={className} strokeWidth={1.75} />;
 
-/** PERKORVA mark: a stamp ring of eight dots (a loyalty card being filled) around a check. */
+/** PERKORVA mark: a ring of eight stamps (six pressed) around a check — a loyalty card being filled. */
 export function Logo({ className = 'size-8' }: { className?: string }) {
   const dots = Array.from({ length: 8 }, (_, i) => {
     const a = (i / 8) * 2 * Math.PI - Math.PI / 2;
     return { x: 16 + 9.5 * Math.cos(a), y: 16 + 9.5 * Math.sin(a), on: i < 6 };
   });
   return (
-    <svg viewBox="0 0 32 32" aria-hidden="true" className={`text-brand-600 ${className}`}>
+    <svg viewBox="0 0 32 32" aria-hidden="true" className={`shrink-0 text-ink dark:text-chalk ${className}`}>
       <rect width="32" height="32" rx="8" fill="currentColor" />
       {dots.map((d, i) => (
-        <circle key={i} cx={d.x} cy={d.y} r={d.on ? 1.9 : 1.4} fill="#fff" fillOpacity={d.on ? 1 : 0.45} />
+        <circle key={i} cx={d.x} cy={d.y} r={d.on ? 1.9 : 1.4} className="fill-paper dark:fill-night" fillOpacity={d.on ? 1 : 0.4} />
       ))}
-      <path d="M12.2 16.3l2.6 2.6 5-5.4" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M12.2 16.3l2.6 2.6 5-5.4" fill="none" className="stroke-stamp" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
 
 function Wordmark() {
   return (
-    <span className="flex items-center gap-2" dir="ltr">
+    <span className="flex items-center gap-2.5" dir="ltr">
       <Logo />
-      <span className="text-lg font-extrabold tracking-[0.14em] text-neutral-900 dark:text-white">{SITE.product}</span>
+      <span className="font-display text-xl font-extrabold tracking-[-0.02em]">{SITE.product}</span>
     </span>
   );
 }
 
-const Eyebrow = ({ children }: { children: ReactNode }) => (
-  <p className="mb-3 inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1 text-sm font-medium text-brand-700 ring-1 ring-brand-500/20 dark:bg-white/10 dark:text-white dark:ring-white/15">
-    <Icon icon={Sparkles} className="size-4" />
+/** Small mono label with a stamp dot, above section titles. */
+const Kicker = ({ children, className = '' }: { children: ReactNode; className?: string }) => (
+  <p className={`flex items-center gap-2.5 font-mono text-xs uppercase tracking-[0.16em] rtl:tracking-normal ${MUTED} ${className}`}>
+    <span aria-hidden="true" className="size-2 rounded-full bg-stamp" />
     {children}
   </p>
 );
 
-function Cta({ href: to, children, hint, variant = 'primary', size = 'lg' }: { href: string; children: ReactNode; hint?: string; variant?: 'primary' | 'secondary' | 'inverse'; size?: 'md' | 'lg' }) {
+function Cta({ href: to, children, hint, variant = 'primary', size = 'lg' }: { href: string; children: ReactNode; hint?: string; variant?: 'primary' | 'secondary' | 'stamp'; size?: 'md' | 'lg' }) {
   const v = {
-    primary: 'bg-brand-600 text-white shadow-sm shadow-brand-600/30 hover:bg-brand-700',
-    secondary: 'bg-white text-neutral-900 ring-1 ring-neutral-300 hover:ring-neutral-400 dark:bg-white/5 dark:text-white dark:ring-white/20',
-    inverse: 'bg-white text-brand-700 hover:bg-brand-50',
+    primary: 'bg-ink text-paper hover:bg-stamp-ink dark:bg-chalk dark:text-night dark:hover:bg-ember',
+    stamp: 'bg-stamp-ink text-white hover:bg-ink dark:bg-ember dark:text-night dark:hover:bg-chalk',
+    secondary: 'text-ink ring-1 ring-ink/25 hover:bg-ink/5 dark:text-chalk dark:ring-chalk/30 dark:hover:bg-chalk/10',
   }[variant];
-  const s = size === 'lg' ? 'min-h-12 px-6 text-base' : 'min-h-11 px-4 text-sm';
+  const s = size === 'lg' ? 'min-h-13 px-7 text-base' : 'min-h-11 px-5 text-sm';
   return (
-    <a href={to} {...(variant !== 'secondary' ? { 'data-cta': hint ?? 'trial' } : {})} className={`inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl font-semibold transition-colors ${s} ${v}`}>
+    <a
+      href={to}
+      {...(variant !== 'secondary' ? { 'data-cta': hint ?? 'trial' } : {})}
+      className={`group inline-flex items-center justify-center gap-2.5 whitespace-nowrap rounded-full font-semibold transition-colors duration-300 ${s} ${v}`}
+    >
       {children}
-      {variant !== 'secondary' ? <Icon icon={ArrowRight} className="size-4 rtl:-scale-x-100" /> : null}
+      <Icon icon={ArrowRight} className="size-4 transition-transform duration-300 group-hover:translate-x-1 rtl:-scale-x-100 rtl:group-hover:-translate-x-1" />
     </a>
   );
 }
 
-function SectionHead({ id, title, text, center = false }: { id: string; title: string; text?: string; center?: boolean }) {
+function SectionHead({ id, kicker, title, text, className = '' }: { id: string; kicker?: string; title: string; text?: string; className?: string }) {
   return (
-    <div className={`mb-10 max-w-2xl ${center ? 'mx-auto text-center' : ''}`}>
-      <h2 id={id} className="text-3xl font-bold tracking-tight text-neutral-900 sm:text-4xl dark:text-white">
+    <div className={`reveal mb-14 max-w-3xl ${className}`}>
+      {kicker ? <Kicker className="mb-5">{kicker}</Kicker> : null}
+      <h2 id={id} className={`${DISPLAY} text-[clamp(2.1rem,4.5vw,3.5rem)] leading-[1.02] rtl:leading-[1.4]`}>
         {title}
       </h2>
-      {text ? <p className="mt-3 text-lg text-neutral-600 dark:text-neutral-300">{text}</p> : null}
+      {text ? <p className={`mt-5 max-w-2xl text-lg ${MUTED}`}>{text}</p> : null}
     </div>
   );
 }
 
-function FeatureCard({ icon, title, text }: { icon: LucideIcon; title: string; text: string }) {
+/** Seeded jagged circle: the edge of a rubber-stamp ink mark. */
+const INK_PATH = (() => {
+  let seed = 11;
+  const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+  const n = 36;
+  let d = '';
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * 2 * Math.PI;
+    const r = 45 + (rnd() - 0.5) * 4.5;
+    d += `${i ? 'L' : 'M'}${(50 + r * Math.cos(a)).toFixed(1)} ${(50 + r * Math.sin(a)).toFixed(1)}`;
+  }
+  return `${d}Z`;
+})();
+
+function InkMark({ className = '' }: { className?: string }) {
   return (
-    <li className="group rounded-2xl border border-neutral-200 bg-white p-6 transition-shadow hover:shadow-lg hover:shadow-neutral-900/5 dark:border-white/10 dark:bg-white/[0.03]">
-      <span className="mb-4 inline-flex size-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700 ring-1 ring-brand-500/15 dark:bg-white/10 dark:text-white dark:ring-white/10">
-        <Icon icon={icon} />
-      </span>
-      <h3 className="mb-1.5 font-semibold text-neutral-900 dark:text-white">{title}</h3>
-      <p className="text-neutral-600 dark:text-neutral-300">{text}</p>
-    </li>
+    <svg viewBox="0 0 100 100" aria-hidden="true" className={className}>
+      <path d={INK_PATH} className="fill-stamp" fillOpacity="0.93" />
+      <circle cx="50" cy="50" r="35" fill="none" stroke="#fbf8f2" strokeOpacity="0.45" strokeWidth="2.5" strokeDasharray="1.5 5" />
+      <path d="M33 51l11 11 23-25" fill="none" stroke="#fbf8f2" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }
 
-/** A decorative, NON-scannable QR-like pattern for the mock-up (finder squares + seeded modules). */
-function FakeQr({ className = 'size-28' }: { className?: string }) {
+/** A decorative, NON-scannable QR-like pattern (finder squares + seeded modules). */
+function FakeQr({ className = 'size-28', light = false }: { className?: string; light?: boolean }) {
   const n = 21;
   let seed = 7;
   const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
   const inFinder = (x: number, y: number) => (x < 8 && y < 8) || (x >= n - 8 && y < 8) || (x < 8 && y >= n - 8);
   let d = '';
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (!inFinder(x, y) && rnd() > 0.52) d += `M${x} ${y}h1v1h-1z`;
-  // Three finder squares, each drawn as nested rings with the even-odd rule.
   for (const [fx, fy] of [[0, 0], [n - 7, 0], [0, n - 7]] as const) d += `M${fx} ${fy}h7v7h-7zM${fx + 1} ${fy + 1}v5h5v-5zM${fx + 2} ${fy + 2}h3v3h-3z`;
   return (
-    <svg viewBox={`-1 -1 ${n + 2} ${n + 2}`} aria-hidden="true" shapeRendering="crispEdges" className={`rounded-lg bg-white ${className}`}>
-      <path d={d} fill="#0a0a0a" fillRule="evenodd" />
+    <svg viewBox={`-1 -1 ${n + 2} ${n + 2}`} aria-hidden="true" shapeRendering="crispEdges" className={className}>
+      <path d={d} fill={light ? '#fbf8f2' : '#161411'} fillRule="evenodd" />
     </svg>
   );
 }
 
-/** The customer card on a phone (illustration; texts are copy, nothing is data). */
-function PhoneMock({ c }: { c: Content }) {
+const CARD_TONES = {
+  paper: 'bg-card text-ink',
+  ink: 'bg-ink text-paper',
+  stamp: 'bg-stamp-ink text-white',
+  sage: 'bg-sage text-white',
+} as const;
+
+/**
+ * The customer's loyalty card as a physical object (illustration; texts are copy, nothing is data).
+ * `animate` presses the stamps in one by one on load.
+ */
+function PaperCard({ m, filled = 6, tone = 'paper', animate = true, className = '' }: { m: Content['home']['mock']; filled?: number; tone?: keyof typeof CARD_TONES; animate?: boolean; className?: string }) {
+  const onPaper = tone === 'paper';
+  return (
+    <div
+      aria-hidden="true"
+      className={`relative flex aspect-[1.586] w-full flex-col rounded-[1.35rem] p-[6%] shadow-[0_1px_0_rgb(255_255_255/0.6)_inset,0_40px_70px_-30px_rgb(22_20_17/0.55),0_12px_24px_-12px_rgb(22_20_17/0.25)] ring-1 ring-ink/10 ${CARD_TONES[tone]} ${className}`}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="font-display text-[clamp(1rem,2.4vw,1.55rem)] font-bold leading-tight">{m.business}</p>
+          <p className={`mt-0.5 text-[clamp(0.7rem,1.4vw,0.85rem)] ${onPaper ? 'text-muted' : ''}`}>{m.hello}</p>
+        </div>
+        <span className={`rounded-full px-2.5 py-1 font-mono text-[0.65rem] ${onPaper ? 'bg-ink/5' : 'bg-black/25'}`} dir="ltr">
+          K7M4Q2
+        </span>
+      </div>
+      <ol className="stamps mt-auto grid grid-cols-8 gap-[3%]">
+        {Array.from({ length: 8 }, (_, i) => (
+          <li
+            key={i}
+            className={`relative aspect-square rounded-full border-[1.5px] border-dashed ${onPaper ? 'border-ink/30' : 'border-current/50'} ${i === filled && animate ? 'slot-next' : ''}`}
+          >
+            {i < filled ? <InkMark className={`absolute -inset-[14%] ${animate ? 'stamp-mark' : ''}`} /> : null}
+          </li>
+        ))}
+      </ol>
+      <div className={`mt-[5%] flex items-end justify-between gap-3 border-t border-dashed pt-[4%] ${onPaper ? 'border-ink/20' : 'border-current/30'}`}>
+        <p className="font-mono text-[clamp(0.65rem,1.3vw,0.8rem)] font-semibold">{m.progress}</p>
+        <Logo className={`size-5 ${onPaper ? '' : 'opacity-90'}`} />
+      </div>
+    </div>
+  );
+}
+
+/** Phone with three screens for the "how it works" story; `data-story` picks the visible one. */
+function StoryPhone({ c, fixed }: { c: Content; fixed?: 1 | 2 | 3 }) {
   const m = c.home.mock;
   return (
-    <div aria-hidden="true" className="relative mx-auto w-[18rem] sm:w-[19rem]">
-      <div className="absolute -inset-16 -z-10 bg-[radial-gradient(closest-side,rgb(37_99_235/0.18),transparent)] dark:bg-[radial-gradient(closest-side,rgb(59_130_246/0.25),transparent)]" />
-      <div className="rounded-[2.75rem] border-[10px] border-neutral-900 bg-neutral-50 p-3 shadow-2xl shadow-neutral-900/25 dark:border-neutral-800 dark:bg-neutral-900">
-        <div className="mx-auto mb-3 h-1.5 w-16 rounded-full bg-neutral-300 dark:bg-neutral-700" />
-        <div className="overflow-hidden rounded-3xl bg-white shadow-sm dark:bg-neutral-950">
-          <div className="bg-linear-to-br from-brand-500 to-brand-700 p-5 text-white">
-            <div className="flex items-center justify-between">
-              <p className="text-sm font-semibold">{m.business}</p>
-              <span className="rounded-full bg-white/20 px-2 py-0.5 text-xs" dir="ltr">
-                {m.member} · K7M4Q2
-              </span>
+    <div aria-hidden="true" data-story-phone="" data-story={String(fixed ?? 1)} className="relative mx-auto w-[16.5rem] sm:w-[17.5rem]">
+      <div className="absolute -inset-10 -z-10 rounded-full bg-[radial-gradient(closest-side,rgb(229_72_45/0.16),transparent)]" />
+      <div className="relative aspect-[9/18.5] rounded-[2.7rem] bg-ink p-2.5 shadow-[0_50px_80px_-40px_rgb(22_20_17/0.7)] ring-1 ring-white/10">
+        <div className="absolute start-1/2 top-4 z-20 h-5 w-20 -translate-x-1/2 rounded-full bg-ink rtl:translate-x-1/2" />
+        <div className="relative h-full overflow-hidden rounded-[2.2rem] bg-card text-ink">
+          {/* 1 — the customer shows the QR code */}
+          <div data-screen="1" className="story-screen absolute inset-0 flex flex-col px-5 pb-6 pt-12">
+            <p className="font-display text-lg font-bold">{m.business}</p>
+            <p className="text-xs text-muted">{m.hello}</p>
+            <div className="my-auto rounded-2xl bg-white p-3 shadow-[0_10px_30px_-15px_rgb(22_20_17/0.4)] ring-1 ring-ink/10">
+              <FakeQr className="w-full" />
             </div>
-            <p className="mt-4 text-xl font-bold">{m.hello}</p>
-            <div className="mt-3 flex gap-1.5" dir="ltr">
-              {Array.from({ length: 8 }, (_, i) => (
-                <span key={i} className={`size-5 rounded-full border-2 ${i < 6 ? 'border-white bg-white' : 'border-white/60'}`} />
-              ))}
-            </div>
-            <p className="mt-2 text-sm text-white/90">{m.progress}</p>
+            <p className="flex items-center justify-between font-mono text-[0.7rem] text-muted">
+              <span>{m.member}</span>
+              <span dir="ltr">K7M4Q2</span>
+            </p>
           </div>
-          <div className="flex flex-col items-center gap-3 p-5">
-            <FakeQr />
-            <p className="text-center text-sm text-neutral-600 dark:text-neutral-300">{m.next}</p>
+          {/* 2 — the team scans and confirms */}
+          <div data-screen="2" className="story-screen absolute inset-0 flex flex-col items-center bg-ink-2 px-5 pb-6 pt-14 text-paper">
+            <div className="relative mt-4 size-48">
+              <FakeQr className="absolute inset-5 opacity-80" light />
+              {['start-0 top-0 border-s-4 border-t-4 rounded-ss-2xl', 'end-0 top-0 border-e-4 border-t-4 rounded-se-2xl', 'bottom-0 start-0 border-b-4 border-s-4 rounded-es-2xl', 'bottom-0 end-0 border-b-4 border-e-4 rounded-ee-2xl'].map((p) => (
+                <span key={p} className={`absolute size-9 border-stamp ${p}`} />
+              ))}
+              <span className="scan-line absolute inset-x-3 top-3 h-0.5 rounded-full bg-stamp shadow-[0_0_14px_3px_rgb(229_72_45/0.6)]" />
+            </div>
+            <div className="mt-auto flex w-full items-center gap-3 rounded-2xl bg-card p-3 text-ink">
+              <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-sage text-white">
+                <Icon icon={Check} className="size-5" />
+              </span>
+              <span className="text-sm font-semibold">{m.confirmed}</span>
+            </div>
+          </div>
+          {/* 3 — the reward unlocks */}
+          <div data-screen="3" className="story-screen absolute inset-0 flex flex-col px-5 pb-6 pt-12">
+            <p className="font-display text-lg font-bold">{m.business}</p>
+            <p className="font-mono text-xs text-muted" dir="ltr">
+              8 / 8
+            </p>
+            <ol className="stamps my-auto grid grid-cols-4 gap-3">
+              {Array.from({ length: 8 }, (_, i) => (
+                <li key={i} className="relative aspect-square rounded-full border-[1.5px] border-dashed border-ink/30">
+                  <InkMark className="stamp-mark absolute -inset-[12%]" />
+                </li>
+              ))}
+            </ol>
+            <div className="flex items-center gap-3 rounded-2xl bg-stamp-ink p-3 text-white">
+              <Icon icon={Gift} className="size-6 shrink-0" />
+              <span className="text-sm font-semibold">{m.reward}</span>
+            </div>
           </div>
         </div>
       </div>
-      <div className="absolute inset-x-0 -bottom-6 mx-auto flex w-fit items-center gap-2 rounded-2xl bg-white px-3 py-2 text-sm font-semibold text-neutral-900 shadow-xl ring-1 ring-neutral-200 dark:bg-neutral-900 dark:text-white dark:ring-white/10">
-        <span className="inline-flex size-8 items-center justify-center rounded-full bg-success-600 text-white">
-          <Icon icon={Gift} className="size-4" />
-        </span>
-        {m.reward}
-      </div>
+    </div>
+  );
+}
+
+/** Rotating circular seal (decorative). The ring spins as its own element, so it stays on the compositor. */
+function Seal({ className = '', id }: { className?: string; id: string }) {
+  const text = `${SITE.product} ✳ `.repeat(3);
+  return (
+    <div aria-hidden="true" className={className}>
+      <svg viewBox="0 0 200 200" className="absolute inset-0 size-full animate-spin-slow">
+        <defs>
+          <path id={id} d="M100,100 m-76,0 a76,76 0 1,1 152,0 a76,76 0 1,1 -152,0" />
+        </defs>
+        <text className="fill-current font-mono text-[17px] font-semibold tracking-[0.32em]" direction="ltr">
+          <textPath href={`#${id}`}>{text}</textPath>
+        </text>
+      </svg>
+      <svg viewBox="0 0 200 200" className="absolute inset-0 size-full">
+        <circle cx="100" cy="100" r="52" className="fill-stamp" />
+        <path d="M78 101l15 15 30-33" fill="none" stroke="#fbf8f2" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
     </div>
   );
 }
@@ -228,7 +339,8 @@ function Head({ ctx, title, description, jsonLd }: { ctx: PageContext; title: st
       <meta name="viewport" content="width=device-width, initial-scale=1" />
       <title>{title}</title>
       <meta name="description" content={description} />
-      <meta name="theme-color" content="#1d4ed8" />
+      <meta name="theme-color" content="#f2ede3" media="(prefers-color-scheme: light)" />
+      <meta name="theme-color" content="#12110f" media="(prefers-color-scheme: dark)" />
       {INDEXABLE ? null : <meta name="robots" content="noindex, nofollow" />}
       <link rel="canonical" href={abs(ctx.locale, ctx.path)} />
       {LOCALES.map((l) => (
@@ -243,6 +355,7 @@ function Head({ ctx, title, description, jsonLd }: { ctx: PageContext; title: st
       <meta property="og:locale" content={{ fr: 'fr_TN', ar: 'ar_TN', en: 'en_US' }[ctx.locale]} />
       <meta name="twitter:card" content="summary" />
       <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+      {ctx.assets.fonts ? <link rel="preload" href={`/${ctx.locale === 'ar' ? ctx.assets.fonts.arabic : ctx.assets.fonts.latin}`} as="font" type="font/woff2" crossOrigin="anonymous" /> : null}
       <link rel="stylesheet" href={`/${ctx.assets.css}`} />
       <script type="module" src={`/${ctx.assets.js}`} />
       {/* Structured data travels as an escaped attribute; the pre-render step turns it into JSON-LD
@@ -264,40 +377,38 @@ function Header({ ctx }: { ctx: PageContext }) {
     ['customers', c.nav.customers],
     ['contact', c.nav.contact],
   ];
+  const navLink =
+    'inline-flex min-h-11 items-center whitespace-nowrap px-2.5 text-[0.95rem] text-ink-2 decoration-stamp decoration-2 underline-offset-[0.55em] transition-colors hover:text-stamp-ink aria-[current=page]:font-semibold aria-[current=page]:underline dark:text-chalk/85 dark:hover:text-ember';
   return (
-    <header className="sticky top-0 z-40 border-b border-neutral-200 bg-white dark:border-white/10 dark:bg-neutral-950">
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-2 focus:rounded focus:bg-white focus:px-3 focus:py-2">
+    <header className="sticky top-0 z-40 border-b border-ink/10 bg-paper dark:border-night-line dark:bg-night">
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-2 focus:rounded focus:bg-card focus:px-3 focus:py-2">
         {c.nav.skip}
       </a>
-      <Container className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 lg:flex-nowrap">
+      <Container className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 sm:gap-x-4 lg:flex-nowrap">
         <a href={href(l, '')} aria-label={`${SITE.product} — ${c.nav.home}`} className="me-auto">
           <Wordmark />
         </a>
-        <button type="button" data-island="menu" aria-expanded="false" aria-controls="site-nav" className="min-h-11 rounded-xl px-3 font-medium ring-1 ring-neutral-300 lg:hidden dark:ring-white/20">
+        <button type="button" data-island="menu" aria-expanded="false" aria-controls="site-nav" className="min-h-11 rounded-full px-4 font-medium ring-1 ring-ink/25 lg:hidden dark:ring-chalk/30">
           {c.nav.menu}
         </button>
         <nav id="site-nav" aria-label={c.nav.menu} className="order-last hidden w-full lg:order-none lg:flex lg:w-auto">
-          <ul className="flex flex-col gap-1 py-2 lg:flex-row lg:items-center lg:gap-1 lg:py-0">
+          <ul className="flex flex-col py-2 lg:flex-row lg:items-center lg:py-0">
             {links.map(([p, label]) => (
               <li key={p}>
-                <a
-                  href={href(l, p)}
-                  aria-current={ctx.path === p ? 'page' : undefined}
-                  className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-2.5 text-[0.95rem] text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900 aria-[current=page]:font-semibold aria-[current=page]:text-brand-700 dark:text-neutral-300 dark:hover:bg-white/10 dark:hover:text-white dark:aria-[current=page]:text-white"
-                >
+                <a href={href(l, p)} aria-current={ctx.path === p ? 'page' : undefined} className={navLink}>
                   {label}
                 </a>
               </li>
             ))}
             <li className="xl:hidden">
-              <a href={`${SITE.appUrl}/sign-in`} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-2.5 text-[0.95rem] text-neutral-700 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-white/10">
+              <a href={`${SITE.appUrl}/sign-in`} className={navLink}>
                 {c.nav.signIn}
               </a>
             </li>
           </ul>
         </nav>
         <div className="flex shrink-0 items-center gap-2">
-          <nav aria-label={c.nav.language} className="flex items-center rounded-xl p-1 text-sm ring-1 ring-neutral-200 dark:ring-white/15">
+          <nav aria-label={c.nav.language} className="flex items-center font-mono text-xs">
             {LOCALES.map((x) => (
               <a
                 key={x}
@@ -306,18 +417,22 @@ function Header({ ctx }: { ctx: PageContext }) {
                 lang={x}
                 aria-label={{ fr: 'FR · Français', ar: 'ع · العربية', en: 'EN · English' }[x]}
                 aria-current={x === l ? 'true' : undefined}
-                className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg px-2 font-medium text-neutral-600 aria-[current=true]:bg-neutral-900 aria-[current=true]:text-white dark:text-neutral-300 dark:aria-[current=true]:bg-white dark:aria-[current=true]:text-neutral-900"
+                className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-full px-2 text-muted transition-colors hover:text-ink aria-[current=true]:bg-ink aria-[current=true]:text-paper dark:text-dim dark:hover:text-chalk dark:aria-[current=true]:bg-chalk dark:aria-[current=true]:text-night"
               >
-                {{ fr: 'FR', ar: 'ع', en: 'EN' }[x]}
+                {x === 'ar' ? <span className="text-base leading-none [font-family:system-ui,sans-serif]">ع</span> : x.toUpperCase()}
               </a>
             ))}
           </nav>
-          <a href={`${SITE.appUrl}/sign-in`} className="hidden min-h-11 items-center whitespace-nowrap rounded-xl px-3 text-sm font-medium text-neutral-700 hover:bg-neutral-100 xl:inline-flex dark:text-neutral-300 dark:hover:bg-white/10">
-            {c.nav.signIn}
-          </a>
-          <Cta href={signupUrl(l)} size="md">
-            {c.nav.startTrial}
-          </Cta>
+          <span className="hidden xl:inline-flex">
+            <a href={`${SITE.appUrl}/sign-in`} className={navLink}>
+              {c.nav.signIn}
+            </a>
+          </span>
+          <span className="hidden sm:inline-flex">
+            <Cta href={signupUrl(l)} size="md">
+              {c.nav.startTrial}
+            </Cta>
+          </span>
         </div>
       </Container>
     </header>
@@ -334,20 +449,23 @@ function Footer({ ctx }: { ctx: PageContext }) {
     ['customers', c.nav.customers],
     ['contact', c.nav.contact],
   ];
+  const link = 'text-paper/75 transition-colors hover:text-ember dark:text-chalk/75';
   return (
-    <footer className="border-t border-neutral-200 bg-neutral-50 dark:border-white/10 dark:bg-neutral-900/50">
-      <Container className="grid gap-10 py-14 md:grid-cols-[2fr_1fr_1fr]">
-        <div className="flex flex-col gap-3">
-          <Wordmark />
-          <p className="max-w-sm text-neutral-600 dark:text-neutral-400">{c.meta.tagline}</p>
-          <p className="max-w-md text-sm text-neutral-500 dark:text-neutral-400">{t(c.footer.notPos)}</p>
+    <footer className="bg-ink text-paper dark:border-t dark:border-night-line dark:bg-night-2 dark:text-chalk">
+      <Container className="grid gap-12 pb-10 pt-20 md:grid-cols-[2fr_1fr_1fr]">
+        <div className="flex flex-col gap-4">
+          <span className="[&_rect]:fill-paper [&_circle]:fill-ink dark:[&_rect]:fill-chalk dark:[&_circle]:fill-night">
+            <Wordmark />
+          </span>
+          <p className="max-w-sm text-lg text-paper/85 dark:text-chalk/85">{c.meta.tagline}</p>
+          <p className="max-w-md text-sm text-paper/65 dark:text-chalk/65">{t(c.footer.notPos)}</p>
         </div>
         <nav aria-label={SITE.product}>
-          <h2 className="mb-3 text-sm font-semibold text-neutral-900 dark:text-white">{SITE.product}</h2>
-          <ul className="flex flex-col gap-2 text-sm">
+          <h2 className="mb-4 font-mono text-xs uppercase tracking-[0.16em] text-paper/65 rtl:tracking-normal dark:text-chalk/65">{SITE.product}</h2>
+          <ul className="flex flex-col gap-2.5">
             {product.map(([p, label]) => (
               <li key={p}>
-                <a href={href(l, p)} className="text-neutral-600 hover:text-neutral-900 hover:underline dark:text-neutral-400 dark:hover:text-white">
+                <a href={href(l, p)} className={link}>
                   {label}
                 </a>
               </li>
@@ -355,11 +473,11 @@ function Footer({ ctx }: { ctx: PageContext }) {
           </ul>
         </nav>
         <nav aria-label={c.footer.legal}>
-          <h2 className="mb-3 text-sm font-semibold text-neutral-900 dark:text-white">{c.footer.legal}</h2>
-          <ul className="flex flex-col gap-2 text-sm">
+          <h2 className="mb-4 font-mono text-xs uppercase tracking-[0.16em] text-paper/65 rtl:tracking-normal dark:text-chalk/65">{c.footer.legal}</h2>
+          <ul className="flex flex-col gap-2.5">
             {(['terms', 'privacy', 'dpa', 'imprint'] as const).map((k) => (
               <li key={k}>
-                <a href={href(l, `legal/${k}`)} className="text-neutral-600 hover:text-neutral-900 hover:underline dark:text-neutral-400 dark:hover:text-white">
+                <a href={href(l, `legal/${k}`)} className={link}>
                   {c.footer[k]}
                 </a>
               </li>
@@ -367,8 +485,16 @@ function Footer({ ctx }: { ctx: PageContext }) {
           </ul>
         </nav>
       </Container>
-      <Container className="border-t border-neutral-200 py-6 text-sm text-neutral-500 dark:border-white/10 dark:text-neutral-400">
-        {t(c.footer.rights, { year: new Date().getFullYear() })}
+      <Container className="overflow-hidden">
+        <svg viewBox="0 0 1000 150" aria-hidden="true" className="block w-full text-paper/[0.07] dark:text-chalk/[0.06]">
+          <text x="500" y="146" textAnchor="middle" textLength="990" lengthAdjust="spacingAndGlyphs" fontSize="200" className="fill-current font-display font-extrabold">
+            {SITE.product}
+          </text>
+        </svg>
+      </Container>
+      <Container className="flex flex-wrap items-center justify-between gap-3 border-t border-paper/15 py-6 font-mono text-xs text-paper/65 dark:border-night-line dark:text-chalk/65">
+        <span>{t(c.footer.rights, { year: new Date().getFullYear() })}</span>
+        <span dir="ltr">Français · العربية · English</span>
       </Container>
     </footer>
   );
@@ -379,8 +505,8 @@ function Shell({ ctx, title, description, jsonLd, children }: { ctx: PageContext
   return (
     <html lang={ctx.locale} dir={DIR[ctx.locale]} data-sentry-dsn={SITE.sentryDsn || undefined} data-env={SITE.env}>
       <Head ctx={ctx} title={title} description={description} {...(jsonLd ? { jsonLd } : {})} />
-      <body className="bg-white text-neutral-900 antialiased dark:bg-neutral-950 dark:text-neutral-100">
-        {SITE.env !== 'production' ? <p className="bg-amber-100 px-4 py-2 text-center text-sm text-amber-950 dark:bg-amber-900/40 dark:text-amber-100">{c.meta.draftNotice}</p> : null}
+      <body className="grain bg-paper font-sans text-ink antialiased selection:bg-stamp selection:text-white dark:bg-night dark:text-chalk">
+        {SITE.env !== 'production' ? <p className="bg-ink px-4 py-2 text-center font-mono text-xs text-paper dark:bg-night-2 dark:text-chalk">{c.meta.draftNotice}</p> : null}
         <Header ctx={ctx} />
         <main id="main">{children}</main>
         <Footer ctx={ctx} />
@@ -390,13 +516,14 @@ function Shell({ ctx, title, description, jsonLd, children }: { ctx: PageContext
 }
 
 /** Title band of the inner pages. */
-function PageHero({ title, text, children }: { title: string; text?: string; children?: ReactNode }) {
+function PageHero({ kicker, title, text, children }: { kicker: string; title: string; text?: string; children?: ReactNode }) {
   return (
-    <section className="relative overflow-hidden border-b border-neutral-200 bg-linear-to-b from-brand-50 to-white dark:border-white/10 dark:from-neutral-900 dark:to-neutral-950">
-      <Container className="py-16 sm:py-20">
-        <h1 className="max-w-3xl text-4xl font-bold tracking-tight text-neutral-900 sm:text-5xl dark:text-white">{title}</h1>
-        {text ? <p className="mt-4 max-w-2xl text-lg text-neutral-600 dark:text-neutral-300">{text}</p> : null}
-        {children ? <div className="mt-8 flex flex-wrap gap-3">{children}</div> : null}
+    <section className={`border-b ${RULE}`}>
+      <Container className="py-16 sm:py-24">
+        <Kicker>{kicker}</Kicker>
+        <h1 className={`${DISPLAY} mt-6 max-w-5xl text-[clamp(2.5rem,6.5vw,5.25rem)] leading-[0.98] rtl:leading-[1.35]`}>{title}</h1>
+        {text ? <p className={`mt-6 max-w-2xl text-lg sm:text-xl ${MUTED}`}>{text}</p> : null}
+        {children ? <div className="mt-9 flex flex-wrap gap-3">{children}</div> : null}
       </Container>
     </section>
   );
@@ -404,17 +531,23 @@ function PageHero({ title, text, children }: { title: string; text?: string; chi
 
 function Faq({ id, title, faq, t }: { id: string; title: string; faq: { q: string; a: string }[]; t: (s: string) => string }) {
   return (
-    <section aria-labelledby={id} className="py-20">
-      <Container className="max-w-3xl">
-        <SectionHead id={id} title={title} center />
-        <div className="divide-y divide-neutral-200 rounded-2xl border border-neutral-200 bg-white dark:divide-white/10 dark:border-white/10 dark:bg-white/[0.03]">
+    <section aria-labelledby={id} className="py-24">
+      <Container className="grid gap-10 lg:grid-cols-[1fr_1.7fr] lg:gap-20">
+        <div>
+          <h2 id={id} className={`${DISPLAY} text-[clamp(2.1rem,4.5vw,3.5rem)] leading-[1.02] rtl:leading-[1.4] lg:sticky lg:top-28`}>
+            {title}
+          </h2>
+        </div>
+        <div className={`border-t ${RULE}`}>
           {faq.map((f) => (
-            <details key={f.q} className="group px-6 py-1">
-              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 font-semibold text-neutral-900 dark:text-white [&::-webkit-details-marker]:hidden">
+            <details key={f.q} className={`group border-b ${RULE}`}>
+              <summary className="flex min-h-18 cursor-pointer list-none items-center justify-between gap-6 py-5 font-display text-lg font-semibold sm:text-xl [&::-webkit-details-marker]:hidden">
                 {t(f.q)}
-                <Icon icon={ChevronDown} className="size-5 shrink-0 text-neutral-500 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+                <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full ring-1 ring-ink/20 transition-transform duration-300 group-open:rotate-45 group-open:bg-stamp-ink group-open:text-white group-open:ring-0 motion-reduce:transition-none dark:ring-chalk/25 dark:group-open:bg-ember dark:group-open:text-night">
+                  <Icon icon={Plus} className="size-4" />
+                </span>
               </summary>
-              <p className="pb-5 text-neutral-600 dark:text-neutral-300">{t(f.a)}</p>
+              <p className={`max-w-2xl pb-7 text-lg ${MUTED}`}>{t(f.a)}</p>
             </details>
           ))}
         </div>
@@ -429,19 +562,21 @@ const faqLd = (faq: { q: string; a: string }[], t: (s: string) => string) => ({
   mainEntity: faq.map((f) => ({ '@type': 'Question', name: t(f.q), acceptedAnswer: { '@type': 'Answer', text: t(f.a) } })),
 });
 
-function CategoryGrid({ ctx, categories }: { ctx: PageContext; categories: Category[] }) {
+/** Business types as an index: one row per category, linking to its page. */
+function CategoryIndex({ ctx, categories }: { ctx: PageContext; categories: Category[] }) {
   return (
-    <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
+    <ul className={`grid border-t md:grid-cols-2 md:gap-x-14 ${RULE}`}>
       {categories.map((cat) => (
-        <li key={cat.code}>
+        <li key={cat.code} className={`border-b ${RULE}`}>
           <a
             href={href(ctx.locale, `businesses/${slugOf(cat.code)}`)}
-            className="flex min-h-20 items-center gap-3 rounded-2xl border border-neutral-200 bg-white p-4 font-medium text-neutral-900 transition-colors hover:border-brand-500 hover:bg-brand-50 dark:border-white/10 dark:bg-white/[0.03] dark:text-white dark:hover:bg-white/10"
+            className="group flex min-h-22 items-center gap-5 py-4 font-display text-xl font-semibold transition-colors hover:text-stamp-ink sm:text-2xl dark:hover:text-ember"
           >
-            <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-brand-700 dark:bg-white/10 dark:text-white">
+            <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-full ring-1 ring-ink/15 transition-colors duration-300 group-hover:bg-stamp-ink group-hover:text-white group-hover:ring-0 dark:ring-chalk/20 dark:group-hover:bg-ember dark:group-hover:text-night">
               <CategoryIcon iconKey={cat.iconKey} className="size-5" />
             </span>
             <span>{cat.name}</span>
+            <Icon icon={ArrowUpRight} className="ms-auto size-6 transition-transform duration-300 group-hover:-translate-y-1 group-hover:translate-x-1 rtl:-scale-x-100 rtl:group-hover:-translate-x-1" />
           </a>
         </li>
       ))}
@@ -452,31 +587,36 @@ function CategoryGrid({ ctx, categories }: { ctx: PageContext; categories: Categ
 function CtaBand({ ctx, title, text }: { ctx: PageContext; title: string; text: string }) {
   const { c } = useC(ctx.locale);
   return (
-    <section className="py-20">
-      <Container>
-        <div className="relative overflow-hidden rounded-3xl bg-linear-to-br from-brand-600 to-brand-700 px-6 py-14 text-center text-white sm:px-12">
-          <div aria-hidden="true" className="absolute -top-24 -end-24 size-72 rounded-full bg-white/10" />
-          <div aria-hidden="true" className="absolute -bottom-28 -start-20 size-64 rounded-full bg-white/5" />
-          <h2 className="relative text-3xl font-bold tracking-tight sm:text-4xl">{title}</h2>
-          <p className="relative mx-auto mt-3 max-w-xl text-lg text-white/90">{text}</p>
-          <div className="relative mt-8 flex justify-center">
-            <Cta href={signupUrl(ctx.locale)} variant="inverse">
+    <section className="px-3 pb-3 sm:px-5 sm:pb-5">
+      <div className="relative overflow-hidden rounded-[2rem] bg-stamp-ink px-6 py-20 text-white sm:px-14 sm:py-28 dark:bg-night-2 dark:ring-1 dark:ring-night-line">
+        <Seal id="seal-cta" className="pointer-events-none absolute -bottom-16 -end-16 size-80 text-white/25 sm:-bottom-10 sm:-end-6 sm:size-96 dark:[&_circle]:fill-ember" />
+        <div className="reveal relative max-w-3xl">
+          <h2 className={`${DISPLAY} text-[clamp(2.5rem,6vw,5rem)] leading-[0.98] rtl:leading-[1.35]`}>{title}</h2>
+          <p className="mt-5 max-w-xl text-lg text-white/90 sm:text-xl dark:text-chalk/85">{text}</p>
+          <div className="mt-10">
+            <a
+              href={signupUrl(ctx.locale)}
+              data-cta="trial"
+              className="group inline-flex min-h-14 items-center gap-3 rounded-full bg-white px-8 text-lg font-semibold text-ink transition-colors hover:bg-ink hover:text-white dark:bg-ember dark:text-night dark:hover:bg-chalk"
+            >
               {c.nav.startTrial}
-            </Cta>
+              <Icon icon={ArrowRight} className="size-5 transition-transform duration-300 group-hover:translate-x-1 rtl:-scale-x-100 rtl:group-hover:-translate-x-1" />
+            </a>
           </div>
         </div>
-      </Container>
+      </div>
     </section>
   );
 }
 
-function PlanCards({ ctx, plans }: { ctx: PageContext; plans: Plan[] }) {
+function PlanCards({ ctx, plans, level = 2 }: { ctx: PageContext; plans: Plan[]; level?: 2 | 3 }) {
   const { c, t } = useC(ctx.locale);
+  const H = level === 2 ? 'h2' : 'h3';
   // The middle plan is drawn as the featured one (a layout choice, no claim attached).
   const featured = plans.length >= 3 ? plans[Math.floor(plans.length / 2)]!.code : null;
   return (
-    <div className="flex flex-col items-center gap-8">
-      <div data-island="price-toggle" role="radiogroup" aria-label={`${c.pricing.monthly} / ${c.pricing.yearly}`} className="inline-flex rounded-xl bg-neutral-100 p-1 dark:bg-white/10">
+    <div className="flex flex-col items-center gap-10">
+      <div data-island="price-toggle" role="radiogroup" aria-label={`${c.pricing.monthly} / ${c.pricing.yearly}`} className="inline-flex rounded-full p-1 ring-1 ring-ink/20 dark:ring-chalk/25">
         {(['month', 'year'] as const).map((i) => (
           <button
             key={i}
@@ -484,36 +624,37 @@ function PlanCards({ ctx, plans }: { ctx: PageContext; plans: Plan[] }) {
             role="radio"
             aria-checked={i === 'month'}
             data-interval={i}
-            className="min-h-10 rounded-lg px-5 font-medium text-neutral-700 aria-checked:bg-white aria-checked:text-neutral-900 aria-checked:shadow-sm dark:text-neutral-300 dark:aria-checked:bg-neutral-800 dark:aria-checked:text-white"
+            className="min-h-11 rounded-full px-6 font-medium text-ink-2 transition-colors aria-checked:bg-ink aria-checked:text-paper dark:text-chalk/85 dark:aria-checked:bg-chalk dark:aria-checked:text-night"
           >
             {i === 'month' ? c.pricing.monthly : c.pricing.yearly}
           </button>
         ))}
       </div>
-      <ul className="grid w-full gap-6 md:grid-cols-3">
+      <ul className="grid w-full items-stretch gap-5 md:grid-cols-3">
         {plans.map((p) => {
           const hi = p.code === featured;
           return (
             <li
               key={p.code}
               data-plan={p.code}
-              className={`flex flex-col gap-5 rounded-3xl p-7 ${hi ? 'bg-neutral-900 text-white shadow-2xl shadow-brand-600/20 ring-2 ring-brand-500 dark:bg-white/[0.06]' : 'border border-neutral-200 bg-white dark:border-white/10 dark:bg-white/[0.03]'}`}
+              className={`reveal relative flex flex-col gap-7 overflow-hidden rounded-[1.75rem] p-8 ${hi ? 'bg-ink text-paper md:-my-4 md:py-12 dark:bg-chalk dark:text-night' : 'bg-card text-ink ring-1 ring-ink/10 dark:bg-night-2 dark:text-chalk dark:ring-night-line'}`}
             >
-              <h2 className={`text-xl font-bold ${hi ? 'text-white' : 'text-neutral-900 dark:text-white'}`}>{p.name}</h2>
+              {hi ? <InkMark className="pointer-events-none absolute -end-6 -top-6 size-28 rotate-12 opacity-90" /> : null}
+              <H className={`${DISPLAY} text-2xl`}>{p.name}</H>
               {(['month', 'year'] as const).map((i) =>
                 p.prices[i] ? (
-                  <p key={i} data-interval-price={i} hidden={i === 'year'} className="flex items-baseline gap-2">
-                    <span data-amount-minor={p.prices[i]!.amountMinor} className="text-4xl font-extrabold tracking-tight" dir="ltr">
+                  <p key={i} data-interval-price={i} hidden={i === 'year'} className="flex flex-wrap items-baseline gap-x-2">
+                    <span data-amount-minor={p.prices[i]!.amountMinor} className="font-display text-5xl font-bold tracking-[-0.04em] tabular-nums" dir="ltr">
                       {price(p.prices[i]!.amountMinor, ctx.locale, p.prices[i]!.currency)}
                     </span>
-                    <span className={hi ? 'text-neutral-300' : 'text-neutral-500 dark:text-neutral-400'}>{i === 'month' ? c.pricing.perMonth : c.pricing.perYear}</span>
+                    <span className={hi ? 'opacity-75' : MUTED}>{i === 'month' ? c.pricing.perMonth : c.pricing.perYear}</span>
                   </p>
                 ) : null,
               )}
-              <ul className="flex flex-col gap-2.5 text-sm">
+              <ul className={`flex flex-col border-t border-dashed pt-6 text-[0.95rem] ${hi ? 'border-current/25' : 'border-ink/20 dark:border-night-line'}`}>
                 {planLines(c, p).map((line) => (
-                  <li key={line} className="flex items-start gap-2">
-                    <Icon icon={Check} className={`mt-0.5 size-4 shrink-0 ${hi ? 'text-white' : 'text-brand-600 dark:text-white'}`} />
+                  <li key={line} className="flex items-start gap-3 py-1.5">
+                    <Icon icon={Check} className={`mt-0.5 size-4 shrink-0 ${hi ? 'text-stamp' : 'text-stamp-ink dark:text-ember'}`} />
                     <span>{t(line)}</span>
                   </li>
                 ))}
@@ -521,7 +662,7 @@ function PlanCards({ ctx, plans }: { ctx: PageContext; plans: Plan[] }) {
               <a
                 href={signupUrl(ctx.locale, { plan: p.code })}
                 data-cta="trial"
-                className={`mt-auto inline-flex min-h-12 items-center justify-center rounded-xl px-4 font-semibold transition-colors ${hi ? 'bg-white text-neutral-900 hover:bg-brand-50' : 'bg-brand-600 text-white hover:bg-brand-700'}`}
+                className={`mt-auto inline-flex min-h-13 items-center justify-center rounded-full px-5 font-semibold transition-colors ${hi ? 'bg-stamp-ink text-white hover:bg-white hover:text-ink dark:hover:bg-ink dark:hover:text-white' : 'bg-ink text-paper hover:bg-stamp-ink dark:bg-chalk dark:text-night dark:hover:bg-ember'}`}
               >
                 {t(c.pricing.trial, { days: p.trialDays })}
               </a>
@@ -533,16 +674,46 @@ function PlanCards({ ctx, plans }: { ctx: PageContext; plans: Plan[] }) {
   );
 }
 
+/** Mini visual on each earning-model ticket. */
+function ModelVisual({ kind }: { kind: 'per_visit' | 'per_service' | 'per_amount' }) {
+  if (kind === 'per_visit')
+    return (
+      <div className="flex gap-1.5" dir="ltr">
+        {Array.from({ length: 8 }, (_, i) => (
+          <span key={i} className={`size-5 rounded-full ${i < 5 ? 'bg-stamp' : 'border-[1.5px] border-dashed border-ink/30 dark:border-chalk/30'}`} />
+        ))}
+      </div>
+    );
+  if (kind === 'per_service')
+    return (
+      <div className="flex gap-2 font-mono text-sm font-semibold" dir="ltr">
+        {['+10', '+15', '+5'].map((x, i) => (
+          <span key={x} className={`rounded-full px-3 py-1.5 ${i === 1 ? 'bg-stamp-ink text-white dark:bg-ember dark:text-night' : 'bg-ink/[0.07] dark:bg-chalk/10'}`}>
+            {x}
+          </span>
+        ))}
+      </div>
+    );
+  return (
+    <div className="flex items-center gap-3 font-mono text-sm font-semibold" dir="ltr">
+      <span className="rounded-full bg-ink/[0.07] px-3 py-1.5 dark:bg-chalk/10">45.000</span>
+      <Icon icon={ArrowRight} className="size-4 opacity-60" />
+      <span className="rounded-full bg-stamp-ink px-3 py-1.5 text-white dark:bg-ember dark:text-night">+45</span>
+    </div>
+  );
+}
+
 // ───────────────────────────── pages ─────────────────────────────
 
-const STEP_ICONS: LucideIcon[] = [QrCode, ScanLine, Gift];
-const BENEFIT_ICONS: LucideIcon[] = [Smartphone, Zap, ShieldCheck];
+const BENEFIT_ICONS: LucideIcon[] = [Smartphone, ScanLine, ShieldCheck];
 const FEATURE_ICONS: LucideIcon[] = [Smartphone, ScanLine, Gift, Scale, BarChart3, Users, MapPin, Download];
 const CARD_POINT_ICONS: LucideIcon[] = [Palette, WifiOff, QrCode];
 
 export function Home({ ctx }: { ctx: PageContext }) {
   const { c, t } = useC(ctx.locale);
   const h = c.home;
+  const m = h.mock;
+  const cats = ctx.snapshot.categories[ctx.locale];
   const org = { '@context': 'https://schema.org', '@type': 'Organization', name: SITE.product, url: SITE.url, logo: `${SITE.url}/favicon.svg` };
   const app = {
     '@context': 'https://schema.org',
@@ -552,126 +723,173 @@ export function Home({ ctx }: { ctx: PageContext }) {
     operatingSystem: 'Web',
     offers: ctx.snapshot.plans.filter((p) => p.prices.month).map((p) => ({ '@type': 'Offer', name: p.name, price: (p.prices.month!.amountMinor / 1000).toFixed(3), priceCurrency: p.prices.month!.currency })),
   };
+  const copy = JSON.stringify({ business: m.business, hello: m.hello, next: m.next, reward: m.reward, member: m.member, product: SITE.product, rtl: DIR[ctx.locale] === 'rtl' });
   return (
     <Shell ctx={ctx} title={t(h.title)} description={t(h.description)} jsonLd={[org, app, faqLd(h.faq, t)]}>
       {/* Hero */}
-      <section className="relative overflow-hidden bg-linear-to-b from-brand-50 via-white to-white dark:from-neutral-900 dark:via-neutral-950 dark:to-neutral-950">
-        <Container className="grid items-center gap-14 py-16 sm:py-24 lg:grid-cols-[1.15fr_1fr]">
-          <div>
-            <Eyebrow>{h.heroBadge}</Eyebrow>
-            <h1 className="text-4xl font-extrabold tracking-tight text-neutral-900 sm:text-6xl dark:text-white">{t(h.heroTitle)}</h1>
-            <p className="mt-6 max-w-xl text-lg text-neutral-600 sm:text-xl dark:text-neutral-300">{t(h.heroText)}</p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Cta href={signupUrl(ctx.locale)}>{c.nav.startTrial}</Cta>
+      <section className="relative overflow-hidden">
+        <Container className="grid items-center gap-6 pb-14 pt-12 sm:pt-16 lg:grid-cols-[1.05fr_1fr] lg:gap-4 lg:pb-20 lg:pt-20">
+          <div className="relative z-10">
+            <Kicker>{h.heroBadge}</Kicker>
+            <h1 className={`${DISPLAY} mt-7 text-[clamp(2.8rem,7.2vw,6rem)] leading-[0.93] rtl:leading-[1.3]`}>{t(h.heroTitle)}</h1>
+            <svg viewBox="0 0 300 16" aria-hidden="true" className="mt-4 h-4 w-56 text-stamp rtl:-scale-x-100">
+              <path className="draw" pathLength={1} d="M3 11C58 3 112 3 160 7s92 6 137-2" fill="none" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" />
+            </svg>
+            <p className={`mt-6 max-w-xl text-lg sm:text-xl ${MUTED}`}>{t(h.heroText)}</p>
+            <div className="mt-9 flex flex-wrap gap-3">
+              <Cta href={signupUrl(ctx.locale)} variant="stamp">
+                {c.nav.startTrial}
+              </Cta>
               <Cta href={href(ctx.locale, 'how-it-works')} variant="secondary">
                 {h.heroSecondary}
               </Cta>
             </div>
-            <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-neutral-600 dark:text-neutral-300">
+            <ul className={`mt-10 flex flex-wrap gap-x-6 gap-y-2 font-mono text-[0.8rem] ${MUTED}`}>
               {h.trust.map((x) => (
                 <li key={x} className="flex items-center gap-2">
-                  <Icon icon={Check} className="size-4 text-success-600" />
+                  <Icon icon={Check} className="size-4 text-stamp-ink dark:text-ember" />
                   {x}
                 </li>
               ))}
             </ul>
           </div>
-          <PhoneMock c={c} />
+          <div data-island="hero3d" data-copy={copy} className="hero-stage relative mx-auto grid aspect-[5/4] w-full max-w-[40rem] place-items-center lg:aspect-square">
+            <Seal id="seal-hero" className="absolute end-0 top-2 z-10 hidden size-32 text-ink lg:block dark:text-chalk" />
+            <div className="table-card w-[min(88%,27rem)]">
+              <PaperCard m={m} />
+            </div>
+          </div>
         </Container>
       </section>
+
+      {/* Business types, as a moving band (decorative; the list with links is further down) */}
+      <div aria-hidden="true" className="overflow-hidden bg-ink py-6 text-paper dark:bg-night-2 dark:text-chalk">
+        <div className="flex w-max animate-marquee">
+          {[0, 1].map((k) => (
+            <ul key={k} className="flex shrink-0 items-center">
+              {[...cats, ...cats].map((cat, i) => (
+                <li key={`${cat.code}-${i}`} className="flex items-center gap-10 pe-10 font-display text-3xl font-semibold sm:text-4xl">
+                  <span className="flex items-center gap-4">
+                    <CategoryIcon iconKey={cat.iconKey} className="size-7 opacity-70" />
+                    {cat.name}
+                  </span>
+                  <span className="size-3 rounded-full bg-stamp" />
+                </li>
+              ))}
+            </ul>
+          ))}
+        </div>
+      </div>
 
       {/* Benefits */}
-      <section aria-label={h.heroBadge} className="border-y border-neutral-200 bg-white py-12 dark:border-white/10 dark:bg-neutral-950">
+      <section aria-label={h.heroBadge} className="py-24">
         <Container>
-          <ul className="grid gap-8 md:grid-cols-3">
+          <ul className={`grid border-t md:grid-cols-3 ${RULE}`}>
             {h.benefits.map((b, i) => (
-              <li key={b.title} className="flex gap-4">
-                <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-900">
-                  <Icon icon={BENEFIT_ICONS[i]!} className="size-5" />
-                </span>
-                <div>
-                  <h2 className="font-semibold text-neutral-900 dark:text-white">{b.title}</h2>
-                  <p className="mt-1 text-neutral-600 dark:text-neutral-300">{b.text}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </Container>
-      </section>
-
-      {/* How it works */}
-      <section aria-labelledby="steps" className="py-20">
-        <Container>
-          <SectionHead id="steps" title={t(h.stepsTitle)} center />
-          <ol className="grid gap-6 md:grid-cols-3">
-            {h.steps.map((s, i) => (
-              <li key={s.title} className="relative rounded-2xl border border-neutral-200 bg-white p-7 dark:border-white/10 dark:bg-white/[0.03]">
-                <div className="mb-5 flex items-center justify-between">
-                  <span className="inline-flex size-12 items-center justify-center rounded-2xl bg-brand-600 text-white">
-                    <Icon icon={STEP_ICONS[i]!} />
-                  </span>
-                  <span aria-hidden="true" className="text-5xl font-extrabold text-neutral-400 dark:text-neutral-500" dir="ltr">
+              <li key={b.title} className={`reveal flex flex-col gap-4 border-b py-10 md:border-b-0 md:border-e md:px-8 md:first:ps-0 md:last:border-e-0 ${RULE}`}>
+                <div className="flex items-center justify-between">
+                  <span className={`font-mono text-sm ${MUTED}`} dir="ltr">
                     0{i + 1}
                   </span>
+                  <Icon icon={BENEFIT_ICONS[i]!} className="size-6 text-stamp-ink dark:text-ember" />
                 </div>
-                <h3 className="mb-1.5 text-lg font-semibold text-neutral-900 dark:text-white">{s.title}</h3>
-                <p className="text-neutral-600 dark:text-neutral-300">{s.text}</p>
+                <h2 className={`${DISPLAY} text-3xl`}>{b.title}</h2>
+                <p className={`text-lg ${MUTED}`}>{b.text}</p>
               </li>
             ))}
-          </ol>
+          </ul>
         </Container>
       </section>
 
-      {/* Earning models */}
-      <section aria-labelledby="models" className="bg-neutral-50 py-20 dark:bg-neutral-900/40">
+      {/* How it works: a phone that follows the steps */}
+      <section aria-labelledby="steps" className="bg-paper-2 py-24 dark:bg-night-2">
+        <Container data-island="story" className="grid gap-14 lg:grid-cols-2 lg:gap-24">
+          <div className="flex items-center justify-center self-start lg:sticky lg:top-20 lg:h-[calc(100vh-6rem)]">
+            <StoryPhone c={c} />
+          </div>
+          <div>
+            <SectionHead id="steps" kicker={c.nav.howItWorks} title={t(h.stepsTitle)} className="mb-6" />
+            <ol>
+              {h.steps.map((s, i) => (
+                <li key={s.title} data-step={String(i + 1)} className={`flex flex-col justify-center gap-4 border-t py-10 lg:min-h-[62vh] ${RULE}`}>
+                  <span className="font-display text-7xl font-bold leading-none text-stamp" dir="ltr" aria-hidden="true">
+                    0{i + 1}
+                  </span>
+                  <h3 className={`${DISPLAY} text-3xl sm:text-4xl`}>{s.title}</h3>
+                  <p className={`max-w-md text-lg ${MUTED}`}>{s.text}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </Container>
+      </section>
+
+      {/* Earning models, as tickets */}
+      <section aria-labelledby="models" className="py-24">
         <Container>
           <SectionHead id="models" title={h.modelsTitle} />
-          <ul className="grid gap-6 md:grid-cols-3">
-            {([
-              [CalendarCheck, h.models.per_visit],
-              [ListChecks, h.models.per_service],
-              [Coins, h.models.per_amount],
-            ] as const).map(([icon, m]) => (
-              <FeatureCard key={m.title} icon={icon} title={m.title} text={m.text} />
+          <ul className="grid gap-5 md:grid-cols-3">
+            {(['per_visit', 'per_service', 'per_amount'] as const).map((k) => (
+              <li key={k} className="reveal">
+                <div className="ticket flex h-full flex-col rounded-[1.5rem] bg-card text-ink dark:bg-night-2 dark:text-chalk">
+                  <div className="flex h-[6.5rem] items-center px-7">
+                    <ModelVisual kind={k} />
+                  </div>
+                  <div className="mx-6 border-t-2 border-dashed border-line dark:border-night-line" />
+                  <div className="flex flex-col gap-2 p-7">
+                    <h3 className={`${DISPLAY} text-2xl`}>{h.models[k].title}</h3>
+                    <p className={MUTED}>{h.models[k].text}</p>
+                  </div>
+                </div>
+              </li>
             ))}
           </ul>
         </Container>
       </section>
 
-      {/* The card */}
-      <section aria-labelledby="card" className="py-20">
-        <Container>
-          <SectionHead id="card" title={h.cardTitle} text={h.cardText} center />
-          <ul className="grid gap-6 md:grid-cols-3">
-            {h.cardPoints.map((p, i) => (
-              <li key={p} className="flex flex-col items-center gap-4 rounded-2xl bg-linear-to-b from-brand-50 to-white p-8 text-center dark:from-white/[0.06] dark:to-transparent">
-                <span className="inline-flex size-14 items-center justify-center rounded-2xl bg-brand-600 text-white">
-                  <Icon icon={CARD_POINT_ICONS[i]!} />
-                </span>
-                <h3 className="text-lg font-semibold text-neutral-900 dark:text-white">{p}</h3>
-              </li>
+      {/* The card: your colours */}
+      <section aria-labelledby="card" className="overflow-hidden bg-paper-2 py-24 dark:bg-night-2">
+        <Container className="grid items-center gap-16 lg:grid-cols-2">
+          <div className="fan fan-scroll grid place-items-center py-10">
+            {(['sage', 'ink', 'stamp'] as const).map((tone) => (
+              <div key={tone} className="w-[min(80%,22rem)] [grid-area:1/1]">
+                <PaperCard m={m} tone={tone} filled={tone === 'stamp' ? 7 : 4} animate={false} />
+              </div>
             ))}
-          </ul>
+          </div>
+          <div>
+            <SectionHead id="card" title={h.cardTitle} text={h.cardText} className="mb-10" />
+            <ul className={`border-t ${RULE}`}>
+              {h.cardPoints.map((p, i) => (
+                <li key={p} className={`reveal flex items-center gap-5 border-b py-5 text-xl font-semibold ${RULE}`}>
+                  <span className="inline-flex size-11 items-center justify-center rounded-full bg-ink text-paper dark:bg-chalk dark:text-night">
+                    <Icon icon={CARD_POINT_ICONS[i]!} className="size-5" />
+                  </span>
+                  {p}
+                </li>
+              ))}
+            </ul>
+          </div>
         </Container>
       </section>
 
       {/* Categories */}
-      <section aria-labelledby="categories" className="bg-neutral-50 py-20 dark:bg-neutral-900/40">
+      <section aria-labelledby="categories" className="py-24">
         <Container>
-          <SectionHead id="categories" title={h.categoriesTitle} />
-          <CategoryGrid ctx={ctx} categories={ctx.snapshot.categories[ctx.locale]} />
+          <SectionHead id="categories" kicker={c.nav.businesses} title={h.categoriesTitle} />
+          <CategoryIndex ctx={ctx} categories={cats} />
         </Container>
       </section>
 
       {/* Pricing teaser */}
-      <section aria-labelledby="pricing-teaser" className="py-20">
+      <section aria-labelledby="pricing-teaser" className={`border-t py-24 ${RULE}`}>
         <Container>
-          <SectionHead id="pricing-teaser" title={h.pricingTitle} text={h.pricingText} center />
-          <PlanCards ctx={ctx} plans={ctx.snapshot.plans} />
-          <p className="mt-8 text-center">
-            <a href={href(ctx.locale, 'pricing')} className="inline-flex items-center gap-1 font-semibold text-brand-700 hover:underline dark:text-white">
+          <SectionHead id="pricing-teaser" kicker={c.nav.pricing} title={h.pricingTitle} text={h.pricingText} className="mx-auto text-center [&>p:first-child]:justify-center" />
+          <PlanCards ctx={ctx} plans={ctx.snapshot.plans} level={3} />
+          <p className="mt-12 text-center">
+            <a href={href(ctx.locale, 'pricing')} className="group inline-flex items-center gap-2 font-semibold underline decoration-stamp decoration-2 underline-offset-[0.4em]">
               {h.pricingCta}
-              <Icon icon={ArrowRight} className="size-4 rtl:-scale-x-100" />
+              <Icon icon={ArrowRight} className="size-4 transition-transform group-hover:translate-x-1 rtl:-scale-x-100 rtl:group-hover:-translate-x-1" />
             </a>
           </p>
         </Container>
@@ -688,14 +906,25 @@ export function Features({ ctx }: { ctx: PageContext }) {
   const items = [...c.features.items.map((x, i) => [FEATURE_ICONS[i] ?? Sparkles, x] as const), ...(SITE.wallets ? [[Wallet, c.features.walletItem] as const] : [])];
   return (
     <Shell ctx={ctx} title={t(c.features.title)} description={t(c.features.description)}>
-      <PageHero title={c.features.heading} text={t(c.features.description)}>
-        <Cta href={signupUrl(ctx.locale)}>{c.nav.startTrial}</Cta>
+      <PageHero kicker={c.nav.features} title={c.features.heading} text={t(c.features.description)}>
+        <Cta href={signupUrl(ctx.locale)} variant="stamp">
+          {c.nav.startTrial}
+        </Cta>
       </PageHero>
       <section className="py-20" aria-label={c.features.heading}>
         <Container>
-          <ul className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-            {items.map(([icon, x]) => (
-              <FeatureCard key={x.title} icon={icon} title={x.title} text={x.text} />
+          <ul className={`grid border-s border-t sm:grid-cols-2 lg:grid-cols-4 ${RULE}`}>
+            {items.map(([icon, x], i) => (
+              <li key={x.title} className={`reveal group flex flex-col gap-4 border-b border-e p-7 transition-colors hover:bg-card dark:hover:bg-night-2 ${RULE}`}>
+                <div className="flex items-center justify-between">
+                  <Icon icon={icon} className="size-7 text-stamp-ink transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110 dark:text-ember" />
+                  <span className={`font-mono text-xs ${MUTED}`} dir="ltr">
+                    {String(i + 1).padStart(2, '0')}
+                  </span>
+                </div>
+                <h2 className={`${DISPLAY} mt-6 text-xl`}>{x.title}</h2>
+                <p className={MUTED}>{x.text}</p>
+              </li>
             ))}
           </ul>
         </Container>
@@ -709,26 +938,27 @@ export function HowItWorks({ ctx }: { ctx: PageContext }) {
   const { c, t } = useC(ctx.locale);
   return (
     <Shell ctx={ctx} title={t(c.how.title)} description={t(c.how.description)}>
-      <PageHero title={c.how.heading} text={c.how.intro} />
+      <PageHero kicker={c.nav.howItWorks} title={c.how.heading} text={c.how.intro} />
       <section className="py-20" aria-label={c.how.heading}>
-        <Container className="grid gap-14 lg:grid-cols-[1.3fr_1fr]">
-          <ol className="relative flex flex-col gap-10 border-s-2 border-brand-500/30 ps-8">
+        <Container className="grid gap-16 lg:grid-cols-[1.4fr_1fr]">
+          <ol className={`border-t ${RULE}`}>
             {c.how.steps.map((s, i) => (
-              <li key={s.title} className="relative">
-                <span className="absolute -start-[3.15rem] top-0 inline-flex size-10 items-center justify-center rounded-full bg-brand-600 font-bold text-white ring-4 ring-white dark:ring-neutral-950" dir="ltr">
+              <li key={s.title} className={`reveal grid grid-cols-[4.5rem_1fr] gap-6 border-b py-10 sm:grid-cols-[7rem_1fr] ${RULE}`}>
+                <span className="font-display text-6xl font-bold leading-none text-stamp sm:text-7xl" dir="ltr">
                   {i + 1}
                 </span>
-                <h2 className="text-xl font-semibold text-neutral-900 dark:text-white">{s.title}</h2>
-                <p className="mt-1 text-neutral-600 dark:text-neutral-300">{s.text}</p>
+                <div>
+                  <h2 className={`${DISPLAY} text-2xl sm:text-3xl`}>{s.title}</h2>
+                  <p className={`mt-2 text-lg ${MUTED}`}>{s.text}</p>
+                </div>
               </li>
             ))}
           </ol>
-          <aside className="h-fit rounded-3xl bg-neutral-900 p-8 text-white dark:bg-white/[0.06]">
-            <span className="mb-4 inline-flex size-11 items-center justify-center rounded-xl bg-white/10">
-              <Icon icon={ShieldCheck} />
-            </span>
-            <h2 className="text-2xl font-bold">{c.how.keepTitle}</h2>
-            <p className="mt-3 text-neutral-300">{t(c.how.keepText)}</p>
+          <aside className="relative h-fit overflow-hidden rounded-[1.75rem] bg-ink p-9 text-paper lg:sticky lg:top-28 dark:bg-night-2 dark:text-chalk dark:ring-1 dark:ring-night-line">
+            <InkMark className="absolute -end-8 -top-8 size-32 rotate-12" />
+            <Icon icon={ShieldCheck} className="size-8 text-stamp" />
+            <h2 className={`${DISPLAY} mt-6 text-3xl`}>{c.how.keepTitle}</h2>
+            <p className="mt-4 text-lg text-paper/80 dark:text-chalk/80">{t(c.how.keepText)}</p>
           </aside>
         </Container>
       </section>
@@ -744,49 +974,65 @@ export function Business({ ctx, category }: { ctx: PageContext; category: Catego
   const others = ctx.snapshot.categories[ctx.locale].filter((x) => x.code !== category.code);
   return (
     <Shell ctx={ctx} title={t(c.business.title, vars)} description={t(c.business.description, vars)}>
-      <section className="relative overflow-hidden bg-linear-to-b from-brand-50 to-white dark:from-neutral-900 dark:to-neutral-950">
-        <Container className="grid items-center gap-12 py-16 sm:py-20 lg:grid-cols-[1.2fr_1fr]">
+      <section className={`overflow-hidden border-b ${RULE}`}>
+        <Container className="grid items-center gap-12 py-16 sm:py-20 lg:grid-cols-[1.15fr_1fr]">
           <div>
-            <span className="mb-5 inline-flex size-14 items-center justify-center rounded-2xl bg-brand-600 text-white">
+            <Kicker>{c.nav.businesses}</Kicker>
+            <span className="mt-7 inline-flex size-16 items-center justify-center rounded-full bg-stamp-ink text-white dark:bg-ember dark:text-night">
               <CategoryIcon iconKey={category.iconKey} className="size-7" />
             </span>
-            <h1 className="text-4xl font-extrabold tracking-tight text-neutral-900 sm:text-5xl dark:text-white">{t(c.business.heading, vars)}</h1>
-            {category.description ? <p className="mt-4 text-lg text-neutral-700 dark:text-neutral-200">{category.description}</p> : null}
-            <p className="mt-3 max-w-xl text-neutral-600 dark:text-neutral-300">{c.business.intro}</p>
-            <div className="mt-8">
-              <Cta href={signupUrl(ctx.locale, { category: category.code })} hint="trial-category">
+            <h1 className={`${DISPLAY} mt-6 text-[clamp(2.5rem,6vw,4.75rem)] leading-[0.98] rtl:leading-[1.35]`}>{t(c.business.heading, vars)}</h1>
+            {category.description ? <p className="mt-5 text-xl">{category.description}</p> : null}
+            <p className={`mt-3 max-w-xl text-lg ${MUTED}`}>{c.business.intro}</p>
+            <div className="mt-9">
+              <Cta href={signupUrl(ctx.locale, { category: category.code })} hint="trial-category" variant="stamp">
                 {c.business.cta}
               </Cta>
             </div>
           </div>
-          <PhoneMock c={c} />
+          <div className="grid place-items-center py-6">
+            <div className="table-card w-[min(92%,27rem)]">
+              <PaperCard m={c.home.mock} />
+            </div>
+          </div>
         </Container>
       </section>
       <section className="py-20" aria-labelledby="example">
-        <Container className="grid gap-6 lg:grid-cols-3">
-          <div className="rounded-3xl bg-neutral-900 p-8 text-white lg:col-span-1 dark:bg-white/[0.06]">
-            <span className="mb-4 inline-flex size-11 items-center justify-center rounded-xl bg-white/10">
-              <Icon icon={Gift} />
-            </span>
-            <h2 id="example" className="text-2xl font-bold">
-              {c.business.exampleTitle}
-            </h2>
-            <p className="mt-3 text-neutral-300">{c.business.exampleText}</p>
+        <Container className="grid gap-5 lg:grid-cols-3">
+          <div className="ticket relative flex flex-col overflow-hidden rounded-[1.5rem] bg-ink text-paper dark:bg-night-2 dark:text-chalk">
+            <div className="flex h-[6.5rem] items-center px-7">
+              <Icon icon={Gift} className="size-9 text-stamp" />
+            </div>
+            <div className="mx-6 border-t-2 border-dashed border-paper/20" />
+            <div className="p-7">
+              <h2 id="example" className={`${DISPLAY} text-2xl`}>
+                {c.business.exampleTitle}
+              </h2>
+              <p className="mt-3 text-paper/80 dark:text-chalk/80">{c.business.exampleText}</p>
+            </div>
           </div>
           <div className="lg:col-span-2">
-            <h2 className="mb-6 text-2xl font-bold text-neutral-900 dark:text-white">{c.business.stepsTitle}</h2>
-            <ul className="grid gap-4 sm:grid-cols-3">
+            <h2 className={`${DISPLAY} mb-6 text-3xl`}>{c.business.stepsTitle}</h2>
+            <ol className={`border-t ${RULE}`}>
               {c.home.steps.map((s, i) => (
-                <FeatureCard key={s.title} icon={STEP_ICONS[i]!} title={s.title} text={s.text} />
+                <li key={s.title} className={`reveal grid grid-cols-[3.5rem_1fr] gap-4 border-b py-6 ${RULE}`}>
+                  <span className="font-display text-4xl font-bold leading-none text-stamp" dir="ltr">
+                    {i + 1}
+                  </span>
+                  <div>
+                    <h3 className="font-display text-xl font-semibold">{s.title}</h3>
+                    <p className={`mt-1 ${MUTED}`}>{s.text}</p>
+                  </div>
+                </li>
               ))}
-            </ul>
+            </ol>
           </div>
         </Container>
       </section>
-      <section className="bg-neutral-50 py-20 dark:bg-neutral-900/40" aria-labelledby="others">
+      <section className="bg-paper-2 py-20 dark:bg-night-2" aria-labelledby="others">
         <Container>
           <SectionHead id="others" title={c.business.others} />
-          <CategoryGrid ctx={ctx} categories={others} />
+          <CategoryIndex ctx={ctx} categories={others} />
         </Container>
       </section>
     </Shell>
@@ -797,11 +1043,11 @@ export function Pricing({ ctx }: { ctx: PageContext }) {
   const { c, t } = useC(ctx.locale);
   return (
     <Shell ctx={ctx} title={t(c.pricing.title)} description={t(c.pricing.description)} jsonLd={[faqLd(c.pricing.faq, t)]}>
-      <PageHero title={c.pricing.heading} text={c.pricing.intro} />
-      <section className="py-16" aria-label={c.pricing.heading}>
+      <PageHero kicker={c.nav.pricing} title={c.pricing.heading} text={c.pricing.intro} />
+      <section className="py-20" aria-label={c.pricing.heading}>
         <Container>
           <PlanCards ctx={ctx} plans={ctx.snapshot.plans} />
-          <p className="mt-8 text-center text-sm text-neutral-500 dark:text-neutral-400">{c.pricing.vatNote}</p>
+          <p className={`mt-10 text-center font-mono text-xs ${MUTED}`}>{c.pricing.vatNote}</p>
         </Container>
       </section>
       <Faq id="billing-faq" title={c.pricing.faqTitle} faq={c.pricing.faq} t={t} />
@@ -814,15 +1060,19 @@ export function Customers({ ctx }: { ctx: PageContext }) {
   const icons: LucideIcon[] = [QrCode, Smartphone, MessageCircle, ShieldCheck];
   return (
     <Shell ctx={ctx} title={t(c.customers.title)} description={t(c.customers.description)}>
-      <PageHero title={c.customers.heading} text={t(c.customers.description)} />
+      <PageHero kicker={c.nav.customers} title={c.customers.heading} text={t(c.customers.description)} />
       <section className="py-20" aria-label={c.customers.heading}>
-        <Container className="grid items-center gap-14 lg:grid-cols-[1.4fr_1fr]">
-          <ul className="grid gap-6 sm:grid-cols-2">
+        <Container className="grid items-center gap-16 lg:grid-cols-[1.4fr_1fr]">
+          <ul className={`grid border-t sm:grid-cols-2 sm:gap-x-10 ${RULE}`}>
             {c.customers.sections.map((s, i) => (
-              <FeatureCard key={s.title} icon={icons[i] ?? Sparkles} title={s.title} text={s.text} />
+              <li key={s.title} className={`reveal flex flex-col gap-3 border-b py-8 ${RULE}`}>
+                <Icon icon={icons[i] ?? Sparkles} className="size-7 text-stamp-ink dark:text-ember" />
+                <h2 className={`${DISPLAY} text-2xl`}>{s.title}</h2>
+                <p className={MUTED}>{s.text}</p>
+              </li>
             ))}
           </ul>
-          <PhoneMock c={c} />
+          <StoryPhone c={c} fixed={1} />
         </Container>
       </section>
     </Shell>
@@ -833,10 +1083,10 @@ export function Contact({ ctx }: { ctx: PageContext }) {
   const { c, t } = useC(ctx.locale);
   const f = c.contact.fields;
   const input =
-    'min-h-12 w-full rounded-xl border border-neutral-300 bg-white px-4 text-neutral-900 outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 dark:border-white/15 dark:bg-white/5 dark:text-white';
+    'min-h-13 w-full rounded-xl bg-card px-4 text-ink ring-1 ring-ink/15 outline-none transition focus:ring-2 focus:ring-stamp dark:bg-night dark:text-chalk dark:ring-night-line dark:focus:ring-ember';
   const field = (id: keyof typeof f, el: ReactNode, wide = false) => (
-    <div className={`flex flex-col gap-1.5 ${wide ? 'sm:col-span-2' : ''}`}>
-      <label htmlFor={`c-${id}`} className="text-sm font-medium text-neutral-800 dark:text-neutral-200">
+    <div className={`flex flex-col gap-2 ${wide ? 'sm:col-span-2' : ''}`}>
+      <label htmlFor={`c-${id}`} className="text-sm font-semibold">
         {f[id]}
       </label>
       {el}
@@ -844,16 +1094,10 @@ export function Contact({ ctx }: { ctx: PageContext }) {
   );
   return (
     <Shell ctx={ctx} title={t(c.contact.title)} description={t(c.contact.description)}>
-      <PageHero title={c.contact.heading} text={c.contact.intro} />
+      <PageHero kicker={c.nav.contact} title={c.contact.heading} text={c.contact.intro} />
       <section className="py-16" aria-label={c.contact.heading}>
-        <Container className="grid gap-10 lg:grid-cols-[1.6fr_1fr]">
-          <form
-            data-island="contact"
-            data-api={SITE.apiUrl}
-            data-sitekey={SITE.turnstileSiteKey}
-            noValidate
-            className="grid gap-5 rounded-3xl border border-neutral-200 bg-white p-6 sm:grid-cols-2 sm:p-8 dark:border-white/10 dark:bg-white/[0.03]"
-          >
+        <Container className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
+          <form data-island="contact" data-api={SITE.apiUrl} data-sitekey={SITE.turnstileSiteKey} noValidate className="grid gap-5 rounded-[1.75rem] bg-paper-2 p-6 sm:grid-cols-2 sm:p-9 dark:bg-night-2">
             {field('name', <input id="c-name" name="name" required maxLength={120} autoComplete="name" className={input} />)}
             {field('businessName', <input id="c-businessName" name="businessName" required maxLength={120} autoComplete="organization" className={input} />)}
             {field(
@@ -889,43 +1133,44 @@ export function Contact({ ctx }: { ctx: PageContext }) {
               {c.contact.failed}
             </p>
             <div className="flex flex-wrap items-center gap-4 sm:col-span-2">
-              <button type="submit" data-sending={c.contact.sending} className="min-h-12 rounded-xl bg-brand-600 px-8 font-semibold text-white hover:bg-brand-700 disabled:opacity-60">
+              <button type="submit" data-sending={c.contact.sending} className="min-h-13 rounded-full bg-ink px-9 font-semibold text-paper transition-colors hover:bg-stamp-ink disabled:opacity-60 dark:bg-chalk dark:text-night dark:hover:bg-ember">
                 {c.contact.submit}
               </button>
-              <p className="text-sm text-neutral-500 dark:text-neutral-400">{c.contact.stored}</p>
+              <p className={`text-sm ${MUTED}`}>{c.contact.stored}</p>
             </div>
           </form>
-          <aside aria-labelledby="direct" className="h-fit rounded-3xl bg-neutral-900 p-8 text-white dark:bg-white/[0.06]">
-            <h2 id="direct" className="mb-6 text-2xl font-bold">
+          <aside aria-labelledby="direct" className="relative h-fit overflow-hidden rounded-[1.75rem] bg-ink p-9 text-paper dark:bg-night-2 dark:text-chalk dark:ring-1 dark:ring-night-line">
+            <InkMark className="absolute -bottom-10 -end-10 size-40 -rotate-12 opacity-90" />
+            <h2 id="direct" className={`${DISPLAY} mb-8 text-3xl`}>
               {c.contact.directTitle}
             </h2>
-            <ul className="flex flex-col gap-5">
-              <li className="flex items-center gap-3">
-                <span className="inline-flex size-11 items-center justify-center rounded-xl bg-white/10">
+            <ul className="relative flex flex-col gap-6">
+              <li className="flex items-center gap-4">
+                <span className="inline-flex size-11 items-center justify-center rounded-full ring-1 ring-paper/25">
                   <Icon icon={Mail} className="size-5" />
                 </span>
                 <span className="flex flex-col">
-                  <span className="text-sm text-neutral-300">{c.contact.emailLabel}</span>
-                  <a href={`mailto:${SITE.contactEmail}`} className="font-medium underline-offset-4 hover:underline" dir="ltr">
+                  <span className="font-mono text-xs text-paper/70 dark:text-chalk/70">{c.contact.emailLabel}</span>
+                  <a href={`mailto:${SITE.contactEmail}`} className="font-semibold underline-offset-4 hover:underline" dir="ltr">
                     {SITE.contactEmail}
                   </a>
                 </span>
               </li>
               {SITE.whatsapp ? (
-                <li className="flex items-center gap-3">
-                  <span className="inline-flex size-11 items-center justify-center rounded-xl bg-white/10">
+                <li className="flex items-center gap-4">
+                  <span className="inline-flex size-11 items-center justify-center rounded-full ring-1 ring-paper/25">
                     <Icon icon={MessageCircle} className="size-5" />
                   </span>
                   <span className="flex flex-col">
-                    <span className="text-sm text-neutral-300">{c.contact.whatsappLabel}</span>
-                    <a href={`https://wa.me/${SITE.whatsapp}`} className="font-medium underline-offset-4 hover:underline" dir="ltr">
+                    <span className="font-mono text-xs text-paper/70 dark:text-chalk/70">{c.contact.whatsappLabel}</span>
+                    <a href={`https://wa.me/${SITE.whatsapp}`} className="font-semibold underline-offset-4 hover:underline" dir="ltr">
                       +{SITE.whatsapp}
                     </a>
                   </span>
                 </li>
               ) : null}
-              <li className="flex items-center gap-3">
-                <span className="inline-flex size-11 items-center justify-center rounded-xl bg-white/10">
+              <li className="flex items-center gap-4">
+                <span className="inline-flex size-11 items-center justify-center rounded-full ring-1 ring-paper/25">
                   <Icon icon={Languages} className="size-5" />
                 </span>
                 <span>Français · العربية · English</span>
@@ -942,13 +1187,13 @@ export function Legal({ ctx, doc }: { ctx: PageContext; doc: 'terms' | 'privacy'
   const { c, t } = useC(ctx.locale);
   return (
     <Shell ctx={ctx} title={`${c.legal[doc]} — ${SITE.product}`} description={t(c.legal.description)}>
-      <PageHero title={c.legal[doc]} />
+      <PageHero kicker={c.footer.legal} title={c.legal[doc]} />
       <section className="py-16">
         <Container className="flex max-w-3xl flex-col gap-6">
-          <p data-legal-pending className="rounded-2xl bg-amber-100 p-5 text-amber-950 dark:bg-amber-900/40 dark:text-amber-100">
+          <p data-legal-pending className="rounded-e-xl border-s-4 border-stamp bg-paper-2 p-5 dark:bg-night-2">
             {c.legal.pending}
           </p>
-          {doc === 'terms' ? <p className="text-lg text-neutral-700 dark:text-neutral-200">{t(c.legal.declaredAmounts)}</p> : null}
+          {doc === 'terms' ? <p className="text-lg">{t(c.legal.declaredAmounts)}</p> : null}
         </Container>
       </section>
     </Shell>
@@ -961,13 +1206,16 @@ export function NotFound({ ctx }: { ctx: PageContext }) {
     <Shell ctx={ctx} title={`${c.notFound.title} — ${SITE.product}`} description={c.notFound.text}>
       <section className="py-24">
         <Container className="flex max-w-2xl flex-col items-center gap-6 text-center">
-          <p className="text-7xl font-extrabold text-brand-600 dark:text-white" dir="ltr">
-            404
-          </p>
-          <h1 className="text-4xl font-bold tracking-tight text-neutral-900 dark:text-white">{c.notFound.title}</h1>
-          <p className="text-lg text-neutral-600 dark:text-neutral-300">{c.notFound.text}</p>
+          <div className="relative" dir="ltr">
+            <p className="font-display text-[clamp(6rem,20vw,11rem)] font-extrabold leading-none tracking-[-0.06em]">404</p>
+            <InkMark className="stamp-mark absolute -end-6 -top-4 size-24 [--tilt:14deg]" />
+          </div>
+          <h1 className={`${DISPLAY} text-4xl sm:text-5xl`}>{c.notFound.title}</h1>
+          <p className={`text-lg ${MUTED}`}>{c.notFound.text}</p>
           <div className="flex flex-wrap justify-center gap-3">
-            <Cta href={signupUrl(ctx.locale)}>{c.notFound.signup}</Cta>
+            <Cta href={signupUrl(ctx.locale)} variant="stamp">
+              {c.notFound.signup}
+            </Cta>
             <Cta href={href(ctx.locale, '')} variant="secondary">
               {c.notFound.home}
             </Cta>

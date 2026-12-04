@@ -1,2 +1,275 @@
 @import "@lp/ui/styles.css";
 @source "./pages";
+
+/*
+ * Self-hosted fonts (font-src 'self'), declared here rather than @import-ed from @fontsource: Tailwind's
+ * URL rebasing of imported CSS produced absolute Windows paths. Only the subsets the site uses.
+ */
+@font-face {
+  font-family: "Bricolage Grotesque Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url("../../../node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Bricolage Grotesque Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url("../../../node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-ext-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Noto Kufi Arabic Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("../../../node_modules/@fontsource-variable/noto-kufi-arabic/files/noto-kufi-arabic-arabic-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+
+/*
+ * PERKORVA site identity (ADR 0019): the paper loyalty card, reinvented. Warm paper, ink, and one
+ * stamp red. Stamp red is decoration-only at #e5482d; text and buttons use the darker "stamp-ink"
+ * (4.5:1 on paper). Dark mode is its own palette (night, chalk, ember), not an inversion.
+ */
+@theme {
+  --color-paper: #f2ede3;
+  --color-paper-2: #e8e1d3;
+  --color-card: #fbf8f2;
+  --color-ink: #161411;
+  --color-ink-2: #2b2722;
+  --color-muted: #5e584e;
+  --color-line: #d6cdbb;
+  --color-stamp: #e5482d;
+  --color-stamp-ink: #c1371d;
+  --color-sage: #4f6a57;
+
+  --color-night: #12110f;
+  --color-night-2: #1c1a17;
+  --color-night-line: #34302a;
+  --color-chalk: #ede6d8;
+  --color-dim: #a79f92;
+  --color-ember: #ff6b4a;
+
+  --font-display: "Bricolage Grotesque Variable", "Noto Kufi Arabic Variable", system-ui, sans-serif;
+  --font-sans: "Bricolage Grotesque Variable", "Noto Kufi Arabic Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+
+  --animate-marquee: marquee 38s linear infinite;
+  --animate-spin-slow: spin 28s linear infinite;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* Paper grain: a tiny SVG noise tile (img-src allows data:), barely visible. */
+.grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .22 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ── Stamps pressing into a card (the static hero card and the story phone) ── */
+@keyframes stamp-press {
+  0% {
+    opacity: 0;
+    transform: scale(1.9) rotate(-18deg);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(0.9) rotate(4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(var(--tilt, 0deg));
+  }
+}
+.stamp-mark {
+  opacity: 0;
+  animation: stamp-press 420ms cubic-bezier(0.3, 0.7, 0.3, 1.2) both;
+}
+.stamps > :nth-child(1) .stamp-mark { --tilt: -8deg; animation-delay: 500ms; }
+.stamps > :nth-child(2) .stamp-mark { --tilt: 5deg; animation-delay: 760ms; }
+.stamps > :nth-child(3) .stamp-mark { --tilt: -3deg; animation-delay: 1020ms; }
+.stamps > :nth-child(4) .stamp-mark { --tilt: 9deg; animation-delay: 1280ms; }
+.stamps > :nth-child(5) .stamp-mark { --tilt: -6deg; animation-delay: 1540ms; }
+.stamps > :nth-child(6) .stamp-mark { --tilt: 2deg; animation-delay: 1800ms; }
+.stamps > :nth-child(7) .stamp-mark { --tilt: -10deg; animation-delay: 2060ms; }
+.stamps > :nth-child(8) .stamp-mark { --tilt: 7deg; animation-delay: 2320ms; }
+
+/* The next slot breathes (opacity on a pseudo-element: compositor-only, no repaint). */
+@keyframes slot-pulse {
+  0%, 100% { opacity: 0; transform: scale(0.9); }
+  50% { opacity: 1; transform: scale(1.12); }
+}
+.slot-next::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 9999px;
+  border: 2px solid rgb(229 72 45 / 0.35);
+  opacity: 0;
+  animation: slot-pulse 1.8s ease-in-out 2.6s infinite;
+}
+
+/* The hero card sits like a card on a table; the WebGL scene replaces it when it is live. */
+.table-card {
+  transform: perspective(1400px) rotateX(38deg) rotateZ(-7deg);
+  transition: opacity 700ms ease, transform 900ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+[dir="rtl"] .table-card {
+  transform: perspective(1400px) rotateX(38deg) rotateZ(7deg);
+}
+.hero-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 900ms ease;
+}
+.hero-stage[data-live] canvas {
+  opacity: 1;
+}
+.hero-stage[data-live] .table-card {
+  opacity: 0;
+  transform: perspective(1400px) rotateX(48deg) rotateZ(-7deg) translateY(2rem);
+}
+
+/* ── Marquee of business types ── */
+@keyframes marquee {
+  to { transform: translateX(-50%); }
+}
+@keyframes marquee-rtl {
+  to { transform: translateX(50%); }
+}
+[dir="rtl"] .animate-marquee {
+  animation-name: marquee-rtl;
+}
+
+/* ── Story phone (how it works): three screens, the active one chosen by data-story ── */
+.story-screen {
+  opacity: 0;
+  transform: scale(0.96) translateY(0.5rem);
+  transition: opacity 450ms ease, transform 550ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+[data-story="1"] .story-screen[data-screen="1"],
+[data-story="2"] .story-screen[data-screen="2"],
+[data-story="3"] .story-screen[data-screen="3"] {
+  opacity: 1;
+  transform: none;
+}
+@media (min-width: 1024px) {
+  [data-story-ready] [data-step] {
+    transition: opacity 400ms ease;
+  }
+  [data-story-ready] [data-step]:not([data-active]) {
+    opacity: 0.5;
+  }
+}
+@keyframes scan {
+  0% { transform: translateY(0); }
+  50% { transform: translateY(10.5rem); }
+  100% { transform: translateY(0); }
+}
+.scan-line {
+  animation: scan 2.4s ease-in-out infinite;
+}
+[data-story="3"] .story-screen[data-screen="3"] .stamp-mark {
+  animation-play-state: running;
+}
+.story-screen[data-screen="3"] .stamp-mark {
+  animation-play-state: paused;
+}
+
+/* ── Tickets (earning models, plans): notched sides and a perforation ── */
+.ticket {
+  -webkit-mask:
+    radial-gradient(circle at 0 6.5rem, transparent 0.7rem, #000 calc(0.7rem + 0.5px)) 0 0 / 51% 100% no-repeat,
+    radial-gradient(circle at 100% 6.5rem, transparent 0.7rem, #000 calc(0.7rem + 0.5px)) 100% 0 / 51% 100% no-repeat;
+  mask:
+    radial-gradient(circle at 0 6.5rem, transparent 0.7rem, #000 calc(0.7rem + 0.5px)) 0 0 / 51% 100% no-repeat,
+    radial-gradient(circle at 100% 6.5rem, transparent 0.7rem, #000 calc(0.7rem + 0.5px)) 100% 0 / 51% 100% no-repeat;
+}
+
+/* ── Fanned cards ("your colours"): stacked, they fan out as the section scrolls into view ── */
+.fan > :nth-child(1) { transform: rotate(-11deg) translate(-3rem, 1.5rem); }
+.fan > :nth-child(2) { transform: rotate(-1deg); }
+.fan > :nth-child(3) { transform: rotate(10deg) translate(3rem, -1rem); }
+
+/* ── Hand-drawn underline that draws itself once ── */
+@keyframes draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+.draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw 900ms cubic-bezier(0.6, 0, 0.2, 1) 350ms forwards;
+}
+
+/* ── Scroll-driven reveals: pure CSS, nothing hidden where unsupported or without motion ── */
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(2.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 5% cover 28%;
+    }
+    .fan-scroll > :nth-child(1) {
+      animation: fan-1 linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 45%;
+    }
+    .fan-scroll > :nth-child(3) {
+      animation: fan-3 linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 45%;
+    }
+  }
+}
+@keyframes fan-1 {
+  from { transform: rotate(-1deg) translate(0, 0); }
+}
+@keyframes fan-3 {
+  from { transform: rotate(-1deg) translate(0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stamp-mark,
+  .slot-next::after,
+  .scan-line,
+  .draw,
+  .animate-marquee,
+  .animate-spin-slow {
+    animation: none !important;
+  }
+  .stamp-mark {
+    opacity: 1;
+    transform: rotate(var(--tilt, 0deg));
+  }
+  .draw {
+    stroke-dashoffset: 0;
+  }
+  .table-card,
+  .story-screen {
+    transition: none;
+  }
+}
