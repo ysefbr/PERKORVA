@@ -35,9 +35,15 @@ createServer((req, res) => {
   const file = normalize(join(dist, path));
   const found = file.startsWith(dist) && existsSync(file) && statSync(file).isFile();
   const target = found ? file : join(dist, '404.html');
+  // During a rebuild (npm run dev) dist/ is briefly empty: answer 503 instead of failing.
+  if (!existsSync(target)) {
+    res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': '1' }).end('Rebuilding the site, reload in a moment.\n');
+    return;
+  }
   const type = TYPES[extname(target)] ?? 'application/octet-stream';
   const gzip = /^(text\/|application\/(json|xml)|image\/svg)/.test(type) && /\bgzip\b/.test(String(req.headers['accept-encoding'] ?? ''));
   res.writeHead(found ? 200 : 404, { 'Content-Type': type, Vary: 'Accept-Encoding', ...(gzip ? { 'Content-Encoding': 'gzip' } : {}) });
-  if (gzip) createReadStream(target).pipe(createGzip()).pipe(res);
-  else createReadStream(target).pipe(res);
+  const stream = createReadStream(target).on('error', () => res.destroy());
+  if (gzip) stream.pipe(createGzip()).pipe(res);
+  else stream.pipe(res);
 }).listen(port, () => console.log(`site preview on http://localhost:${port}`));

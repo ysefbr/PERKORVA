@@ -5,6 +5,7 @@
   "type": "module",
   "description": "Public website (plan §28 P15): static pre-rendered pages in fr/ar/en, vanilla islands, no cookies.",
   "scripts": {
+    "dev": "node --import tsx scripts/dev.ts",
     "snapshot": "node --import tsx scripts/snapshot.ts",
     "build": "npm run typecheck && npm run build -w @lp/contracts -w @lp/ui --prefix ../.. && npm run snapshot && vite build && node --import tsx scripts/prerender.tsx",
     "typecheck": "tsc -p tsconfig.json --noEmit",

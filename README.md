@@ -27,6 +27,22 @@ docs/runbooks/  operations runbooks; docs/security/ penetration-test scope and s
 
 Requirements: Node 22+ (24 works), Docker Desktop.
 
+Everything in one terminal:
+
+```sh
+npm install
+npm run dev        # PostgreSQL + migrations, then api :3000, worker, admin-api :3001, staff app :5173,
+                   # admin console :5174, card :5175, website :5292 — prefixed output, Ctrl+C stops all
+npm run dev -- --only=api,worker,web   # a subset (names: api worker admin-api web admin card site)
+npm run dev -- --no-db                 # database already running and migrated
+```
+
+It creates `.env` from `.env.example` when missing, skips the admin-api when `.env.platform` is missing, and
+refuses to start if one of its ports is already taken (a server left running in another terminal). The website
+rebuilds on every save (`npm run dev -w @lp/site`; reload the page).
+
+Or each piece separately:
+
 ```sh
 npm install
 npm run db:up                     # PostgreSQL 17 on localhost:54329 with the plan's roles

@@ -12,6 +12,7 @@
     "e2e"
   ],
   "scripts": {
+    "dev": "node scripts/dev.mjs",
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint .",
