@@ -17,7 +17,8 @@
     "create-platform-admin": "node --conditions=source --import tsx src/create-platform-admin.ts",
     "test:perf": "vitest run --config vitest.perf.config.ts",
     "restore-check": "node --conditions=source --import tsx src/restore-check.ts",
-    "load:seed": "vitest run --config vitest.load.config.ts"
+    "load:seed": "vitest run --config vitest.load.config.ts",
+    "seed:demo": "node --env-file-if-exists=../../.env.platform --conditions=source --import tsx src/seed-demo.ts"
   },
   "dependencies": {
     "@lp/contracts": "*",

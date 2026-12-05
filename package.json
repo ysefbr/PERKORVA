@@ -24,7 +24,8 @@
     "dev:web": "npm run dev --workspace @lp/web",
     "dev:admin": "npm run dev --workspace @lp/admin",
     "dev:card": "npm run dev --workspace @lp/card",
-    "test:e2e": "npm run test:e2e --workspace @lp/e2e"
+    "test:e2e": "npm run test:e2e --workspace @lp/e2e",
+    "seed:demo": "npm run seed:demo --workspace @lp/api"
   },
   "devDependencies": {
     "@eslint/js": "^9.30.0",
