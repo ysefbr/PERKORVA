@@ -421,21 +421,23 @@ export async function mountHero(stage: HTMLElement): Promise<void> {
     m.castShadow = true;
     tool.add(m);
   }
-  const rest = { x: (copy.rtl ? -1 : 1) * 2.05, y: 0.55, z: 1.05 };
+  const rest = { x: (copy.rtl ? 1 : -1) * 1.42, y: 0.62, z: 0.92 };
   tool.position.set(rest.x, rest.y, FACE + rest.z);
   pivot.add(tool);
 
-  // Layout: fit the card (and the tool's travel) to the stage.
+  // Layout: fit the card (and the tool's travel) to the stage; on narrow mobile containers pull slightly
+  // further back and aim slightly higher so the card sits comfortably below the corner seal & flips cleanly.
   const fit = () => {
     const w = stage.clientWidth;
     const h = stage.clientHeight;
     if (!w || !h) return;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
+    const narrow = w < 520;
     const hfov = 2 * Math.atan(Math.tan((camera.fov * Math.PI) / 360) * camera.aspect);
-    const d = Math.max(4.05 / (2 * Math.tan(hfov / 2)), 3.4 / (2 * Math.tan((camera.fov * Math.PI) / 360))) + 0.6;
+    const d = Math.max(4.05 / (2 * Math.tan(hfov / 2)), 3.4 / (2 * Math.tan((camera.fov * Math.PI) / 360))) + (narrow ? 1.45 : 0.75);
     camera.position.set(0, d * 0.83, d * 0.56);
-    camera.lookAt(0, -0.05, 0.12);
+    camera.lookAt(0, narrow ? 0.24 : 0.02, 0.12);
     camera.updateProjectionMatrix();
   };
   fit();
@@ -603,13 +605,13 @@ export async function mountHero(stage: HTMLElement): Promise<void> {
         if (t < FLIP) {
           const m = ease.inOut(t / FLIP);
           flip = Math.PI * m;
-          lift = Math.sin(Math.PI * m) * 1.15;
+          lift = Math.sin(Math.PI * m) * 0.95;
         } else if ((t -= FLIP) < HOLD) {
           flip = Math.PI;
         } else if ((t -= HOLD) < FLIP) {
           const m = ease.inOut(t / FLIP);
           flip = Math.PI + Math.PI * m;
-          lift = Math.sin(Math.PI * m) * 1.15;
+          lift = Math.sin(Math.PI * m) * 0.95;
           if (m > 0.5) {
             setCount(0);
             for (const mk of marks) mk.mat.opacity = 0;

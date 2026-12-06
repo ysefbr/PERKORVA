@@ -214,10 +214,24 @@ html {
     radial-gradient(circle at 100% 6.5rem, transparent 0.7rem, #000 calc(0.7rem + 0.5px)) 100% 0 / 51% 100% no-repeat;
 }
 
-/* ── Fanned cards ("your colours"): stacked, they fan out as the section scrolls into view ── */
-.fan > :nth-child(1) { transform: rotate(-11deg) translate(-3rem, 1.5rem); }
+/* ── Fanned cards ("your colours"): stacked, they fan out safely within phone widths on mobile ── */
+.fan {
+  --fan-x: 1.3rem;
+  --fan-y-top: -0.5rem;
+  --fan-y-bot: 0.75rem;
+  --fan-deg: 8deg;
+}
+@media (min-width: 640px) {
+  .fan {
+    --fan-x: 3rem;
+    --fan-y-top: -1rem;
+    --fan-y-bot: 1.5rem;
+    --fan-deg: 10.5deg;
+  }
+}
+.fan > :nth-child(1) { transform: rotate(calc(-1 * var(--fan-deg))) translate(calc(-1 * var(--fan-x)), var(--fan-y-bot)); }
 .fan > :nth-child(2) { transform: rotate(-1deg); }
-.fan > :nth-child(3) { transform: rotate(10deg) translate(3rem, -1rem); }
+.fan > :nth-child(3) { transform: rotate(var(--fan-deg)) translate(var(--fan-x), var(--fan-y-top)); }
 
 /* ── Hand-drawn underline that draws itself once ── */
 @keyframes draw {
@@ -446,22 +460,33 @@ html[data-theme="dark"] [data-story-steps] .story-step[data-active] {
   .fan-scroll > * {
     transition: transform 720ms cubic-bezier(0.2, 0.7, 0.2, 1);
   }
-  html .fan > .fan-card:hover,
+  @media (hover: hover) {
+    html .fan > .fan-card:hover {
+      z-index: 20;
+      transition-duration: 320ms;
+    }
+    html .fan > .fan-card:nth-child(1):hover {
+      transform: rotate(calc(-0.65 * var(--fan-deg))) translate(calc(-1.12 * var(--fan-x)), -0.35rem) scale(1.03);
+    }
+    html .fan > .fan-card:nth-child(2):hover {
+      transform: rotate(0deg) translateY(-0.75rem) scale(1.03);
+    }
+    html .fan > .fan-card:nth-child(3):hover {
+      transform: rotate(calc(0.65 * var(--fan-deg))) translate(calc(1.12 * var(--fan-x)), -1.15rem) scale(1.03);
+    }
+  }
   html .fan > .fan-card[data-active] {
-    z-index: 20;
+    z-index: 30;
     transition-duration: 320ms;
   }
-  html .fan > .fan-card:nth-child(1):hover,
   html .fan > .fan-card[data-active]:nth-child(1) {
-    transform: rotate(-7deg) translate(-3.4rem, -0.45rem) scale(1.04);
+    transform: rotate(calc(-0.65 * var(--fan-deg))) translate(calc(-1.12 * var(--fan-x)), -0.35rem) scale(1.03);
   }
-  html .fan > .fan-card:nth-child(2):hover,
   html .fan > .fan-card[data-active]:nth-child(2) {
-    transform: rotate(0deg) translateY(-0.85rem) scale(1.04);
+    transform: rotate(0deg) translateY(-0.75rem) scale(1.03);
   }
-  html .fan > .fan-card:nth-child(3):hover,
   html .fan > .fan-card[data-active]:nth-child(3) {
-    transform: rotate(6deg) translate(3.4rem, -1.55rem) scale(1.04);
+    transform: rotate(calc(0.65 * var(--fan-deg))) translate(calc(1.12 * var(--fan-x)), -1.15rem) scale(1.03);
   }
 
   /* Story phone per-screen choreography */

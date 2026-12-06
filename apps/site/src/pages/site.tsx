@@ -453,9 +453,9 @@ function Header({ ctx }: { ctx: PageContext }) {
             </span>
           </div>
         </div>
-        <nav id="site-nav" data-open="false" aria-label={c.nav.menu} className="nav-drawer max-lg:grid w-full lg:me-auto lg:ms-4 lg:flex lg:w-auto lg:overflow-visible">
+        <nav id="site-nav" data-open="false" aria-label={c.nav.menu} className="nav-drawer max-lg:absolute max-lg:inset-x-0 max-lg:top-full max-lg:z-30 max-lg:grid max-lg:bg-paper max-lg:shadow-[0_24px_48px_-16px_rgb(15_23_42/0.22)] max-lg:dark:bg-night max-lg:dark:shadow-[0_24px_48px_-16px_rgb(0_0_0/0.65)] w-full lg:me-auto lg:ms-4 lg:flex lg:w-auto lg:overflow-visible">
           <div className="min-h-0 overflow-hidden max-lg:max-h-[calc(100dvh-4.5rem)] max-lg:overflow-y-auto lg:contents">
-            <ul className="flex flex-col gap-1 border-t border-ink/10 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2 lg:flex-row lg:items-center lg:gap-0 lg:border-t-0 lg:p-0 dark:border-night-line">
+            <ul className="flex flex-col gap-1 border-y border-ink/10 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2 max-lg:px-5 sm:max-lg:px-8 lg:flex-row lg:items-center lg:gap-0 lg:border-y-0 lg:p-0 dark:border-night-line">
             {links.map(([p, label]) => (
               <li key={p}>
                 <a href={href(l, p)} aria-current={ctx.path === p ? 'page' : undefined} className={navLink}>
@@ -633,7 +633,7 @@ function CtaBand({ ctx, title, text }: { ctx: PageContext; title: string; text: 
   return (
     <section className="px-3 pb-3 sm:px-5 sm:pb-5">
       <div className="relative overflow-hidden rounded-[2rem] bg-stamp-ink px-6 py-20 text-white sm:px-14 sm:py-28 dark:bg-night-2 dark:ring-1 dark:ring-night-line">
-        <Seal id="seal-cta" className="pointer-events-none absolute -bottom-16 -end-16 size-80 text-white/25 sm:-bottom-10 sm:-end-6 sm:size-96 dark:[&_circle]:fill-ember" />
+        <Seal id="seal-cta" className="pointer-events-none absolute -bottom-10 -end-10 size-48 text-white/25 opacity-75 sm:-bottom-12 sm:-end-10 sm:size-72 sm:opacity-100 md:-bottom-10 md:-end-6 md:size-96 dark:[&_circle]:fill-ember" />
         <div className="reveal relative max-w-3xl">
           <h2 className={`${DISPLAY} text-[clamp(2.5rem,6vw,5rem)] leading-[0.98] rtl:leading-[1.35]`}>{title}</h2>
           <p className="mt-5 max-w-xl text-lg text-white/90 sm:text-xl dark:text-chalk/85">{text}</p>
@@ -799,9 +799,9 @@ export function Home({ ctx }: { ctx: PageContext }) {
               ))}
             </ul>
           </div>
-          <div data-island="hero3d" data-copy={copy} className="hero-stage touch-pan-y select-none relative mx-auto grid aspect-[5/4] w-full min-w-0 max-w-[40rem] place-items-center lg:aspect-square">
-            <Seal id="seal-hero" className="pointer-events-none absolute end-0 top-0 z-10 size-20 text-ink sm:size-28 lg:top-2 lg:size-32 dark:text-chalk" />
-            <div className="table-card w-[min(88%,27rem)]">
+          <div data-island="hero3d" data-copy={copy} className="hero-stage touch-pan-y select-none relative mx-auto grid aspect-[11/10] w-full min-w-0 max-w-[40rem] place-items-center sm:aspect-[5/4] lg:aspect-square">
+            <Seal id="seal-hero" className="pointer-events-none absolute -top-1 end-0 z-10 size-16 text-ink sm:top-0 sm:size-28 lg:top-2 lg:size-32 dark:text-chalk" />
+            <div className="table-card mt-5 w-[min(82%,24rem)] sm:mt-0 sm:w-[min(88%,27rem)]">
               <PaperCard m={m} />
             </div>
           </div>
@@ -898,7 +898,7 @@ export function Home({ ctx }: { ctx: PageContext }) {
         <Container className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
           <div data-island="fan" className="fan fan-scroll grid min-w-0 place-items-center py-10">
             {(['sage', 'ink', 'stamp'] as const).map((tone) => (
-              <div key={tone} data-fan-card={tone} className="fan-card w-[min(78%,22rem)] cursor-pointer [grid-area:1/1]">
+              <div key={tone} data-fan-card={tone} className="fan-card w-[min(68%,18rem)] cursor-pointer sm:w-[min(78%,22rem)] [grid-area:1/1]">
                 <PaperCard m={m} tone={tone} filled={tone === 'stamp' ? 7 : 4} animate={false} />
               </div>
             ))}

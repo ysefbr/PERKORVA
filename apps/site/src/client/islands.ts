@@ -26,6 +26,7 @@ for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-island="me
   };
   setOpen(false);
   btn.addEventListener('click', () => setOpen(btn.getAttribute('aria-expanded') !== 'true'));
+  for (const a of nav?.querySelectorAll('a') ?? []) a.addEventListener('click', () => setOpen(false));
   wideNav.addEventListener('change', () => {
     if (wideNav.matches && nav) nav.inert = false;
     else setOpen(false);
@@ -212,7 +213,11 @@ if (story) {
       const n = d.dataset.storyDot ?? '1';
       set(n);
       const target = steps.find((s) => s.dataset.step === n);
-      if (target && !wide.matches) target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', inline: 'start', block: 'nearest' });
+      if (target && stepList && !wide.matches) {
+        const lr = stepList.getBoundingClientRect();
+        const tr = target.getBoundingClientRect();
+        stepList.scrollBy({ left: tr.left + tr.width / 2 - (lr.left + lr.width / 2), behavior: reduceMotion ? 'auto' : 'smooth' });
+      }
     });
   }
   for (const s of steps) {
