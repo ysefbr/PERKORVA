@@ -51,7 +51,7 @@ export interface ResolvedCardTheme {
   isLightBase: boolean;
 }
 
-const DEFAULT_THEME = CARD_THEME_SPECS[0]!;
+const DEFAULT_THEME = CARD_THEME_SPECS.find((t) => t.id === 'arctic-minimal') ?? CARD_THEME_SPECS[0]!;
 
 function isLightHex(hex: string): boolean {
   const clean = hex.replace('#', '');
@@ -68,10 +68,10 @@ export function resolveCardTheme(colors: CardThemeColors | null | undefined): Re
   const byColors =
     !byId && colors?.primaryColor
       ? CARD_THEME_SPECS.find(
-          (t) =>
-            t.primaryColor.toLowerCase() === colors.primaryColor!.toLowerCase() &&
-            (!colors.foregroundColor || t.foregroundColor.toLowerCase() === colors.foregroundColor.toLowerCase()),
-        )
+        (t) =>
+          t.primaryColor.toLowerCase() === colors.primaryColor!.toLowerCase() &&
+          (!colors.foregroundColor || t.foregroundColor.toLowerCase() === colors.foregroundColor.toLowerCase()),
+      )
       : undefined;
   const preset = byId ?? byColors;
   const primaryColor = colors?.primaryColor ?? preset?.primaryColor ?? DEFAULT_THEME.primaryColor;
@@ -439,9 +439,8 @@ export function LoyaltyCardShell({
 
   return (
     <div
-      className={`relative overflow-hidden shadow-lg ${outerRadius} ${
-        theme.id === 'arctic-minimal' ? 'border-2 border-charcoal dark:border-white' : 'border border-charcoal/10 dark:border-white/15'
-      }`}
+      className={`relative overflow-hidden shadow-lg ${outerRadius} ${theme.id === 'arctic-minimal' ? 'border-2 border-charcoal dark:border-white' : 'border border-charcoal/10 dark:border-white/15'
+        }`}
     >
       {/* Top textured header */}
       <div className="relative overflow-hidden p-5" style={{ backgroundColor: theme.primaryColor, color: theme.foregroundColor }}>
@@ -494,9 +493,8 @@ export function LoyaltyCardShell({
         {qrSlot ? (
           <div className="flex flex-col items-center gap-2">
             <div
-              className={`relative w-full max-w-[248px] bg-white p-3.5 text-black shadow-sm ${
-                theme.id === 'arctic-minimal' ? 'rounded-none border-2 border-charcoal' : 'rounded-2xl'
-              }`}
+              className={`relative w-full max-w-[248px] bg-white p-3.5 text-black shadow-sm ${theme.id === 'arctic-minimal' ? 'rounded-none border-2 border-charcoal' : 'rounded-2xl'
+                }`}
               style={
                 theme.id === 'obsidian-cyan' || theme.id === 'midnight-gold' || theme.id === 'graphite-copper'
                   ? { boxShadow: `0 0 0 2px ${theme.labelColor}55` }
@@ -552,11 +550,10 @@ export function ThemePreviewThumb({
       disabled={disabled}
       onClick={onClick}
       aria-pressed={selected}
-      className={`group relative flex cursor-pointer flex-col justify-between gap-3 overflow-hidden p-4 text-start transition disabled:cursor-not-allowed disabled:opacity-50 ${radius} ${
-        selected
-          ? 'ring-2 ring-brand-600 ring-offset-2 dark:ring-accent-cyan dark:ring-offset-charcoal'
-          : 'ring-1 ring-charcoal/15 hover:ring-brand-500 dark:ring-white/15'
-      }`}
+      className={`group relative flex cursor-pointer flex-col justify-between gap-3 overflow-hidden p-4 text-start transition disabled:cursor-not-allowed disabled:opacity-50 ${radius} ${selected
+        ? 'ring-2 ring-brand-600 ring-offset-2 dark:ring-accent-cyan dark:ring-offset-charcoal'
+        : 'ring-1 ring-charcoal/15 hover:ring-brand-500 dark:ring-white/15'
+        }`}
       style={{ backgroundColor: theme.primaryColor, color: theme.foregroundColor }}
     >
       <ThemeArtwork theme={resolved} compact />

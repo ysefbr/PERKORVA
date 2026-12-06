@@ -189,9 +189,9 @@ export function Shell() {
   return (
     <MeContext.Provider value={me.data}>
       <div className="flex min-h-dvh flex-col lg:flex-row">
-        <aside className="hidden w-64 shrink-0 flex-col border-e border-white/10 bg-charcoal text-offwhite lg:flex">
-          <div className="border-b border-white/10 p-5">
-            <PerkorvaLogo wordmark={t('app.title')} markClassName="size-7 text-accent-cyan" accentDot />
+        <aside className="hidden w-64 shrink-0 flex-col border-e border-charcoal/10 bg-white text-charcoal lg:flex dark:border-white/10 dark:bg-charcoal-soft dark:text-offwhite">
+          <div className="border-b border-charcoal/10 p-5 dark:border-white/10">
+            <PerkorvaLogo wordmark={t('app.title')} markClassName="size-7 text-brand-600 dark:text-accent-cyan" accentDot />
           </div>
           <nav aria-label={t('nav.main')} className="flex flex-1 flex-col gap-1 overflow-y-auto p-3">
             {nav.map((n) => (
@@ -201,8 +201,8 @@ export function Shell() {
                 className={({ isActive }) =>
                   `flex min-h-11 items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
                     isActive
-                      ? 'bg-white/10 text-accent-cyan shadow-xs ring-1 ring-accent-cyan/25'
-                      : 'text-white/75 hover:bg-white/5 hover:text-white'
+                      ? 'bg-brand-50 text-brand-700 ring-1 ring-brand-600/20 dark:bg-white/10 dark:text-accent-cyan dark:ring-accent-cyan/25'
+                      : 'text-neutral-600 hover:bg-charcoal/5 hover:text-charcoal dark:text-white/75 dark:hover:bg-white/5 dark:hover:text-white'
                   }`
                 }
               >
@@ -213,16 +213,16 @@ export function Shell() {
               </NavLink>
             ))}
           </nav>
-          <div className="border-t border-white/10 p-4 text-xs text-white/70">
-            <p className="truncate font-medium text-white">{me.data.user.email}</p>
+          <div className="border-t border-charcoal/10 p-4 text-xs text-neutral-500 dark:border-white/10 dark:text-white/70">
+            <p className="truncate font-medium text-charcoal dark:text-white">{me.data.user.email}</p>
             <p className="truncate">{me.data.platformRoles.map((r) => t(`roles.${r}`)).join(', ')}</p>
           </div>
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-charcoal/10 bg-charcoal px-6 py-3 text-offwhite lg:bg-white/90 lg:text-charcoal lg:backdrop-blur dark:border-white/10 lg:dark:bg-charcoal-soft/90 lg:dark:text-offwhite">
+          <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-charcoal/10 bg-white/95 px-6 py-3 text-charcoal backdrop-blur dark:border-white/10 dark:bg-charcoal-soft/95 dark:text-offwhite">
             <div className="lg:hidden">
-              <PerkorvaLogo wordmark={t('app.title')} markClassName="size-7 text-accent-cyan" accentDot />
+              <PerkorvaLogo wordmark={t('app.title')} markClassName="size-7 text-brand-600 dark:text-accent-cyan" accentDot />
             </div>
             <span className="hidden text-xs font-semibold uppercase tracking-widest text-neutral-500 lg:inline dark:text-neutral-400">
               {me.data.platformRoles.map((r) => t(`roles.${r}`)).join(' · ')}

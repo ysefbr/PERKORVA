@@ -1,9 +1,8 @@
 /*
  * Perkorva Design Tokens:
- *  - Deep Charcoal: #0B0C10
- *  - Deep Teal (primary interactive accent, replacing electric indigo): #0F766E / #0D9488
- *  - Vibrant Cyan (high-energy accent on dark surfaces): #00F5D4
- *  - Off-White (light canvas): #F5F5F5
+ *  - Default Light Canvas: Off-White (#F5F5F5) + Crisp White (#FFFFFF) cards + Ink (#0F172A)
+ *  - Primary Accent: Deep Teal (#0F766E / #0D9488) + Vibrant Cyan (#00F5D4)
+ *  - Optional Dark Mode (explicit toggle via data-theme="dark"): Slate Navy (#0F172A / #1E293B), never pitch-black.
  * Components use logical properties only (RTL-safe).
  */
 @import "tailwindcss";
@@ -11,11 +10,6 @@
 @custom-variant dark {
   :where(html[data-theme="dark"]) & {
     @slot;
-  }
-  @media (prefers-color-scheme: dark) {
-    :where(html:not([data-theme="light"])) & {
-      @slot;
-    }
   }
 }
 
@@ -25,8 +19,8 @@
   --color-brand-600: #0f766e;
   --color-brand-700: #115e59;
 
-  --color-charcoal: #0b0c10;
-  --color-charcoal-soft: #14171f;
+  --color-charcoal: #0f172a;
+  --color-charcoal-soft: #1e293b;
   --color-offwhite: #f5f5f5;
   --color-accent-cyan: #00f5d4;
 
@@ -40,34 +34,19 @@
 }
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
 }
 
 html,
 body {
   font-family: var(--font-sans);
   background-color: #f5f5f5;
-  color: #0b0c10;
-}
-
-html[data-theme="light"],
-html[data-theme="light"] body {
-  background-color: #f5f5f5;
-  color: #0b0c10;
-  color-scheme: light;
+  color: #0f172a;
 }
 
 html[data-theme="dark"],
 html[data-theme="dark"] body {
-  background-color: #0b0c10;
+  background-color: #0f172a;
   color: #f5f5f5;
   color-scheme: dark;
-}
-
-@media (prefers-color-scheme: dark) {
-  html:not([data-theme="light"]),
-  html:not([data-theme="light"]) body {
-    background-color: #0b0c10;
-    color: #f5f5f5;
-  }
 }

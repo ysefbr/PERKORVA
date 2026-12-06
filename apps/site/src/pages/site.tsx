@@ -466,10 +466,10 @@ function Footer({ ctx }: { ctx: PageContext }) {
   ];
   const link = 'text-paper/75 transition-colors hover:text-ember dark:text-chalk/75';
   return (
-    <footer className="bg-ink text-paper dark:border-t dark:border-night-line dark:bg-night-2 dark:text-chalk">
+    <footer className="bg-stamp-ink text-white dark:border-t dark:border-night-line dark:bg-night-2 dark:text-chalk">
       <Container className="grid gap-12 pb-10 pt-20 md:grid-cols-[2fr_1fr_1fr]">
         <div className="flex flex-col gap-4">
-          <span className="[&_rect]:fill-paper [&_circle]:fill-ink dark:[&_rect]:fill-chalk dark:[&_circle]:fill-night">
+          <span className="[&_svg]:text-white dark:[&_svg]:text-ember">
             <Wordmark />
           </span>
           <p className="max-w-sm text-lg text-paper/85 dark:text-chalk/85">{c.meta.tagline}</p>
@@ -521,7 +521,7 @@ function Shell({ ctx, title, description, jsonLd, children }: { ctx: PageContext
     <html lang={ctx.locale} dir={DIR[ctx.locale]} data-sentry-dsn={SITE.sentryDsn || undefined} data-env={SITE.env}>
       <Head ctx={ctx} title={title} description={description} {...(jsonLd ? { jsonLd } : {})} />
       <body className="grain bg-paper font-sans text-ink antialiased selection:bg-stamp selection:text-white dark:bg-night dark:text-chalk">
-        {SITE.env !== 'production' ? <p className="bg-ink px-4 py-2 text-center font-mono text-xs text-paper dark:bg-night-2 dark:text-chalk">{c.meta.draftNotice}</p> : null}
+        {SITE.env !== 'production' ? <p className="border-b border-line bg-paper-2 px-4 py-2 text-center font-mono text-xs text-ink dark:border-night-line dark:bg-night-2 dark:text-chalk">{c.meta.draftNotice}</p> : null}
         <Header ctx={ctx} />
         <main id="main">{children}</main>
         <Footer ctx={ctx} />
@@ -652,7 +652,7 @@ function PlanCards({ ctx, plans, level = 2 }: { ctx: PageContext; plans: Plan[];
             <li
               key={p.code}
               data-plan={p.code}
-              className={`relative flex flex-col gap-7 overflow-hidden rounded-[1.75rem] p-8 ${hi ? 'bg-ink text-paper md:-my-4 md:py-12 dark:bg-chalk dark:text-night' : 'bg-card text-ink ring-1 ring-ink/10 dark:bg-night-2 dark:text-chalk dark:ring-night-line'}`}
+              className={`relative flex flex-col gap-7 overflow-hidden rounded-[1.75rem] p-8 ${hi ? 'bg-stamp-ink text-white md:-my-4 md:py-12 dark:bg-chalk dark:text-night' : 'bg-card text-ink ring-1 ring-ink/10 dark:bg-night-2 dark:text-chalk dark:ring-night-line'}`}
             >
               {hi ? <InkMark className="pointer-events-none absolute -end-6 -top-6 size-28 rotate-12 opacity-90" /> : null}
               <H className={`${DISPLAY} text-2xl`}>{p.name}</H>
@@ -677,7 +677,7 @@ function PlanCards({ ctx, plans, level = 2 }: { ctx: PageContext; plans: Plan[];
               <a
                 href={signupUrl(ctx.locale, { plan: p.code })}
                 data-cta="trial"
-                className={`mt-auto inline-flex min-h-13 items-center justify-center rounded-full px-5 font-semibold transition-colors ${hi ? 'bg-stamp-ink text-white hover:bg-white hover:text-ink dark:hover:bg-ink dark:hover:text-white' : 'bg-ink text-paper hover:bg-stamp-ink dark:bg-chalk dark:text-night dark:hover:bg-ember'}`}
+                className={`mt-auto inline-flex min-h-13 items-center justify-center rounded-full px-5 font-semibold transition-colors ${hi ? 'bg-white text-ink hover:bg-stamp dark:bg-stamp-ink dark:text-white dark:hover:bg-ink' : 'bg-stamp-ink text-white hover:bg-ink dark:bg-chalk dark:text-night dark:hover:bg-ember'}`}
               >
                 {t(c.pricing.trial, { days: p.trialDays })}
               </a>
@@ -778,7 +778,7 @@ export function Home({ ctx }: { ctx: PageContext }) {
       </section>
 
       {/* Business types, as a moving band (decorative; the list with links is further down) */}
-      <div aria-hidden="true" className="overflow-hidden bg-ink py-6 text-paper dark:bg-night-2 dark:text-chalk">
+      <div aria-hidden="true" className="overflow-hidden border-y border-line bg-card py-6 text-ink dark:border-night-line dark:bg-night-2 dark:text-chalk">
         <div className="flex w-max animate-marquee">
           {[0, 1].map((k) => (
             <ul key={k} className="flex shrink-0 items-center">
@@ -969,7 +969,7 @@ export function HowItWorks({ ctx }: { ctx: PageContext }) {
               </li>
             ))}
           </ol>
-          <aside className="relative h-fit overflow-hidden rounded-[1.75rem] bg-ink p-9 text-paper lg:sticky lg:top-28 dark:bg-night-2 dark:text-chalk dark:ring-1 dark:ring-night-line">
+          <aside className="relative h-fit overflow-hidden rounded-[1.75rem] bg-stamp-ink p-9 text-white lg:sticky lg:top-28 dark:bg-night-2 dark:text-chalk dark:ring-1 dark:ring-night-line">
             <InkMark className="absolute -end-8 -top-8 size-32 rotate-12" />
             <Icon icon={ShieldCheck} className="size-8 text-stamp" />
             <h2 className={`${DISPLAY} mt-6 text-3xl`}>{c.how.keepTitle}</h2>
@@ -1154,7 +1154,7 @@ export function Contact({ ctx }: { ctx: PageContext }) {
               <p className={`text-sm ${MUTED}`}>{c.contact.stored}</p>
             </div>
           </form>
-          <aside aria-labelledby="direct" className="relative h-fit overflow-hidden rounded-[1.75rem] bg-ink p-9 text-paper dark:bg-night-2 dark:text-chalk dark:ring-1 dark:ring-night-line">
+          <aside aria-labelledby="direct" className="relative h-fit overflow-hidden rounded-[1.75rem] bg-stamp-ink p-9 text-white dark:bg-night-2 dark:text-chalk dark:ring-1 dark:ring-night-line">
             <InkMark className="absolute -bottom-10 -end-10 size-40 -rotate-12 opacity-90" />
             <h2 id="direct" className={`${DISPLAY} mb-8 text-3xl`}>
               {c.contact.directTitle}

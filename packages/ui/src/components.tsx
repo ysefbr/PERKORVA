@@ -83,11 +83,10 @@ function readInitialDark(): boolean {
   try {
     const saved = localStorage.getItem(THEME_KEY);
     if (saved === 'dark') return true;
-    if (saved === 'light') return false;
   } catch {
     // ignore storage errors
   }
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
+  return false;
 }
 
 /** Light / dark mode toggle persisted in localStorage (`perkorva.theme`) and applied via `<html data-theme>`. */

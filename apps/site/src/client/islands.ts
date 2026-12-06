@@ -20,10 +20,7 @@ for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-island="me
 // Light / dark toggle: flips the effective theme and remembers the choice (localStorage, no cookie).
 const THEME_KEY = 'perkorva.theme';
 const darkQuery = matchMedia('(prefers-color-scheme: dark)');
-const isDark = () => {
-  const t = document.documentElement.dataset.theme;
-  return t ? t === 'dark' : darkQuery.matches;
-};
+const isDark = () => document.documentElement.dataset.theme === 'dark';
 const themeButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-island="theme"]')];
 const syncAppLinks = () => {
   const chosen = document.documentElement.dataset.theme;

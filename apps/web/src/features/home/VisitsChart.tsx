@@ -71,7 +71,7 @@ export function VisitsChart({ series, title, unit }: { series: SeriesPoint[]; ti
           })}
         </svg>
         {h ? (
-          <div role="tooltip" className="pointer-events-none absolute top-0 rounded-xl border border-white/10 bg-charcoal px-3 py-2 text-xs text-offwhite shadow-md" style={{ insetInlineStart: `${Math.min(80, ((hover! + 0.5) / series.length) * 100)}%` }}>
+          <div role="tooltip" className="pointer-events-none absolute top-0 rounded-xl border border-charcoal/10 bg-white px-3 py-2 text-xs text-charcoal shadow-md dark:border-white/15 dark:bg-charcoal-soft dark:text-offwhite" style={{ insetInlineStart: `${Math.min(80, ((hover! + 0.5) / series.length) * 100)}%` }}>
             <p>
               <strong>{h.visits}</strong> {t('dashboard.visitsWord')}
             </p>

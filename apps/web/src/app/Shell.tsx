@@ -61,18 +61,18 @@ export function Shell() {
   const brandBlock = (
     <div className="flex items-center gap-3">
       {d.tenant.branding.logoUrl ? (
-        <img src={d.tenant.branding.logoUrl} alt={d.tenant.name} className="size-10 shrink-0 rounded-xl bg-white/10 object-cover ring-1 ring-white/15" />
+        <img src={d.tenant.branding.logoUrl} alt={d.tenant.name} className="size-10 shrink-0 rounded-xl border border-charcoal/10 bg-offwhite object-cover dark:border-white/15 dark:bg-white/10" />
       ) : (
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-accent-cyan">
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:bg-white/10 dark:text-accent-cyan">
           <PerkorvaMark className="size-6" />
         </div>
       )}
       <div className="min-w-0">
         <div className="flex items-center gap-1.5">
           <p className="truncate font-semibold tracking-tight">{d.tenant.name}</p>
-          <CategoryIcon iconKey={d.category.iconKey} className="size-3.5 shrink-0 text-accent-cyan" />
+          <CategoryIcon iconKey={d.category.iconKey} className="size-3.5 shrink-0 text-brand-600 dark:text-accent-cyan" />
         </div>
-        <p className="truncate text-xs text-white/65">{d.category.name}</p>
+        <p className="truncate text-xs text-neutral-500 dark:text-white/65">{d.category.name}</p>
       </div>
     </div>
   );
@@ -81,8 +81,8 @@ export function Shell() {
     <div className="flex min-h-dvh flex-col lg:flex-row">
       {/* Desktop Sidebar */}
       {nav.length > 1 ? (
-        <aside className="hidden w-64 shrink-0 flex-col border-e border-white/10 bg-charcoal text-offwhite lg:flex">
-          <div className="border-b border-white/10 p-5">{brandBlock}</div>
+        <aside className="hidden w-64 shrink-0 flex-col border-e border-charcoal/10 bg-white text-charcoal lg:flex dark:border-white/10 dark:bg-charcoal-soft dark:text-offwhite">
+          <div className="border-b border-charcoal/10 p-5 dark:border-white/10">{brandBlock}</div>
           <nav aria-label={t('nav.main')} className="flex flex-1 flex-col gap-1 overflow-y-auto p-3">
             {nav.map((n) => (
               <NavLink
@@ -92,8 +92,8 @@ export function Shell() {
                 className={({ isActive }) =>
                   `flex min-h-11 items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
                     isActive
-                      ? 'bg-white/10 text-accent-cyan shadow-xs ring-1 ring-accent-cyan/25'
-                      : 'text-white/75 hover:bg-white/5 hover:text-white'
+                      ? 'bg-brand-50 text-brand-700 ring-1 ring-brand-600/20 dark:bg-white/10 dark:text-accent-cyan dark:ring-accent-cyan/25'
+                      : 'text-neutral-600 hover:bg-charcoal/5 hover:text-charcoal dark:text-white/75 dark:hover:bg-white/5 dark:hover:text-white'
                   }`
                 }
               >
@@ -105,10 +105,10 @@ export function Shell() {
             ))}
           </nav>
           {(me.data?.memberships.length ?? 0) > 1 ? (
-            <div className="border-t border-white/10 p-3">
+            <div className="border-t border-charcoal/10 p-3 dark:border-white/10">
               <select
                 aria-label={t('nav.switchBusiness')}
-                className="min-h-11 w-full rounded-xl border border-white/15 bg-charcoal-soft px-3 text-sm text-offwhite"
+                className="min-h-11 w-full rounded-xl border border-charcoal/15 bg-offwhite px-3 text-sm text-charcoal dark:border-white/15 dark:bg-charcoal dark:text-offwhite"
                 value={slug}
                 onChange={(e) => void navigate(`/t/${e.target.value}`)}
               >
@@ -125,7 +125,7 @@ export function Shell() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top bar (mobile brand + desktop utilities) */}
-        <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-charcoal/10 bg-charcoal px-4 py-3 text-offwhite lg:bg-white/90 lg:px-6 lg:text-charcoal lg:backdrop-blur dark:border-white/10 lg:dark:bg-charcoal-soft/90 lg:dark:text-offwhite">
+        <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-charcoal/10 bg-white/95 px-4 py-3 text-charcoal backdrop-blur lg:px-6 dark:border-white/10 dark:bg-charcoal-soft/95 dark:text-offwhite">
           <div className="lg:hidden">{brandBlock}</div>
           <div className="hidden items-center gap-2 lg:flex">
             {nav.length <= 1 ? brandBlock : <span className="text-xs font-semibold uppercase tracking-widest text-neutral-500 dark:text-neutral-400">PERKORVA · {d.tenant.slug}</span>}
