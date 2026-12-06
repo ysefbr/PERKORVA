@@ -15,6 +15,15 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
+/** Redirects already-authenticated users away from /sign-in and /register straight to their dashboard. */
+export function GuestOnly({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
+  const me = useMe();
+  if (me.isPending) return <Spinner label={t('common.loading')} />;
+  if (me.data) return <Navigate to="/" replace />;
+  return <>{children}</>;
+}
+
 /** `/`: no business → create one; one → open it; several → choose (B-00 states). */
 export function Home() {
   const { t } = useTranslation();

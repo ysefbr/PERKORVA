@@ -7,7 +7,7 @@ import { SignIn } from '../auth/SignIn.js';
 import { ForgotPassword, ResetPassword } from '../auth/PasswordReset.js';
 import { VerifyEmail } from '../auth/VerifyEmail.js';
 import { AcceptInvitation } from '../auth/AcceptInvitation.js';
-import { BusinessChooser, Home, NotFound, RequireAuth } from './guards.js';
+import { BusinessChooser, GuestOnly, Home, NotFound, RequireAuth } from './guards.js';
 import { Shell } from './Shell.js';
 
 // Feature screens load as separate chunks (plan §20: ≤ 250 KB initial JS, lazy route chunks).
@@ -55,8 +55,8 @@ const authed = (
 );
 
 export const router = createBrowserRouter([
-  { path: '/sign-in', element: <SignIn /> },
-  { path: '/register', element: <Register /> },
+  { path: '/sign-in', element: <GuestOnly><SignIn /></GuestOnly> },
+  { path: '/register', element: <GuestOnly><Register /></GuestOnly> },
   { path: '/verify-email', element: <VerifyEmail /> },
   { path: '/forgot-password', element: <ForgotPassword /> },
   { path: '/reset-password', element: <ResetPassword /> },

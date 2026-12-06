@@ -38,6 +38,7 @@ export function SignIn() {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const me = useSession();
   const [f, setF] = useState({ email: '', password: '', totp: '' });
   const login = useMutation({
     mutationFn: () => api<Me & { csrfToken: string }>('/auth/login', { method: 'POST', body: f }),
@@ -47,6 +48,8 @@ export function SignIn() {
       void navigate('/', { replace: true });
     },
   });
+  if (me.isPending) return <Spinner label={t('common.loading')} />;
+  if (me.data) return <Navigate to="/" replace />;
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-4 py-10">
       <div className="overflow-hidden rounded-2xl border border-charcoal/10 bg-white shadow-sm dark:border-white/10 dark:bg-charcoal-soft">
