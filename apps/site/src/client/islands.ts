@@ -25,8 +25,24 @@ const isDark = () => {
   return t ? t === 'dark' : darkQuery.matches;
 };
 const themeButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-island="theme"]')];
+const syncAppLinks = () => {
+  const chosen = document.documentElement.dataset.theme;
+  if (chosen !== 'light' && chosen !== 'dark') return;
+  for (const a of document.querySelectorAll<HTMLAnchorElement>('a[href*="/sign-in"], a[href*="/register"]')) {
+    try {
+      const u = new URL(a.href, window.location.origin);
+      if (u.origin !== window.location.origin) {
+        u.searchParams.set('theme', chosen);
+        a.href = u.toString();
+      }
+    } catch {
+      // ignore invalid URLs
+    }
+  }
+};
 const syncTheme = () => {
   for (const b of themeButtons) b.setAttribute('aria-pressed', String(isDark()));
+  syncAppLinks();
   document.dispatchEvent(new CustomEvent('perkorva:theme'));
 };
 for (const b of themeButtons) {

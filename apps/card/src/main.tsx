@@ -3,8 +3,10 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App.js';
 import { initI18n } from './i18n.js';
 import { device } from './lib/device.js';
-import { startErrorReporting } from '@lp/ui';
+import { initTheme, startErrorReporting } from '@lp/ui';
 import './styles.css';
+
+initTheme();
 
 // §27.4: Sentry only when configured; the SDK loads as a separate chunk.
 startErrorReporting(() => import('@sentry/browser'), {

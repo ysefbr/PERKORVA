@@ -49,8 +49,37 @@ export function LanguageSwitcher({ label }: { label?: ReactNode }) {
 }
 
 const THEME_KEY = 'perkorva.theme';
+
+/**
+ * Applies the saved theme (`perkorva.theme` in localStorage, or `?theme=light|dark` hand-off from
+ * another Perkorva subdomain) on `<html data-theme>` before rendering.
+ */
+export function initTheme(): void {
+  if (typeof document === 'undefined') return;
+  try {
+    const url = new URL(window.location.href);
+    const param = url.searchParams.get('theme');
+    if (param === 'light' || param === 'dark') {
+      localStorage.setItem(THEME_KEY, param);
+      document.documentElement.dataset.theme = param;
+      url.searchParams.delete('theme');
+      window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+      return;
+    }
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved === 'light' || saved === 'dark') {
+      document.documentElement.dataset.theme = saved;
+    }
+  } catch {
+    // ignore storage / URL errors
+  }
+}
+
 function readInitialDark(): boolean {
   if (typeof document === 'undefined') return false;
+  const attr = document.documentElement.dataset.theme;
+  if (attr === 'dark') return true;
+  if (attr === 'light') return false;
   try {
     const saved = localStorage.getItem(THEME_KEY);
     if (saved === 'dark') return true;
