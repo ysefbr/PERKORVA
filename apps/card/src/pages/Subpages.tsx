@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCard } from '../card-state.js';
 import { BusinessHeader, CardError, Freshness, Page } from '../components.js';
-import { fetchHistory, fetchRewards, isGone, putConsent, type HistoryItem, type RewardItem } from '../lib/api.js';
+import { fetchHistory, fetchRewards, isGone, putConsent, resolveApiUrl, type HistoryItem, type RewardItem } from '../lib/api.js';
 import { device } from '../lib/device.js';
 import { formatAmount, rulesText } from '../lib/text.js';
 
@@ -172,7 +172,7 @@ export function Info() {
   const rules = rulesText(t, i18n.language, c.data);
   return (
     <Page back={`/c/${c.token}`}>
-      <BusinessHeader name={b.name} iconKey={c.data.category.iconKey} colors={b.colors} categoryName={b.categoryName} />
+      <BusinessHeader name={b.name} iconKey={c.data.category.iconKey} colors={b.colors} categoryName={b.categoryName} logoUrl={resolveApiUrl(b.logoUrl)} />
       {rules.length ? (
         <section className="flex flex-col gap-1">
           <h2 className="font-semibold">{t('info.rules')}</h2>

@@ -29,6 +29,9 @@ export interface DeviceCard {
   name: string;
   iconKey: string;
   color: string | null;
+  themeId?: string | null;
+  foregroundColor?: string | null;
+  labelColor?: string | null;
   savedAt: number;
   opens: number;
 }
@@ -146,7 +149,18 @@ export class DeviceStore {
     await this.cache.put(hash, { data, savedAt });
     const cards = this.list();
     const prev = cards.find((c) => c.hash === hash);
-    const item: DeviceCard = { hash, token, name: data.business.name, iconKey: data.category.iconKey, color: data.business.colors?.primaryColor ?? null, savedAt, opens: (prev?.opens ?? 0) + 1 };
+    const item: DeviceCard = {
+      hash,
+      token,
+      name: data.business.name,
+      iconKey: data.category.iconKey,
+      color: data.business.colors?.primaryColor ?? null,
+      themeId: data.business.colors?.themeId ?? null,
+      foregroundColor: data.business.colors?.foregroundColor ?? null,
+      labelColor: data.business.colors?.labelColor ?? null,
+      savedAt,
+      opens: (prev?.opens ?? 0) + 1,
+    };
     this.write([item, ...cards.filter((c) => c.hash !== hash)]);
     return item;
   }

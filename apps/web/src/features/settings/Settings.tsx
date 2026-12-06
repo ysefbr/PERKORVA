@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CARD_THEMES, contrastRatio, MIN_CONTRAST } from '@lp/contracts';
-import { Alert, Button, Card, CategoryIcon, Checkbox, Field, Input, LoyaltyCardShell, Select, ThemePreviewThumb } from '@lp/ui';
+import { CARD_THEMES, contrastRatio, DEFAULT_CARD_THEME_ID, MIN_CONTRAST } from '@lp/contracts';
+import { Alert, Button, Card, CategoryIcon, Checkbox, Field, Input, LoyaltyCardShell, Select, ThemePreviewThumb, ThemedCardHeader } from '@lp/ui';
 import { useMutation } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { useForm, type FieldValues, type UseFormReturn } from 'react-hook-form';
@@ -120,6 +120,7 @@ function ProfileSection() {
 }
 
 type Colors = { themeId?: string; primaryColor: string; foregroundColor: string; labelColor?: string };
+const DEFAULT_CARD_THEME = CARD_THEMES.find((t) => t.id === DEFAULT_CARD_THEME_ID) ?? CARD_THEMES[0]!;
 
 /** Branding (logo + colours with live contrast check and card preview). Locked without `custom_branding`. */
 function BrandingSection() {
@@ -127,12 +128,14 @@ function BrandingSection() {
   const d = useTenantDetails();
   const invalidate = useInvalidateTenant(d.tenant.slug);
   const entitled = d.entitlements.values.custom_branding === true;
+  const [previewMode, setPreviewMode] = useState<'card' | 'header'>('card');
+  const [previewFull, setPreviewFull] = useState(false);
   const form = useForm<Colors>({
     defaultValues: {
-      ...(d.tenant.branding.themeId ? { themeId: d.tenant.branding.themeId } : {}),
-      primaryColor: d.tenant.branding.primaryColor ?? '#0B0C10',
-      foregroundColor: d.tenant.branding.foregroundColor ?? '#F5F5F5',
-      labelColor: d.tenant.branding.labelColor ?? '#00F5D4',
+      ...(d.tenant.branding.themeId ? { themeId: d.tenant.branding.themeId } : !d.tenant.branding.primaryColor ? { themeId: DEFAULT_CARD_THEME.id } : {}),
+      primaryColor: d.tenant.branding.primaryColor ?? DEFAULT_CARD_THEME.primaryColor,
+      foregroundColor: d.tenant.branding.foregroundColor ?? DEFAULT_CARD_THEME.foregroundColor,
+      labelColor: d.tenant.branding.labelColor ?? DEFAULT_CARD_THEME.labelColor,
     },
   });
   const save = useSectionSave(
@@ -190,6 +193,12 @@ function BrandingSection() {
   const labelRatio = labelColor ? contrastRatio(primaryColor, labelColor) : MIN_CONTRAST;
   const readable = ratio >= MIN_CONTRAST && labelRatio >= MIN_CONTRAST;
   const logoUrl = d.tenant.branding.logoUrl ?? null;
+  const activePreset = themeId ? CARD_THEMES.find((x) => x.id === themeId) : undefined;
+  const colorsCustomized =
+    !!activePreset &&
+    (primaryColor.toUpperCase() !== activePreset.primaryColor ||
+      foregroundColor.toUpperCase() !== activePreset.foregroundColor ||
+      (labelColor ?? '').toUpperCase() !== activePreset.labelColor);
 
   const applyTheme = (theme: (typeof CARD_THEMES)[number]) => {
     form.setValue('themeId', theme.id, { shouldDirty: true });
@@ -241,38 +250,101 @@ function BrandingSection() {
                   theme={theme}
                   selected={selected}
                   disabled={!entitled}
+                  displayName={t(`settings.themeNames.${theme.id}`, { defaultValue: theme.name })}
+                  displayTagline={t(`settings.themeTaglines.${theme.id}`, { defaultValue: theme.tagline })}
                   onClick={() => applyTheme(theme)}
                 />
               );
             })}
           </div>
         </div>
-        <div className="flex flex-wrap gap-6">
+        <div className="flex flex-wrap items-end gap-6">
           <Field id="c-primary" label={t('settings.primaryColor')}>
-            <input id="c-primary" type="color" className="h-12 w-20 cursor-pointer rounded-lg" disabled={!entitled} {...form.register('primaryColor', { onChange: () => form.setValue('themeId', undefined) })} />
+            <input id="c-primary" type="color" className="h-12 w-20 cursor-pointer rounded-lg" disabled={!entitled} {...form.register('primaryColor')} />
           </Field>
           <Field id="c-fg" label={t('settings.textColor')}>
-            <input id="c-fg" type="color" className="h-12 w-20 cursor-pointer rounded-lg" disabled={!entitled} {...form.register('foregroundColor', { onChange: () => form.setValue('themeId', undefined) })} />
+            <input id="c-fg" type="color" className="h-12 w-20 cursor-pointer rounded-lg" disabled={!entitled} {...form.register('foregroundColor')} />
           </Field>
           <Field id="c-label" label={t('settings.accentColor')}>
-            <input id="c-label" type="color" className="h-12 w-20 cursor-pointer rounded-lg" disabled={!entitled} {...form.register('labelColor', { onChange: () => form.setValue('themeId', undefined) })} />
+            <input id="c-label" type="color" className="h-12 w-20 cursor-pointer rounded-lg" disabled={!entitled} {...form.register('labelColor')} />
           </Field>
+          {colorsCustomized ? (
+            <Button type="button" variant="secondary" disabled={!entitled} onClick={() => applyTheme(activePreset)}>
+              {t('settings.resetThemeColors')}
+            </Button>
+          ) : null}
         </div>
-        <div aria-label={t('settings.preview')} className="max-w-sm">
-          <LoyaltyCardShell
-            businessName={d.tenant.name}
-            categoryName={d.category.name}
-            iconKey={d.category.iconKey}
-            logoUrl={logoUrl}
-            colors={{ themeId, primaryColor, foregroundColor, labelColor }}
-            memberCodeLabel={t('fields.memberCode', { defaultValue: 'Member code' })}
-            memberCode="PK-4082"
-            qrSlot={<QRCode value="https://perkorva-card.vercel.app" label={t('settings.preview')} className="mx-auto w-32" />}
-            progress={{ earned: 3, required: 8, label: t('settings.previewProgress', { unit: d.category.unitLabel.plural }) }}
-          />
+        <div className="flex flex-col gap-3">
+          <div className="flex max-w-sm flex-wrap items-center justify-between gap-2">
+            <div className="inline-flex rounded-xl border border-charcoal/12 p-0.5 text-xs dark:border-white/15">
+              <button
+                type="button"
+                className={`min-h-8 cursor-pointer rounded-lg px-2.5 font-medium transition ${previewMode === 'card' ? 'bg-brand-600 text-white' : 'text-neutral-600 dark:text-neutral-300'}`}
+                onClick={() => setPreviewMode('card')}
+              >
+                {t('settings.previewCardMode')}
+              </button>
+              <button
+                type="button"
+                className={`min-h-8 cursor-pointer rounded-lg px-2.5 font-medium transition ${previewMode === 'header' ? 'bg-brand-600 text-white' : 'text-neutral-600 dark:text-neutral-300'}`}
+                onClick={() => setPreviewMode('header')}
+              >
+                {t('settings.previewHeaderMode')}
+              </button>
+            </div>
+            {previewMode === 'card' ? (
+              <div className="inline-flex rounded-xl border border-charcoal/12 p-0.5 text-xs dark:border-white/15">
+                <button
+                  type="button"
+                  className={`min-h-8 cursor-pointer rounded-lg px-2.5 font-medium transition ${!previewFull ? 'bg-charcoal text-white dark:bg-white dark:text-charcoal' : 'text-neutral-600 dark:text-neutral-300'}`}
+                  onClick={() => setPreviewFull(false)}
+                >
+                  3 / 8
+                </button>
+                <button
+                  type="button"
+                  className={`min-h-8 cursor-pointer rounded-lg px-2.5 font-medium transition ${previewFull ? 'bg-charcoal text-white dark:bg-white dark:text-charcoal' : 'text-neutral-600 dark:text-neutral-300'}`}
+                  onClick={() => setPreviewFull(true)}
+                >
+                  8 / 8
+                </button>
+              </div>
+            ) : null}
+          </div>
+          <div aria-label={t('settings.preview')} className="max-w-sm">
+            {previewMode === 'header' ? (
+              <ThemedCardHeader
+                name={d.tenant.name}
+                categoryName={d.category.name}
+                iconKey={d.category.iconKey}
+                logoUrl={logoUrl}
+                colors={{ themeId, primaryColor, foregroundColor, labelColor }}
+              />
+            ) : (
+              <LoyaltyCardShell
+                businessName={d.tenant.name}
+                categoryName={d.category.name}
+                iconKey={d.category.iconKey}
+                logoUrl={logoUrl}
+                colors={{ themeId, primaryColor, foregroundColor, labelColor }}
+                memberCodeLabel={t('fields.memberCode', { defaultValue: 'Member code' })}
+                memberCode="PK-4082"
+                qrSlot={<QRCode value="https://perkorva-card.vercel.app" label={t('settings.preview')} className="mx-auto w-32" />}
+                progress={{
+                  earned: previewFull ? 8 : 3,
+                  required: 8,
+                  label: t(previewFull ? 'settings.previewProgressReady' : 'settings.previewProgress', { unit: d.category.unitLabel.plural }),
+                }}
+              />
+            )}
+          </div>
         </div>
         <p className={`text-sm ${readable ? 'text-success-600' : 'text-danger-600'}`}>
-          {t(readable ? 'settings.contrastOk' : 'settings.contrastLow', { ratio: ratio.toFixed(1), min: MIN_CONTRAST })}
+          {t(readable ? 'settings.contrastOk' : 'settings.contrastLow', {
+            ratio: ratio.toFixed(1),
+            accentRatio: labelRatio.toFixed(1),
+            min: MIN_CONTRAST,
+          })}
         </p>
         <div>
           <Button type="submit" disabled={!entitled || !readable || save.isPending || !form.formState.isDirty}>

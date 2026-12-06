@@ -35,18 +35,19 @@ export function contrastRatio(a: string, b: string): number {
 export const MIN_CONTRAST = 4.5;
 
 export const CARD_THEMES = [
-  { id: 'obsidian-cyan', name: 'Obsidian Neon', tagline: 'Cyber grid & glowing reticle', stampShape: 'circle', primaryColor: '#0B0C10', foregroundColor: '#F5F5F5', labelColor: '#00F5D4' },
-  { id: 'emerald-lounge', name: 'Botanical Velvet', tagline: 'Ornate arcs & framed silk', stampShape: 'check', primaryColor: '#064E3B', foregroundColor: '#ECFDF5', labelColor: '#34D399' },
-  { id: 'midnight-gold', name: 'Black Card VIP', tagline: 'Brushed metal & gold filigree', stampShape: 'diamond', primaryColor: '#111827', foregroundColor: '#F9FAFB', labelColor: '#F59E0B' },
-  { id: 'espresso-leather', name: 'Artisan Stitch', tagline: 'Stitched leather & ticket notches', stampShape: 'ring', primaryColor: '#291D16', foregroundColor: '#FAF5F0', labelColor: '#E09F5A' },
-  { id: 'ocean-deep', name: 'Riviera Wave', tagline: 'Layered coastal waves & glass', stampShape: 'pill', primaryColor: '#0C2D48', foregroundColor: '#F0F9FF', labelColor: '#38BDF8' },
-  { id: 'crimson-velvet', name: 'Atelier Rouge', tagline: 'Quilted satin & editorial crest', stampShape: 'gem', primaryColor: '#4C0519', foregroundColor: '#FFF1F2', labelColor: '#FB7185' },
-  { id: 'arctic-minimal', name: 'Swiss Editorial', tagline: 'Architectural grid & stark lines', stampShape: 'square', primaryColor: '#F5F5F5', foregroundColor: '#0B0C10', labelColor: '#0F766E' },
-  { id: 'graphite-copper', name: 'Carbon Forge', tagline: 'Carbon weave & copper stripe', stampShape: 'chamfer', primaryColor: '#1F242D', foregroundColor: '#F8FAFC', labelColor: '#F97316' },
-  { id: 'forest-sage', name: 'Nordic Paper', tagline: 'Organic sprig & tactile grain', stampShape: 'soft', primaryColor: '#14332B', foregroundColor: '#F3FAF7', labelColor: '#6EE7B7' },
+  { id: 'obsidian-cyan', name: 'Obsidian Cyber', tagline: 'Precision grid & neon reticle', stampShape: 'circle', primaryColor: '#0B0E14', foregroundColor: '#F5F7FA', labelColor: '#00F5D4' },
+  { id: 'emerald-lounge', name: 'Botanical Silk', tagline: 'Guilloché arcs & wax seal', stampShape: 'check', primaryColor: '#053B2F', foregroundColor: '#ECFDF5', labelColor: '#34D399' },
+  { id: 'midnight-gold', name: 'Noir Privé VIP', tagline: 'Brushed metal & gilded diamond', stampShape: 'diamond', primaryColor: '#11151E', foregroundColor: '#FAF9F5', labelColor: '#F5B841' },
+  { id: 'espresso-leather', name: 'Atelier Ticket', tagline: 'Cream stub & brass grommet', stampShape: 'ring', primaryColor: '#291D16', foregroundColor: '#FAF5F0', labelColor: '#E5A35D' },
+  { id: 'ocean-deep', name: 'Riviera Glass', tagline: 'Coastal crest & frosted capsules', stampShape: 'pill', primaryColor: '#0B2B45', foregroundColor: '#F0F9FF', labelColor: '#38BDF8' },
+  { id: 'crimson-velvet', name: 'Atelier Rouge', tagline: 'Quilted satin & ruby gem', stampShape: 'gem', primaryColor: '#4C0519', foregroundColor: '#FFF1F2', labelColor: '#FB7185' },
+  { id: 'arctic-minimal', name: 'Swiss Specimen', tagline: 'Editorial rules & grid tiles', stampShape: 'square', primaryColor: '#F6F5F1', foregroundColor: '#111317', labelColor: '#0F766E' },
+  { id: 'graphite-copper', name: 'Forge Carbon', tagline: 'Micro weave & copper slash', stampShape: 'chamfer', primaryColor: '#1B2029', foregroundColor: '#F8FAFC', labelColor: '#FB923C' },
+  { id: 'forest-sage', name: 'Nordic Paper', tagline: 'Organic sprig & leaf stamps', stampShape: 'soft', primaryColor: '#133129', foregroundColor: '#F3FAF7', labelColor: '#6EE7B7' },
 ] as const;
 
 export type CardThemeId = (typeof CARD_THEMES)[number]['id'];
+export const DEFAULT_CARD_THEME_ID: CardThemeId = 'arctic-minimal';
 
 /** Card/pass colours (plan §14.1 step 4). Text must stay readable: WCAG AA contrast ≥ 4.5. */
 export const BrandingColorsSchema = z
