@@ -102,19 +102,19 @@ const Container = ({ children, className = '', ...rest }: { children: ReactNode;
 
 const Icon = ({ icon: I, className = 'size-6' }: { icon: LucideIcon; className?: string }) => <I aria-hidden="true" className={className} strokeWidth={1.75} />;
 
-/** PERKORVA mark: a ring of eight stamps (six pressed) around a check — a loyalty card being filled. */
+/** PERKORVA geometric ribbon "P" monogram. */
 export function Logo({ className = 'size-8' }: { className?: string }) {
-  const dots = Array.from({ length: 8 }, (_, i) => {
-    const a = (i / 8) * 2 * Math.PI - Math.PI / 2;
-    return { x: 16 + 9.5 * Math.cos(a), y: 16 + 9.5 * Math.sin(a), on: i < 6 };
-  });
   return (
-    <svg viewBox="0 0 32 32" aria-hidden="true" className={`shrink-0 text-ink dark:text-chalk ${className}`}>
-      <rect width="32" height="32" rx="8" fill="currentColor" />
-      {dots.map((d, i) => (
-        <circle key={i} cx={d.x} cy={d.y} r={d.on ? 1.9 : 1.4} className="fill-paper dark:fill-night" fillOpacity={d.on ? 1 : 0.4} />
-      ))}
-      <path d="M12.2 16.3l2.6 2.6 5-5.4" fill="none" className="stroke-stamp" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+    <svg viewBox="0 0 64 64" fill="none" aria-hidden="true" className={`shrink-0 text-ink dark:text-ember ${className}`}>
+      <path
+        d="M22 10h19c10.5 0 18 7.2 18 17s-7.5 17-18 17H28.5c-4.2 0-7.5 2.7-8.7 6.5L17 58H9v-9.5c0-8.6 6.7-15.5 15.5-15.5H40c5.5 0 9.5-3.4 9.5-8S45.5 17 40 17H29v11.5h-9V10z"
+        fill="currentColor"
+      />
+      <path
+        d="M20 34.5c-6.2 2.2-11 8-11 15V58h8.5c5.8 0 10.5-4.7 10.5-10.5V43h-8v4.5c0 1.4-1.1 2.5-2.5 2.5H16v-.5c0-3.5 2.2-6.6 5.5-7.8l-1.5-7.2z"
+        fill="currentColor"
+        opacity="0.88"
+      />
     </svg>
   );
 }
@@ -343,8 +343,8 @@ function Head({ ctx, title, description, jsonLd }: { ctx: PageContext; title: st
       <meta name="description" content={description} />
       {/* Placeholder: the pre-render step puts the theme script here (inline, allowed by its CSP hash). */}
       <meta name="x-theme-script" content="" />
-      <meta name="theme-color" content="#f2ede3" media="(prefers-color-scheme: light)" />
-      <meta name="theme-color" content="#12110f" media="(prefers-color-scheme: dark)" />
+      <meta name="theme-color" content="#f5f5f5" media="(prefers-color-scheme: light)" />
+      <meta name="theme-color" content="#0b0c10" media="(prefers-color-scheme: dark)" />
       {INDEXABLE ? null : <meta name="robots" content="noindex, nofollow" />}
       <link rel="canonical" href={abs(ctx.locale, ctx.path)} />
       {LOCALES.map((l) => (

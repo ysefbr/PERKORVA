@@ -20,7 +20,7 @@ export function Dialog({ title, onClose, children }: { title: ReactNode; onClose
         e.preventDefault();
         onClose();
       }}
-      className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-xl border border-neutral-200 bg-white p-0 text-neutral-900 backdrop:bg-black/50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
+      className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-2xl border border-charcoal/10 bg-white p-0 text-charcoal shadow-xl backdrop:bg-charcoal/60 dark:border-white/10 dark:bg-charcoal-soft dark:text-offwhite"
     >
       <div className="flex flex-col gap-4 p-5">
         <h2 id={titleId} className="text-lg font-semibold">
@@ -35,8 +35,8 @@ export function Dialog({ title, onClose, children }: { title: ReactNode; onClose
 /** Small status pill. */
 export function Badge({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'brand' | 'warning' | 'danger' | 'success' }) {
   const tones = {
-    neutral: 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
-    brand: 'bg-brand-50 text-brand-700',
+    neutral: 'bg-charcoal/5 text-charcoal dark:bg-white/10 dark:text-offwhite',
+    brand: 'bg-brand-50 text-brand-700 dark:bg-accent-cyan/15 dark:text-accent-cyan',
     warning: 'bg-warning-600/15 text-warning-600',
     danger: 'bg-danger-600/15 text-danger-600',
     success: 'bg-success-600/15 text-success-600',
@@ -47,7 +47,7 @@ export function Badge({ children, tone = 'neutral' }: { children: ReactNode; ton
 /** Accessible tab bar (buttons with aria-selected); the caller renders the active panel. */
 export function Tabs<T extends string>({ tabs, value, onChange, label }: { tabs: { id: T; label: ReactNode }[]; value: T; onChange: (v: T) => void; label: string }) {
   return (
-    <div role="tablist" aria-label={label} className="flex gap-1 overflow-x-auto border-b border-neutral-200 dark:border-neutral-700">
+    <div role="tablist" aria-label={label} className="flex gap-1 overflow-x-auto border-b border-charcoal/10 dark:border-white/10">
       {tabs.map((t) => (
         <button
           key={t.id}
@@ -55,7 +55,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, label }: { tabs:
           role="tab"
           aria-selected={value === t.id}
           onClick={() => onChange(t.id)}
-          className={`min-h-12 whitespace-nowrap px-3 ${value === t.id ? 'border-b-2 border-brand-600 font-semibold' : 'text-neutral-600 dark:text-neutral-400'}`}
+          className={`min-h-12 whitespace-nowrap px-3.5 text-sm transition ${value === t.id ? 'border-b-2 border-brand-600 font-semibold text-brand-700 dark:border-accent-cyan dark:text-accent-cyan' : 'text-neutral-600 hover:text-charcoal dark:text-neutral-400 dark:hover:text-white'}`}
         >
           {t.label}
         </button>

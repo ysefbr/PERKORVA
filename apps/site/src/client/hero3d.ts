@@ -36,10 +36,10 @@ interface Copy {
   rtl: boolean;
 }
 
-const PAPER = '#fbf8f2';
-const INK = '#161411';
-const STAMP = '#e5482d';
-const MUTED = '#6b655b';
+const PAPER = '#ffffff';
+const INK = '#0b0c10';
+const STAMP = '#0f766e';
+const MUTED = '#525866';
 const FONT = '"Bricolage Grotesque Variable", "Noto Kufi Arabic Variable", system-ui, sans-serif';
 const MONO = 'ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace';
 
