@@ -57,12 +57,17 @@ try {
   const dbExists = await adminPool.query('select 1 from pg_database where datname = $1', [targetDb]);
   if (dbExists.rowCount === 0) {
     await adminPool.query(`create database ${sqlIdent(targetDb)} owner lp_owner`);
+  } else {
+    // Ensure lp_owner owns an existing managed database (e.g. Railway's default `railway` DB)
+    // so schema migrations and helper functions succeed without granting superuser to lp_owner.
+    await adminPool.query(`alter database ${sqlIdent(targetDb)} owner to lp_owner`);
   }
 
   const targetUrl = new URL(superUrl);
   targetUrl.pathname = `/${targetDb}`;
   const targetPool = new Pool({ connectionString: targetUrl.toString(), max: 1 });
   try {
+    await targetPool.query('alter schema public owner to lp_owner');
     const privSql = readFileSync(join(dbDir, 'database-privileges.sql'), 'utf8');
     await targetPool.query(privSql);
   } finally {
