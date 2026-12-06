@@ -131,15 +131,15 @@ function Wordmark() {
 /** Small mono label with a stamp dot, above section titles. */
 const Kicker = ({ children, className = '' }: { children: ReactNode; className?: string }) => (
   <p className={`flex items-center gap-2.5 font-mono text-xs uppercase tracking-[0.16em] rtl:tracking-normal ${MUTED} ${className}`}>
-    <span aria-hidden="true" className="size-2 rounded-full bg-stamp" />
+    <span aria-hidden="true" className="kicker-dot size-2 shrink-0 rounded-full bg-stamp" />
     {children}
   </p>
 );
 
 function Cta({ href: to, children, hint, variant = 'primary', size = 'lg', className = '' }: { href: string; children: ReactNode; hint?: string; variant?: 'primary' | 'secondary' | 'stamp'; size?: 'md' | 'lg'; className?: string }) {
   const v = {
-    primary: 'bg-ink text-paper hover:bg-stamp-ink dark:bg-chalk dark:text-night dark:hover:bg-ember',
-    stamp: 'bg-stamp-ink text-white hover:bg-ink dark:bg-ember dark:text-night dark:hover:bg-chalk',
+    primary: 'bg-ink text-paper hover:bg-stamp-ink hover:shadow-[0_12px_28px_-10px_rgb(15_23_42/0.35)] dark:bg-chalk dark:text-night dark:hover:bg-ember dark:hover:shadow-[0_12px_28px_-10px_rgb(45_212_191/0.3)]',
+    stamp: 'bg-stamp-ink text-white hover:bg-ink hover:shadow-[0_12px_28px_-10px_rgb(15_118_110/0.45)] dark:bg-ember dark:text-night dark:hover:bg-chalk dark:hover:shadow-[0_12px_28px_-10px_rgb(45_212_191/0.35)]',
     secondary: 'text-ink ring-1 ring-ink/25 hover:bg-ink/5 dark:text-chalk dark:ring-chalk/30 dark:hover:bg-chalk/10',
   }[variant];
   const s = size === 'lg' ? 'min-h-12 px-5 text-sm sm:min-h-13 sm:px-7 sm:text-base' : 'min-h-11 px-5 text-sm';
@@ -147,7 +147,7 @@ function Cta({ href: to, children, hint, variant = 'primary', size = 'lg', class
     <a
       href={to}
       {...(variant !== 'secondary' ? { 'data-cta': hint ?? 'trial' } : {})}
-      className={`group inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold transition-colors duration-300 sm:gap-2.5 ${s} ${v} ${className}`}
+      className={`group inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold transition-all duration-300 active:scale-[0.98] md:hover:-translate-y-0.5 sm:gap-2.5 ${s} ${v} ${className}`}
     >
       {children}
       <Icon icon={ArrowRight} className="size-4 transition-transform duration-300 group-hover:translate-x-1 rtl:-scale-x-100 rtl:group-hover:-translate-x-1" />
@@ -256,59 +256,77 @@ function PaperCard({ m, filled = 6, tone = 'paper', animate = true, className = 
 function StoryPhone({ c, fixed }: { c: Content; fixed?: 1 | 2 | 3 }) {
   const m = c.home.mock;
   return (
-    <div aria-hidden="true" data-story-phone="" data-story={String(fixed ?? 1)} className="relative mx-auto w-[16.5rem] sm:w-[17.5rem]">
-      <div className="absolute -inset-10 -z-10 rounded-full bg-[radial-gradient(closest-side,rgb(229_72_45/0.16),transparent)]" />
-      <div className="relative aspect-[9/18.5] rounded-[2.7rem] bg-ink p-2.5 shadow-[0_50px_80px_-40px_rgb(22_20_17/0.7)] ring-1 ring-white/10">
-        <div className="absolute start-1/2 top-4 z-20 h-5 w-20 -translate-x-1/2 rounded-full bg-ink rtl:translate-x-1/2" />
-        <div className="relative h-full overflow-hidden rounded-[2.2rem] bg-card text-ink">
-          {/* 1 — the customer shows the QR code */}
-          <div data-screen="1" className="story-screen absolute inset-0 flex flex-col px-5 pb-6 pt-12">
-            <p className="font-display text-lg font-bold">{m.business}</p>
-            <p className="text-xs text-muted">{m.hello}</p>
-            <div className="my-auto rounded-2xl bg-white p-3 shadow-[0_10px_30px_-15px_rgb(22_20_17/0.4)] ring-1 ring-ink/10">
-              <FakeQr className="w-full" />
+    <div className="flex flex-col items-center gap-5">
+      <div aria-hidden="true" data-story-phone="" data-story={String(fixed ?? 1)} className="relative mx-auto w-[16.5rem] sm:w-[17.5rem]">
+        <div className="story-aura absolute -inset-10 -z-10 rounded-full bg-[radial-gradient(closest-side,rgb(0_245_212/0.18),transparent)]" />
+        <div className="relative aspect-[9/18.5] rounded-[2.7rem] bg-ink p-2.5 shadow-[0_50px_80px_-40px_rgb(15_23_42/0.65)] ring-1 ring-white/10">
+          <div className="absolute start-1/2 top-4 z-20 h-5 w-20 -translate-x-1/2 rounded-full bg-ink rtl:translate-x-1/2" />
+          <div className="relative h-full overflow-hidden rounded-[2.2rem] bg-card text-ink">
+            {/* 1 — the customer shows the QR code */}
+            <div data-screen="1" className="story-screen absolute inset-0 flex flex-col px-5 pb-6 pt-12">
+              <p className="font-display text-lg font-bold">{m.business}</p>
+              <p className="text-xs text-muted">{m.hello}</p>
+              <div className="story-qr my-auto rounded-2xl bg-white p-3 shadow-[0_10px_30px_-15px_rgb(15_23_42/0.35)] ring-1 ring-ink/10">
+                <FakeQr className="w-full" />
+              </div>
+              <p className="flex items-center justify-between font-mono text-[0.7rem] text-muted">
+                <span>{m.member}</span>
+                <span dir="ltr">K7M4Q2</span>
+              </p>
             </div>
-            <p className="flex items-center justify-between font-mono text-[0.7rem] text-muted">
-              <span>{m.member}</span>
-              <span dir="ltr">K7M4Q2</span>
-            </p>
-          </div>
-          {/* 2 — the team scans and confirms */}
-          <div data-screen="2" className="story-screen absolute inset-0 flex flex-col items-center bg-ink-2 px-5 pb-6 pt-14 text-paper">
-            <div className="relative mt-4 size-48">
-              <FakeQr className="absolute inset-5 opacity-80" light />
-              {['start-0 top-0 border-s-4 border-t-4 rounded-ss-2xl', 'end-0 top-0 border-e-4 border-t-4 rounded-se-2xl', 'bottom-0 start-0 border-b-4 border-s-4 rounded-es-2xl', 'bottom-0 end-0 border-b-4 border-e-4 rounded-ee-2xl'].map((p) => (
-                <span key={p} className={`absolute size-9 border-stamp ${p}`} />
-              ))}
-              <span className="scan-line absolute inset-x-3 top-3 h-0.5 rounded-full bg-stamp shadow-[0_0_14px_3px_rgb(229_72_45/0.6)]" />
+            {/* 2 — the team scans and confirms */}
+            <div data-screen="2" className="story-screen absolute inset-0 flex flex-col items-center bg-ink-2 px-5 pb-6 pt-14 text-paper">
+              <div className="story-brackets relative mt-4 size-48">
+                <FakeQr className="absolute inset-5 opacity-80" light />
+                {['start-0 top-0 border-s-4 border-t-4 rounded-ss-2xl', 'end-0 top-0 border-e-4 border-t-4 rounded-se-2xl', 'bottom-0 start-0 border-b-4 border-s-4 rounded-es-2xl', 'bottom-0 end-0 border-b-4 border-e-4 rounded-ee-2xl'].map((p) => (
+                  <span key={p} className={`story-corner absolute size-9 border-stamp ${p}`} />
+                ))}
+                <span className="scan-line absolute inset-x-3 top-3 h-0.5 rounded-full bg-stamp shadow-[0_0_14px_3px_rgb(0_245_212/0.55)]" />
+              </div>
+              <div className="story-confirm mt-auto flex w-full items-center gap-3 rounded-2xl bg-card p-3 text-ink">
+                <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-sage text-white">
+                  <Icon icon={Check} className="size-5" />
+                </span>
+                <span className="text-sm font-semibold">{m.confirmed}</span>
+              </div>
             </div>
-            <div className="mt-auto flex w-full items-center gap-3 rounded-2xl bg-card p-3 text-ink">
-              <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-sage text-white">
-                <Icon icon={Check} className="size-5" />
-              </span>
-              <span className="text-sm font-semibold">{m.confirmed}</span>
-            </div>
-          </div>
-          {/* 3 — the reward unlocks */}
-          <div data-screen="3" className="story-screen absolute inset-0 flex flex-col px-5 pb-6 pt-12">
-            <p className="font-display text-lg font-bold">{m.business}</p>
-            <p className="font-mono text-xs text-muted" dir="ltr">
-              8 / 8
-            </p>
-            <ol className="stamps my-auto grid grid-cols-4 gap-3">
-              {Array.from({ length: 8 }, (_, i) => (
-                <li key={i} className="relative aspect-square rounded-full border-[1.5px] border-dashed border-ink/30">
-                  <InkMark className="stamp-mark absolute -inset-[12%]" />
-                </li>
-              ))}
-            </ol>
-            <div className="flex items-center gap-3 rounded-2xl bg-stamp-ink p-3 text-white">
-              <Icon icon={Gift} className="size-6 shrink-0" />
-              <span className="text-sm font-semibold">{m.reward}</span>
+            {/* 3 — the reward unlocks */}
+            <div data-screen="3" className="story-screen absolute inset-0 flex flex-col px-5 pb-6 pt-12">
+              <p className="font-display text-lg font-bold">{m.business}</p>
+              <p className="font-mono text-xs text-muted" dir="ltr">
+                8 / 8
+              </p>
+              <ol className="stamps my-auto grid grid-cols-4 gap-3">
+                {Array.from({ length: 8 }, (_, i) => (
+                  <li key={i} className="relative aspect-square rounded-full border-[1.5px] border-dashed border-ink/30">
+                    <InkMark className="stamp-mark absolute -inset-[12%]" />
+                  </li>
+                ))}
+              </ol>
+              <div className="story-reward flex items-center gap-3 rounded-2xl bg-stamp-ink p-3 text-white">
+                <Icon icon={Gift} className="size-6 shrink-0" />
+                <span className="text-sm font-semibold">{m.reward}</span>
+              </div>
             </div>
           </div>
         </div>
       </div>
+      {fixed ? null : (
+        <div role="group" aria-label={c.nav.howItWorks} className="flex items-center gap-2">
+          {c.home.steps.map((s, i) => (
+            <button
+              key={s.title}
+              type="button"
+              data-story-dot={String(i + 1)}
+              aria-label={`${i + 1}. ${s.title}`}
+              aria-pressed={i === 0}
+              className="story-dot inline-flex h-8 min-w-8 items-center justify-center rounded-full px-1 transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stamp-ink"
+            >
+              <span aria-hidden="true" className="story-dot-bar block h-2 w-2 rounded-full bg-ink/25 transition-all duration-300 dark:bg-chalk/25" />
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -384,7 +402,7 @@ function Header({ ctx }: { ctx: PageContext }) {
   const navLink =
     'inline-flex min-h-11 items-center whitespace-nowrap px-2.5 text-[0.95rem] text-ink-2 decoration-stamp decoration-2 underline-offset-[0.55em] transition-colors hover:text-stamp-ink aria-[current=page]:font-semibold aria-[current=page]:underline dark:text-chalk/85 dark:hover:text-ember';
   return (
-    <header className="sticky top-0 z-40 border-b border-ink/10 bg-paper pt-[env(safe-area-inset-top)] dark:border-night-line dark:bg-night">
+    <header data-island="header" className="site-header sticky top-0 z-40 border-b border-ink/10 bg-paper/95 backdrop-blur-sm transition-[box-shadow,background-color] duration-300 pt-[env(safe-area-inset-top)] dark:border-night-line dark:bg-night/95">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-2 focus:rounded focus:bg-card focus:px-3 focus:py-2">
         {c.nav.skip}
       </a>
@@ -415,12 +433,12 @@ function Header({ ctx }: { ctx: PageContext }) {
               aria-pressed="false"
               aria-label={c.nav.darkMode}
               title={c.nav.darkMode}
-              className="inline-flex size-9 shrink-0 items-center justify-center rounded-full text-ink-2 ring-1 ring-ink/20 transition-colors hover:bg-ink hover:text-paper sm:size-10 dark:text-chalk dark:ring-chalk/25 dark:hover:bg-chalk dark:hover:text-night"
+              className="theme-btn inline-flex size-9 shrink-0 items-center justify-center rounded-full text-ink-2 ring-1 ring-ink/20 transition-all duration-300 hover:bg-ink hover:text-paper active:scale-90 sm:size-10 dark:text-chalk dark:ring-chalk/25 dark:hover:bg-chalk dark:hover:text-night"
             >
-              <Icon icon={Moon} className="size-[1.15rem] dark:hidden" />
-              <Icon icon={Sun} className="hidden size-[1.15rem] dark:block" />
+              <Icon icon={Moon} className="theme-icon size-[1.15rem] dark:hidden" />
+              <Icon icon={Sun} className="theme-icon hidden size-[1.15rem] dark:block" />
             </button>
-            <button type="button" data-island="menu" aria-expanded="false" aria-controls="site-nav" className="min-h-9 shrink-0 whitespace-nowrap rounded-full px-2.5 text-xs font-medium ring-1 ring-ink/25 sm:min-h-11 sm:px-4 sm:text-sm lg:hidden dark:ring-chalk/30">
+            <button type="button" data-island="menu" aria-expanded="false" aria-controls="site-nav" className="min-h-9 shrink-0 whitespace-nowrap rounded-full px-2.5 text-xs font-medium ring-1 ring-ink/25 transition-all duration-200 active:scale-95 sm:min-h-11 sm:px-4 sm:text-sm lg:hidden dark:ring-chalk/30">
               {c.nav.menu}
             </button>
             <span className="hidden xl:inline-flex">
@@ -435,8 +453,9 @@ function Header({ ctx }: { ctx: PageContext }) {
             </span>
           </div>
         </div>
-        <nav id="site-nav" aria-label={c.nav.menu} className="hidden max-h-[calc(100dvh-4.5rem)] w-full overflow-y-auto border-t border-ink/10 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2 lg:me-auto lg:ms-4 lg:flex lg:max-h-none lg:w-auto lg:overflow-visible lg:border-t-0 lg:p-0 dark:border-night-line">
-          <ul className="flex flex-col gap-1 py-1 lg:flex-row lg:items-center lg:gap-0 lg:py-0">
+        <nav id="site-nav" data-open="false" aria-label={c.nav.menu} className="nav-drawer max-lg:grid w-full lg:me-auto lg:ms-4 lg:flex lg:w-auto lg:overflow-visible">
+          <div className="min-h-0 overflow-hidden max-lg:max-h-[calc(100dvh-4.5rem)] max-lg:overflow-y-auto lg:contents">
+            <ul className="flex flex-col gap-1 border-t border-ink/10 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2 lg:flex-row lg:items-center lg:gap-0 lg:border-t-0 lg:p-0 dark:border-night-line">
             {links.map(([p, label]) => (
               <li key={p}>
                 <a href={href(l, p)} aria-current={ctx.path === p ? 'page' : undefined} className={navLink}>
@@ -454,7 +473,8 @@ function Header({ ctx }: { ctx: PageContext }) {
                 {c.nav.startTrial}
               </Cta>
             </li>
-          </ul>
+            </ul>
+          </div>
         </nav>
       </Container>
     </header>
@@ -564,14 +584,14 @@ function Faq({ id, title, faq, t }: { id: string; title: string; faq: { q: strin
         </div>
         <div className={`min-w-0 border-t ${RULE}`}>
           {faq.map((f) => (
-            <details key={f.q} className={`group border-b ${RULE}`}>
+            <details key={f.q} className={`faq-item group border-b ${RULE}`}>
               <summary className="flex min-h-18 cursor-pointer list-none items-center justify-between gap-6 py-5 font-display text-lg font-semibold sm:text-xl [&::-webkit-details-marker]:hidden">
                 {t(f.q)}
-                <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full ring-1 ring-ink/20 transition-transform duration-300 group-open:rotate-45 group-open:bg-stamp-ink group-open:text-white group-open:ring-0 motion-reduce:transition-none dark:ring-chalk/25 dark:group-open:bg-ember dark:group-open:text-night">
+                <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full ring-1 ring-ink/20 transition-all duration-300 group-open:rotate-45 group-open:bg-stamp-ink group-open:text-white group-open:ring-0 motion-reduce:transition-none dark:ring-chalk/25 dark:group-open:bg-ember dark:group-open:text-night">
                   <Icon icon={Plus} className="size-4" />
                 </span>
               </summary>
-              <p className={`max-w-2xl pb-7 text-lg ${MUTED}`}>{t(f.a)}</p>
+              <p className={`faq-body max-w-2xl pb-7 text-lg ${MUTED}`}>{t(f.a)}</p>
             </details>
           ))}
         </div>
@@ -589,14 +609,14 @@ const faqLd = (faq: { q: string; a: string }[], t: (s: string) => string) => ({
 /** Business types as an index: single-row horizontal cards on mobile, 2-col index on md+. */
 function CategoryIndex({ ctx, categories }: { ctx: PageContext; categories: Category[] }) {
   return (
-    <ul className={`no-scrollbar max-md:-mx-5 max-md:flex max-md:snap-x max-md:snap-mandatory max-md:gap-3 max-md:overflow-x-auto max-md:px-5 max-md:pb-2 md:grid md:grid-cols-2 md:gap-x-14 md:border-t ${RULE}`}>
+    <ul className={`stagger-grid no-scrollbar max-md:-mx-5 max-md:flex max-md:snap-x max-md:snap-mandatory max-md:gap-3 max-md:overflow-x-auto max-md:px-5 max-md:pb-2 md:grid md:grid-cols-2 md:gap-x-14 md:border-t ${RULE}`}>
       {categories.map((cat) => (
-        <li key={cat.code} className={`max-md:shrink-0 max-md:snap-start md:border-b ${RULE}`}>
+        <li key={cat.code} className={`reveal max-md:shrink-0 max-md:snap-start md:border-b ${RULE}`}>
           <a
             href={href(ctx.locale, `businesses/${slugOf(cat.code)}`)}
-            className={`group flex min-h-16 items-center gap-3.5 whitespace-nowrap font-display text-lg font-semibold transition-colors hover:text-stamp-ink max-md:rounded-2xl max-md:border max-md:bg-card max-md:px-4 max-md:py-3 md:min-h-22 md:gap-5 md:py-4 md:text-2xl dark:hover:text-ember max-md:dark:bg-night-2 ${RULE}`}
+            className={`group flex min-h-16 items-center gap-3.5 whitespace-nowrap font-display text-lg font-semibold transition-all duration-300 hover:text-stamp-ink active:scale-[0.99] max-md:rounded-2xl max-md:border max-md:bg-card max-md:px-4 max-md:py-3 md:min-h-22 md:gap-5 md:py-4 md:text-2xl dark:hover:text-ember max-md:dark:bg-night-2 ${RULE}`}
           >
-            <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full ring-1 ring-ink/15 transition-colors duration-300 group-hover:bg-stamp-ink group-hover:text-white group-hover:ring-0 md:size-12 dark:ring-chalk/20 dark:group-hover:bg-ember dark:group-hover:text-night">
+            <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full ring-1 ring-ink/15 transition-all duration-300 group-hover:scale-105 group-hover:bg-stamp-ink group-hover:text-white group-hover:ring-0 md:size-12 dark:ring-chalk/20 dark:group-hover:bg-ember dark:group-hover:text-night">
               <CategoryIcon iconKey={cat.iconKey} className="size-4 md:size-5" />
             </span>
             <span>{cat.name}</span>
@@ -621,7 +641,7 @@ function CtaBand({ ctx, title, text }: { ctx: PageContext; title: string; text: 
             <a
               href={signupUrl(ctx.locale)}
               data-cta="trial"
-              className="group inline-flex min-h-14 items-center gap-3 rounded-full bg-white px-8 text-lg font-semibold text-ink transition-colors hover:bg-ink hover:text-white dark:bg-ember dark:text-night dark:hover:bg-chalk"
+              className="group inline-flex min-h-14 items-center gap-3 rounded-full bg-white px-8 text-lg font-semibold text-ink transition-all duration-300 hover:bg-ink hover:text-white hover:shadow-[0_14px_30px_-10px_rgb(0_0_0/0.35)] active:scale-[0.98] md:hover:-translate-y-0.5 dark:bg-ember dark:text-night dark:hover:bg-chalk"
             >
               {c.nav.startTrial}
               <Icon icon={ArrowRight} className="size-5 transition-transform duration-300 group-hover:translate-x-1 rtl:-scale-x-100 rtl:group-hover:-translate-x-1" />
@@ -654,16 +674,16 @@ function PlanCards({ ctx, plans, level = 2 }: { ctx: PageContext; plans: Plan[];
           </button>
         ))}
       </div>
-      <ul className="no-scrollbar max-md:-mx-5 max-md:flex max-md:w-auto max-md:snap-x max-md:snap-mandatory max-md:gap-4 max-md:self-stretch max-md:overflow-x-auto max-md:px-5 max-md:py-2 md:grid md:w-full md:grid-cols-3 md:items-stretch md:gap-5">
+      <ul className="stagger no-scrollbar max-md:-mx-5 max-md:flex max-md:w-auto max-md:snap-x max-md:snap-mandatory max-md:gap-4 max-md:self-stretch max-md:overflow-x-auto max-md:px-5 max-md:py-2 md:grid md:w-full md:grid-cols-3 md:items-stretch md:gap-5">
         {plans.map((p) => {
           const hi = p.code === featured;
           return (
             <li
               key={p.code}
               data-plan={p.code}
-              className={`relative flex flex-col gap-6 overflow-hidden rounded-[1.75rem] p-6 max-md:w-[82vw] max-md:max-w-[21rem] max-md:shrink-0 max-md:snap-center sm:gap-7 sm:p-8 ${hi ? 'bg-stamp-ink text-white md:-my-4 md:py-12 dark:bg-chalk dark:text-night' : 'bg-card text-ink ring-1 ring-ink/10 dark:bg-night-2 dark:text-chalk dark:ring-night-line'}`}
+              className={`reveal relative flex flex-col gap-6 overflow-hidden rounded-[1.75rem] p-6 transition-[opacity,transform,box-shadow] duration-300 max-md:w-[82vw] max-md:max-w-[21rem] max-md:shrink-0 max-md:snap-center md:hover:-translate-y-1.5 sm:gap-7 sm:p-8 ${hi ? 'bg-stamp-ink text-white md:-my-4 md:py-12 md:hover:shadow-[0_24px_50px_-20px_rgb(15_118_110/0.45)] dark:bg-chalk dark:text-night' : 'bg-card text-ink ring-1 ring-ink/10 md:hover:shadow-[0_20px_40px_-24px_rgb(15_23_42/0.2)] dark:bg-night-2 dark:text-chalk dark:ring-night-line'}`}
             >
-              {hi ? <InkMark className="pointer-events-none absolute -end-6 -top-6 size-28 rotate-12 opacity-90" /> : null}
+              {hi ? <InkMark className="ink-float pointer-events-none absolute -end-6 -top-6 size-28 rotate-12 opacity-90" /> : null}
               <H className={`${DISPLAY} text-2xl`}>{p.name}</H>
               {(['month', 'year'] as const).map((i) =>
                 p.prices[i] ? (
@@ -702,27 +722,27 @@ function PlanCards({ ctx, plans, level = 2 }: { ctx: PageContext; plans: Plan[];
 function ModelVisual({ kind }: { kind: 'per_visit' | 'per_service' | 'per_amount' }) {
   if (kind === 'per_visit')
     return (
-      <div className="flex gap-1.5" dir="ltr">
+      <div className="mv-visit flex gap-1.5" dir="ltr">
         {Array.from({ length: 8 }, (_, i) => (
-          <span key={i} className={`size-5 rounded-full ${i < 5 ? 'bg-stamp' : 'border-[1.5px] border-dashed border-ink/30 dark:border-chalk/30'}`} />
+          <span key={i} className={`size-5 rounded-full ${i < 5 ? 'mv-dot bg-stamp' : `border-[1.5px] border-dashed border-ink/30 dark:border-chalk/30 ${i === 5 ? 'mv-next relative' : ''}`}`} />
         ))}
       </div>
     );
   if (kind === 'per_service')
     return (
-      <div className="flex gap-2 font-mono text-sm font-semibold" dir="ltr">
+      <div className="mv-service flex gap-2 font-mono text-sm font-semibold" dir="ltr">
         {['+10', '+15', '+5'].map((x, i) => (
-          <span key={x} className={`rounded-full px-3 py-1.5 ${i === 1 ? 'bg-stamp-ink text-white dark:bg-ember dark:text-night' : 'bg-ink/[0.07] dark:bg-chalk/10'}`}>
+          <span key={x} className={`mv-pill rounded-full px-3 py-1.5 ${i === 1 ? 'mv-pill-featured bg-stamp-ink text-white dark:bg-ember dark:text-night' : 'bg-ink/[0.07] dark:bg-chalk/10'}`}>
             {x}
           </span>
         ))}
       </div>
     );
   return (
-    <div className="flex items-center gap-3 font-mono text-sm font-semibold" dir="ltr">
-      <span className="rounded-full bg-ink/[0.07] px-3 py-1.5 dark:bg-chalk/10">45.000</span>
-      <Icon icon={ArrowRight} className="size-4 opacity-60" />
-      <span className="rounded-full bg-stamp-ink px-3 py-1.5 text-white dark:bg-ember dark:text-night">+45</span>
+    <div className="mv-amount flex items-center gap-3 font-mono text-sm font-semibold" dir="ltr">
+      <span className="mv-amt rounded-full bg-ink/[0.07] px-3 py-1.5 dark:bg-chalk/10">45.000</span>
+      <Icon icon={ArrowRight} className="mv-arrow size-4 opacity-60" />
+      <span className="mv-bonus rounded-full bg-stamp-ink px-3 py-1.5 text-white dark:bg-ember dark:text-night">+45</span>
     </div>
   );
 }
@@ -754,13 +774,15 @@ export function Home({ ctx }: { ctx: PageContext }) {
       <section className="relative overflow-hidden">
         <Container className="grid items-center gap-6 pb-14 pt-10 sm:pt-16 lg:grid-cols-[1.05fr_1fr] lg:gap-4 lg:pb-20 lg:pt-20">
           <div className="relative z-10 min-w-0">
-            <Kicker>{h.heroBadge}</Kicker>
+            <div className="hero-enter hero-enter-1">
+              <Kicker>{h.heroBadge}</Kicker>
+            </div>
             <h1 className={`${DISPLAY} mt-6 text-[clamp(2.35rem,7.2vw,6rem)] leading-[0.95] rtl:leading-[1.3] sm:mt-7`}>{t(h.heroTitle)}</h1>
             <svg viewBox="0 0 300 16" aria-hidden="true" className="mt-4 h-4 w-56 text-stamp rtl:-scale-x-100">
               <path className="draw" pathLength={1} d="M3 11C58 3 112 3 160 7s92 6 137-2" fill="none" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" />
             </svg>
-            <p className={`mt-6 max-w-xl text-lg sm:text-xl ${MUTED}`}>{t(h.heroText)}</p>
-            <div className="no-scrollbar max-sm:-mx-5 max-sm:px-5 mt-9 flex flex-nowrap gap-2.5 overflow-x-auto pb-1 sm:flex-wrap sm:gap-3 sm:overflow-visible sm:pb-0">
+            <p className={`hero-enter hero-enter-2 mt-6 max-w-xl text-lg sm:text-xl ${MUTED}`}>{t(h.heroText)}</p>
+            <div className="hero-enter hero-enter-3 no-scrollbar max-sm:-mx-5 max-sm:px-5 mt-9 flex flex-nowrap gap-2.5 overflow-x-auto pb-1 sm:flex-wrap sm:gap-3 sm:overflow-visible sm:pb-0">
               <Cta href={signupUrl(ctx.locale)} variant="stamp">
                 {c.nav.startTrial}
               </Cta>
@@ -768,16 +790,16 @@ export function Home({ ctx }: { ctx: PageContext }) {
                 {h.heroSecondary}
               </Cta>
             </div>
-            <ul className={`no-scrollbar max-sm:-mx-5 max-sm:px-5 mt-8 flex flex-nowrap gap-x-5 overflow-x-auto whitespace-nowrap pb-1 font-mono text-[0.8rem] sm:mt-10 sm:flex-wrap sm:gap-x-6 sm:gap-y-2 sm:overflow-visible sm:pb-0 ${MUTED}`}>
+            <ul className={`stagger-fast no-scrollbar max-sm:-mx-5 max-sm:px-5 mt-8 flex flex-nowrap gap-x-5 overflow-x-auto whitespace-nowrap pb-1 font-mono text-[0.8rem] sm:mt-10 sm:flex-wrap sm:gap-x-6 sm:gap-y-2 sm:overflow-visible sm:pb-0 ${MUTED}`}>
               {h.trust.map((x) => (
-                <li key={x} className="flex shrink-0 items-center gap-2">
+                <li key={x} className="hero-enter flex shrink-0 items-center gap-2">
                   <Icon icon={Check} className="size-4 shrink-0 text-stamp-ink dark:text-ember" />
                   {x}
                 </li>
               ))}
             </ul>
           </div>
-          <div data-island="hero3d" data-copy={copy} className="hero-stage relative mx-auto grid aspect-[5/4] w-full min-w-0 max-w-[40rem] place-items-center lg:aspect-square">
+          <div data-island="hero3d" data-copy={copy} className="hero-stage touch-pan-y select-none relative mx-auto grid aspect-[5/4] w-full min-w-0 max-w-[40rem] place-items-center lg:aspect-square">
             <Seal id="seal-hero" className="pointer-events-none absolute end-0 top-0 z-10 size-20 text-ink sm:size-28 lg:top-2 lg:size-32 dark:text-chalk" />
             <div className="table-card w-[min(88%,27rem)]">
               <PaperCard m={m} />
@@ -787,13 +809,13 @@ export function Home({ ctx }: { ctx: PageContext }) {
       </section>
 
       {/* Business types, as a moving band (decorative; the list with links is further down) */}
-      <div aria-hidden="true" className="overflow-hidden border-y border-line bg-card py-6 text-ink dark:border-night-line dark:bg-night-2 dark:text-chalk">
-        <div className="flex w-max animate-marquee">
+      <div aria-hidden="true" className="marquee-band overflow-hidden border-y border-line bg-card py-6 text-ink dark:border-night-line dark:bg-night-2 dark:text-chalk">
+        <div className="marquee-track flex w-max animate-marquee">
           {[0, 1].map((k) => (
             <ul key={k} className="flex shrink-0 items-center">
               {[...cats, ...cats].map((cat, i) => (
-                <li key={`${cat.code}-${i}`} className="flex items-center gap-10 pe-10 font-display text-3xl font-semibold sm:text-4xl">
-                  <span className="flex items-center gap-4">
+                <li key={`${cat.code}-${i}`} className="group flex items-center gap-10 pe-10 font-display text-3xl font-semibold sm:text-4xl">
+                  <span className="flex items-center gap-4 transition-transform duration-300 group-hover:scale-[1.03]">
                     <CategoryIcon iconKey={cat.iconKey} className="size-7 opacity-70" />
                     {cat.name}
                   </span>
@@ -808,14 +830,14 @@ export function Home({ ctx }: { ctx: PageContext }) {
       {/* Benefits */}
       <section aria-label={h.heroBadge} className="py-16 sm:py-24">
         <Container>
-          <ul className={`no-scrollbar max-md:-mx-5 max-md:flex max-md:snap-x max-md:snap-mandatory max-md:gap-4 max-md:overflow-x-auto max-md:px-5 max-md:pb-2 md:grid md:grid-cols-3 md:border-t ${RULE}`}>
+          <ul className={`stagger no-scrollbar max-md:-mx-5 max-md:flex max-md:snap-x max-md:snap-mandatory max-md:gap-4 max-md:overflow-x-auto max-md:px-5 max-md:pb-2 md:grid md:grid-cols-3 md:border-t ${RULE}`}>
             {h.benefits.map((b, i) => (
-              <li key={b.title} className={`reveal flex flex-col gap-4 max-md:w-[82vw] max-md:max-w-[20rem] max-md:shrink-0 max-md:snap-start max-md:rounded-2xl max-md:border max-md:bg-card max-md:p-6 md:border-e md:px-8 md:py-10 md:first:ps-0 md:last:border-e-0 max-md:dark:bg-night-2 ${RULE}`}>
+              <li key={b.title} className={`reveal group flex flex-col gap-4 max-md:w-[82vw] max-md:max-w-[20rem] max-md:shrink-0 max-md:snap-start max-md:rounded-2xl max-md:border max-md:bg-card max-md:p-6 md:border-e md:px-8 md:py-10 md:first:ps-0 md:last:border-e-0 md:hover:-translate-y-1 max-md:dark:bg-night-2 ${RULE}`}>
                 <div className="flex items-center justify-between">
                   <span className={`font-mono text-sm ${MUTED}`} dir="ltr">
                     0{i + 1}
                   </span>
-                  <Icon icon={BENEFIT_ICONS[i]!} className="size-6 text-stamp-ink dark:text-ember" />
+                  <Icon icon={BENEFIT_ICONS[i]!} className="size-6 text-stamp-ink transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110 dark:text-ember" />
                 </div>
                 <h2 className={`${DISPLAY} text-3xl`}>{b.title}</h2>
                 <p className={`text-lg ${MUTED}`}>{b.text}</p>
@@ -833,9 +855,9 @@ export function Home({ ctx }: { ctx: PageContext }) {
           </div>
           <div className="min-w-0">
             <SectionHead id="steps" kicker={c.nav.howItWorks} title={t(h.stepsTitle)} className="mb-6" />
-            <ol className="no-scrollbar max-lg:-mx-5 max-lg:flex max-lg:snap-x max-lg:snap-mandatory max-lg:gap-4 max-lg:overflow-x-auto max-lg:px-5 max-lg:pb-2">
+            <ol data-story-steps="" className="no-scrollbar max-lg:-mx-5 max-lg:flex max-lg:snap-x max-lg:snap-mandatory max-lg:gap-4 max-lg:overflow-x-auto max-lg:px-5 max-lg:pb-2">
               {h.steps.map((s, i) => (
-                <li key={s.title} data-step={String(i + 1)} className={`flex flex-col justify-center gap-4 border-t py-8 max-lg:w-[82vw] max-lg:max-w-[20rem] max-lg:shrink-0 max-lg:snap-start max-lg:rounded-2xl max-lg:border max-lg:bg-card max-lg:p-6 lg:min-h-[62vh] lg:py-10 max-lg:dark:bg-night-2 ${RULE}`}>
+                <li key={s.title} data-step={String(i + 1)} className={`story-step cursor-pointer flex flex-col justify-center gap-4 border-t py-8 transition-[opacity,transform,border-color,box-shadow] duration-300 max-lg:w-[82vw] max-lg:max-w-[20rem] max-lg:shrink-0 max-lg:snap-start max-lg:rounded-2xl max-lg:border max-lg:bg-card max-lg:p-6 lg:min-h-[62vh] lg:py-10 max-lg:dark:bg-night-2 ${RULE}`}>
                   <span className="font-display text-7xl font-bold leading-none text-stamp" dir="ltr" aria-hidden="true">
                     0{i + 1}
                   </span>
@@ -852,10 +874,10 @@ export function Home({ ctx }: { ctx: PageContext }) {
       <section aria-labelledby="models" className="py-16 sm:py-24">
         <Container>
           <SectionHead id="models" title={h.modelsTitle} />
-          <ul className="no-scrollbar max-md:-mx-5 max-md:flex max-md:snap-x max-md:snap-mandatory max-md:gap-4 max-md:overflow-x-auto max-md:px-5 max-md:pb-2 md:grid md:grid-cols-3 md:gap-5">
+          <ul className="stagger no-scrollbar max-md:-mx-5 max-md:flex max-md:snap-x max-md:snap-mandatory max-md:gap-4 max-md:overflow-x-auto max-md:px-5 max-md:pb-2 md:grid md:grid-cols-3 md:gap-5">
             {(['per_visit', 'per_service', 'per_amount'] as const).map((k) => (
               <li key={k} className="reveal max-md:w-[82vw] max-md:max-w-[20rem] max-md:shrink-0 max-md:snap-start">
-                <div className="ticket flex h-full flex-col rounded-[1.5rem] bg-card text-ink dark:bg-night-2 dark:text-chalk">
+                <div className="ticket flex h-full flex-col rounded-[1.5rem] bg-card text-ink transition-transform duration-300 md:hover:-translate-y-1.5 dark:bg-night-2 dark:text-chalk">
                   <div className="flex h-[6.5rem] items-center px-7">
                     <ModelVisual kind={k} />
                   </div>
@@ -874,19 +896,19 @@ export function Home({ ctx }: { ctx: PageContext }) {
       {/* The card: your colours */}
       <section aria-labelledby="card" className="overflow-hidden bg-paper-2 py-20 sm:py-24 dark:bg-night-2">
         <Container className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
-          <div className="fan fan-scroll grid min-w-0 place-items-center py-10">
+          <div data-island="fan" className="fan fan-scroll grid min-w-0 place-items-center py-10">
             {(['sage', 'ink', 'stamp'] as const).map((tone) => (
-              <div key={tone} className="w-[min(78%,22rem)] [grid-area:1/1]">
+              <div key={tone} data-fan-card={tone} className="fan-card w-[min(78%,22rem)] cursor-pointer [grid-area:1/1]">
                 <PaperCard m={m} tone={tone} filled={tone === 'stamp' ? 7 : 4} animate={false} />
               </div>
             ))}
           </div>
           <div className="min-w-0">
             <SectionHead id="card" title={h.cardTitle} text={h.cardText} className="mb-10" />
-            <ul className={`border-t ${RULE}`}>
+            <ul className={`stagger border-t ${RULE}`}>
               {h.cardPoints.map((p, i) => (
-                <li key={p} className={`reveal flex items-center gap-3.5 border-b py-4 text-base font-semibold sm:gap-5 sm:py-5 sm:text-xl ${RULE}`}>
-                  <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-ink text-paper sm:size-11 dark:bg-chalk dark:text-night">
+                <li key={p} className={`reveal group flex items-center gap-3.5 border-b py-4 text-base font-semibold sm:gap-5 sm:py-5 sm:text-xl ${RULE}`}>
+                  <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-ink text-paper transition-transform duration-300 group-hover:scale-110 group-hover:bg-stamp-ink sm:size-11 dark:bg-chalk dark:text-night dark:group-hover:bg-ember">
                     <Icon icon={CARD_POINT_ICONS[i]!} className="size-4 sm:size-5" />
                   </span>
                   <span>{p}</span>
@@ -937,7 +959,7 @@ export function Features({ ctx }: { ctx: PageContext }) {
       </PageHero>
       <section className="py-20" aria-label={c.features.heading}>
         <Container>
-          <ul className={`no-scrollbar max-sm:-mx-5 max-sm:flex max-sm:snap-x max-sm:snap-mandatory max-sm:gap-4 max-sm:overflow-x-auto max-sm:px-5 max-sm:pb-2 sm:grid sm:grid-cols-2 sm:border-s sm:border-t lg:grid-cols-4 ${RULE}`}>
+          <ul className={`stagger-grid no-scrollbar max-sm:-mx-5 max-sm:flex max-sm:snap-x max-sm:snap-mandatory max-sm:gap-4 max-sm:overflow-x-auto max-sm:px-5 max-sm:pb-2 sm:grid sm:grid-cols-2 sm:border-s sm:border-t lg:grid-cols-4 ${RULE}`}>
             {items.map(([icon, x], i) => (
               <li key={x.title} className={`reveal group flex flex-col gap-4 p-6 transition-colors hover:bg-card max-sm:w-[78vw] max-sm:max-w-[18.5rem] max-sm:shrink-0 max-sm:snap-start max-sm:rounded-2xl max-sm:border max-sm:bg-card sm:border-b sm:border-e sm:p-7 dark:hover:bg-night-2 max-sm:dark:bg-night-2 ${RULE}`}>
                 <div className="flex items-center justify-between">
@@ -1087,7 +1109,7 @@ export function Customers({ ctx }: { ctx: PageContext }) {
       <PageHero kicker={c.nav.customers} title={c.customers.heading} text={t(c.customers.description)} />
       <section className="py-20" aria-label={c.customers.heading}>
         <Container className="grid items-center gap-12 lg:grid-cols-[1.4fr_1fr] lg:gap-16">
-          <ul className={`no-scrollbar max-sm:-mx-5 max-sm:flex max-sm:snap-x max-sm:snap-mandatory max-sm:gap-4 max-sm:overflow-x-auto max-sm:px-5 max-sm:pb-2 min-w-0 sm:grid sm:grid-cols-2 sm:gap-x-10 sm:border-t ${RULE}`}>
+          <ul className={`stagger-grid no-scrollbar max-sm:-mx-5 max-sm:flex max-sm:snap-x max-sm:snap-mandatory max-sm:gap-4 max-sm:overflow-x-auto max-sm:px-5 max-sm:pb-2 min-w-0 sm:grid sm:grid-cols-2 sm:gap-x-10 sm:border-t ${RULE}`}>
             {c.customers.sections.map((s, i) => (
               <li key={s.title} className={`reveal flex flex-col gap-3 max-sm:w-[78vw] max-sm:max-w-[18.5rem] max-sm:shrink-0 max-sm:snap-start max-sm:rounded-2xl max-sm:border max-sm:bg-card max-sm:p-6 sm:border-b sm:py-8 max-sm:dark:bg-night-2 ${RULE}`}>
                 <Icon icon={icons[i] ?? Sparkles} className="size-7 text-stamp-ink dark:text-ember" />

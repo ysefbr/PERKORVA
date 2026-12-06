@@ -441,14 +441,28 @@ export async function mountHero(stage: HTMLElement): Promise<void> {
   fit();
   new ResizeObserver(fit).observe(stage);
 
-  // Pointer tilt.
+  // Pointer / touch tilt & tap-to-stamp interaction.
   const tilt = { x: 0, y: 0, tx: 0, ty: 0 };
-  window.addEventListener(
+  const updateTilt = (clientX: number, clientY: number, gain = 1) => {
+    const r = stage.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    tilt.ty = Math.max(-1, Math.min(1, (clientX - (r.left + r.width / 2)) / r.width)) * 0.34 * gain;
+    tilt.tx = Math.max(-1, Math.min(1, (clientY - (r.top + r.height / 2)) / r.height)) * 0.16 * gain;
+  };
+  window.addEventListener('pointermove', (e) => updateTilt(e.clientX, e.clientY), { passive: true });
+  let dragStart: { x: number; y: number } | null = null;
+  stage.addEventListener(
+    'pointerdown',
+    (e) => {
+      dragStart = { x: e.clientX, y: e.clientY };
+      updateTilt(e.clientX, e.clientY, 1.35);
+    },
+    { passive: true },
+  );
+  stage.addEventListener(
     'pointermove',
     (e) => {
-      const r = stage.getBoundingClientRect();
-      tilt.ty = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / r.width)) * 0.32;
-      tilt.tx = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / r.height)) * 0.14;
+      if (dragStart) updateTilt(e.clientX, e.clientY, 1.45);
     },
     { passive: true },
   );
@@ -472,6 +486,59 @@ export async function mountHero(stage: HTMLElement): Promise<void> {
     drawFront(fctx, base, copy, n);
     frontTex.needsUpdate = true;
   };
+
+  stage.addEventListener(
+    'pointerup',
+    (e) => {
+      if (!dragStart) return;
+      const dist = Math.hypot(e.clientX - dragStart.x, e.clientY - dragStart.y);
+      dragStart = null;
+      if (dist > 14) return;
+      // Tap advances immediately to the next stamp drop or flips/resets the card.
+      const tCur = clock - 0.4;
+      if (tCur < 7 * STEP) {
+        const nextSlot = tCur < 0 ? 0 : Math.floor(tCur / STEP) + 1;
+        setCount(nextSlot);
+        for (let j = 0; j < nextSlot; j++) {
+          marks[j]!.mat.opacity = 0.96;
+          marks[j]!.mesh.scale.setScalar(1);
+        }
+        clock = 0.4 + nextSlot * STEP + 0.25 * STEP;
+        bumpV -= 0.45;
+      } else if (tCur < 8 * STEP + AWAY) {
+        setCount(8);
+        for (const mk of marks) {
+          mk.mat.opacity = 0.96;
+          mk.mesh.scale.setScalar(1);
+        }
+        clock = 0.4 + 8 * STEP + AWAY;
+        bumpV -= 0.5;
+      } else if (tCur < 8 * STEP + AWAY + FLIP + HOLD) {
+        clock = 0.4 + 8 * STEP + AWAY + FLIP + HOLD;
+      } else {
+        clock = 0.4 + 0.25 * STEP;
+        setCount(0);
+        for (const mk of marks) mk.mat.opacity = 0;
+      }
+    },
+    { passive: true },
+  );
+  stage.addEventListener('pointercancel', () => {
+    dragStart = null;
+  });
+
+  // Scroll depth tilt (read on passive scroll, applied smoothly in loop).
+  let onScreen = true;
+  let scrollDepth = 0;
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (!onScreen) return;
+      const r = stage.getBoundingClientRect();
+      scrollDepth = Math.max(-0.25, Math.min(0.45, -r.top / Math.max(r.height, 1))) * 0.14;
+    },
+    { passive: true },
+  );
 
   const frame = (now: number) => {
     const dt = Math.min(0.05, (now - last) / 1000);
@@ -565,7 +632,7 @@ export async function mountHero(stage: HTMLElement): Promise<void> {
 
     tilt.x += (tilt.tx - tilt.x) * Math.min(1, dt * 4);
     tilt.y += (tilt.ty - tilt.y) * Math.min(1, dt * 4);
-    root.rotation.x = tilt.x;
+    root.rotation.x = tilt.x + scrollDepth;
     root.rotation.y = (copy.rtl ? 0.16 : -0.16) + tilt.y;
 
     renderer.render(scene, camera);
@@ -573,7 +640,6 @@ export async function mountHero(stage: HTMLElement): Promise<void> {
   };
 
   // Render only while the hero is on screen and the tab is visible.
-  let onScreen = true;
   const run = () => {
     const go = onScreen && document.visibilityState === 'visible';
     if (go) last = performance.now();
