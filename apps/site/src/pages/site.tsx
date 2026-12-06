@@ -377,6 +377,8 @@ function Head({ ctx, title, description, jsonLd }: { ctx: PageContext; title: st
       <meta property="og:locale" content={{ fr: 'fr_TN', ar: 'ar_TN', en: 'en_US' }[ctx.locale]} />
       <meta name="twitter:card" content="summary" />
       <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+      <link rel="icon" href="/favicon.ico" sizes="32x32" />
+      <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
       {ctx.assets.fonts ? <link rel="preload" href={`/${ctx.locale === 'ar' ? ctx.assets.fonts.arabic : ctx.assets.fonts.latin}`} as="font" type="font/woff2" crossOrigin="anonymous" /> : null}
       <link rel="stylesheet" href={`/${ctx.assets.css}`} />
       <script type="module" src={`/${ctx.assets.js}`} />

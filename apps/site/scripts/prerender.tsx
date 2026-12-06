@@ -72,13 +72,11 @@ for (const locale of LOCALES) {
 // The host serves /404.html for unknown paths: French, with the language links in the header.
 write('404.html', finish(renderToStaticMarkup(<NotFound ctx={{ locale: 'fr', path: '404', snapshot, assets }} />)));
 // Fallback for "/" (the Vercel config redirects by Accept-Language before this is reached).
+// Static icon assets (favicon.svg, favicon.ico, apple-touch-icon.png) come from public/ via `vite build`.
 write(
   'index.html',
-  `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=/fr/"><link rel="canonical" href="${SITE.url}/fr/">${INDEXABLE ? '' : '<meta name="robots" content="noindex, nofollow">'}<title>${SITE.product}</title></head><body><a href="/fr/">Français</a> · <a href="/ar/">العربية</a> · <a href="/en/">English</a></body></html>`,
+  `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=/fr/"><link rel="canonical" href="${SITE.url}/fr/"><link rel="icon" href="/favicon.svg" type="image/svg+xml">${INDEXABLE ? '' : '<meta name="robots" content="noindex, nofollow">'}<title>${SITE.product}</title></head><body><a href="/fr/">Français</a> · <a href="/ar/">العربية</a> · <a href="/en/">English</a></body></html>`,
 );
-
-// The PERKORVA mark (DEC-24); also stops the browser's /favicon.ico 404.
-write('favicon.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#0b0c10"/><path d="M22 12h18c9.5 0 16 6.4 16 15s-6.5 15-16 15H28c-3.8 0-6.8 2.4-7.9 5.8L17.5 54H11v-8.5c0-7.6 6-13.5 14-13.5h14.5c4.8 0 8.5-3 8.5-7s-3.7-7-8.5-7H29v10h-7V12z" fill="#00f5d4"/></svg>\n');
 
 // sitemap.xml with hreflang alternates (P15.6); robots.txt per environment.
 const loc = (l: Locale, p: string) => `${SITE.url}/${l}/${p ? `${p}/` : ''}`;
