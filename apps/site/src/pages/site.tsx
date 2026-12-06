@@ -121,9 +121,9 @@ export function Logo({ className = 'size-8' }: { className?: string }) {
 
 function Wordmark() {
   return (
-    <span className="flex items-center gap-2.5" dir="ltr">
-      <Logo />
-      <span className="font-display text-xl font-extrabold tracking-[-0.02em]">{SITE.product}</span>
+    <span className="flex shrink-0 items-center gap-2 whitespace-nowrap sm:gap-2.5" dir="ltr">
+      <Logo className="size-7 shrink-0 text-ink sm:size-8 dark:text-ember" />
+      <span className="font-display text-lg font-extrabold tracking-[-0.02em] sm:text-xl">{SITE.product}</span>
     </span>
   );
 }
@@ -142,12 +142,12 @@ function Cta({ href: to, children, hint, variant = 'primary', size = 'lg', class
     stamp: 'bg-stamp-ink text-white hover:bg-ink dark:bg-ember dark:text-night dark:hover:bg-chalk',
     secondary: 'text-ink ring-1 ring-ink/25 hover:bg-ink/5 dark:text-chalk dark:ring-chalk/30 dark:hover:bg-chalk/10',
   }[variant];
-  const s = size === 'lg' ? 'min-h-13 px-7 text-base' : 'min-h-11 px-5 text-sm';
+  const s = size === 'lg' ? 'min-h-12 px-5 text-sm sm:min-h-13 sm:px-7 sm:text-base' : 'min-h-11 px-5 text-sm';
   return (
     <a
       href={to}
       {...(variant !== 'secondary' ? { 'data-cta': hint ?? 'trial' } : {})}
-      className={`group inline-flex items-center justify-center gap-2.5 whitespace-nowrap rounded-full font-semibold transition-colors duration-300 ${s} ${v} ${className}`}
+      className={`group inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold transition-colors duration-300 sm:gap-2.5 ${s} ${v} ${className}`}
     >
       {children}
       <Icon icon={ArrowRight} className="size-4 transition-transform duration-300 group-hover:translate-x-1 rtl:-scale-x-100 rtl:group-hover:-translate-x-1" />
@@ -388,52 +388,54 @@ function Header({ ctx }: { ctx: PageContext }) {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-2 focus:rounded focus:bg-card focus:px-3 focus:py-2">
         {c.nav.skip}
       </a>
-      <Container className="flex flex-wrap items-center gap-x-2 gap-y-2 py-2.5 sm:gap-x-4 sm:py-3 lg:flex-nowrap">
-        <a href={href(l, '')} aria-label={`${SITE.product} — ${c.nav.home}`} className="me-auto shrink-0">
-          <Wordmark />
-        </a>
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          <nav aria-label={c.nav.language} className="flex items-center font-mono text-xs">
-            {LOCALES.map((x) => (
-              <a
-                key={x}
-                href={href(x, ctx.path)}
-                hrefLang={x}
-                lang={x}
-                aria-label={{ fr: 'FR · Français', ar: 'ع · العربية', en: 'EN · English' }[x]}
-                aria-current={x === l ? 'true' : undefined}
-                className="inline-flex min-h-9 min-w-8 items-center justify-center rounded-full px-1.5 text-muted transition-colors hover:text-ink aria-[current=true]:bg-ink aria-[current=true]:text-paper sm:min-w-9 sm:px-2 dark:text-dim dark:hover:text-chalk dark:aria-[current=true]:bg-chalk dark:aria-[current=true]:text-night"
-              >
-                {x === 'ar' ? <span className="text-base leading-none [font-family:system-ui,sans-serif]">ع</span> : x.toUpperCase()}
+      <Container className="flex flex-wrap items-center gap-y-2 py-2.5 sm:py-3 lg:flex-nowrap lg:gap-x-4">
+        <div className="flex w-full flex-nowrap items-center justify-between gap-2 lg:contents">
+          <a href={href(l, '')} aria-label={`${SITE.product} — ${c.nav.home}`} className="shrink-0">
+            <Wordmark />
+          </a>
+          <div className="no-scrollbar flex min-w-0 shrink items-center gap-1.5 overflow-x-auto sm:gap-2 lg:order-last lg:shrink-0 lg:overflow-visible">
+            <nav aria-label={c.nav.language} className="flex shrink-0 flex-nowrap items-center font-mono text-xs">
+              {LOCALES.map((x) => (
+                <a
+                  key={x}
+                  href={href(x, ctx.path)}
+                  hrefLang={x}
+                  lang={x}
+                  aria-label={{ fr: 'FR · Français', ar: 'ع · العربية', en: 'EN · English' }[x]}
+                  aria-current={x === l ? 'true' : undefined}
+                  className="inline-flex min-h-9 min-w-7 shrink-0 items-center justify-center rounded-full px-1.5 text-muted transition-colors hover:text-ink aria-[current=true]:bg-ink aria-[current=true]:text-paper sm:min-w-9 sm:px-2 dark:text-dim dark:hover:text-chalk dark:aria-[current=true]:bg-chalk dark:aria-[current=true]:text-night"
+                >
+                  {x === 'ar' ? <span className="text-base leading-none [font-family:system-ui,sans-serif]">ع</span> : x.toUpperCase()}
+                </a>
+              ))}
+            </nav>
+            <button
+              type="button"
+              data-island="theme"
+              aria-pressed="false"
+              aria-label={c.nav.darkMode}
+              title={c.nav.darkMode}
+              className="inline-flex size-9 shrink-0 items-center justify-center rounded-full text-ink-2 ring-1 ring-ink/20 transition-colors hover:bg-ink hover:text-paper sm:size-10 dark:text-chalk dark:ring-chalk/25 dark:hover:bg-chalk dark:hover:text-night"
+            >
+              <Icon icon={Moon} className="size-[1.15rem] dark:hidden" />
+              <Icon icon={Sun} className="hidden size-[1.15rem] dark:block" />
+            </button>
+            <button type="button" data-island="menu" aria-expanded="false" aria-controls="site-nav" className="min-h-9 shrink-0 whitespace-nowrap rounded-full px-2.5 text-xs font-medium ring-1 ring-ink/25 sm:min-h-11 sm:px-4 sm:text-sm lg:hidden dark:ring-chalk/30">
+              {c.nav.menu}
+            </button>
+            <span className="hidden xl:inline-flex">
+              <a href={`${SITE.appUrl}/sign-in`} className={navLink}>
+                {c.nav.signIn}
               </a>
-            ))}
-          </nav>
-          <button
-            type="button"
-            data-island="theme"
-            aria-pressed="false"
-            aria-label={c.nav.darkMode}
-            title={c.nav.darkMode}
-            className="inline-flex size-9 items-center justify-center rounded-full text-ink-2 ring-1 ring-ink/20 transition-colors hover:bg-ink hover:text-paper sm:size-10 dark:text-chalk dark:ring-chalk/25 dark:hover:bg-chalk dark:hover:text-night"
-          >
-            <Icon icon={Moon} className="size-[1.15rem] dark:hidden" />
-            <Icon icon={Sun} className="hidden size-[1.15rem] dark:block" />
-          </button>
-          <button type="button" data-island="menu" aria-expanded="false" aria-controls="site-nav" className="min-h-10 rounded-full px-3 text-sm font-medium ring-1 ring-ink/25 sm:min-h-11 sm:px-4 lg:hidden dark:ring-chalk/30">
-            {c.nav.menu}
-          </button>
-          <span className="hidden xl:inline-flex">
-            <a href={`${SITE.appUrl}/sign-in`} className={navLink}>
-              {c.nav.signIn}
-            </a>
-          </span>
-          <span className="hidden sm:inline-flex">
-            <Cta href={signupUrl(l)} size="md">
-              {c.nav.startTrial}
-            </Cta>
-          </span>
+            </span>
+            <span className="hidden sm:inline-flex">
+              <Cta href={signupUrl(l)} size="md">
+                {c.nav.startTrial}
+              </Cta>
+            </span>
+          </div>
         </div>
-        <nav id="site-nav" aria-label={c.nav.menu} className="order-last hidden max-h-[calc(100dvh-4.5rem)] w-full overflow-y-auto border-t border-ink/10 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2 lg:order-none lg:flex lg:max-h-none lg:w-auto lg:overflow-visible lg:border-t-0 lg:p-0 dark:border-night-line">
+        <nav id="site-nav" aria-label={c.nav.menu} className="hidden max-h-[calc(100dvh-4.5rem)] w-full overflow-y-auto border-t border-ink/10 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2 lg:me-auto lg:ms-4 lg:flex lg:max-h-none lg:w-auto lg:overflow-visible lg:border-t-0 lg:p-0 dark:border-night-line">
           <ul className="flex flex-col gap-1 py-1 lg:flex-row lg:items-center lg:gap-0 lg:py-0">
             {links.map(([p, label]) => (
               <li key={p}>
@@ -472,7 +474,7 @@ function Footer({ ctx }: { ctx: PageContext }) {
   const link = 'text-paper/75 transition-colors hover:text-ember dark:text-chalk/75';
   return (
     <footer className="bg-stamp-ink text-white dark:border-t dark:border-night-line dark:bg-night-2 dark:text-chalk">
-      <Container className="grid gap-12 pb-10 pt-20 md:grid-cols-[2fr_1fr_1fr]">
+      <Container className="grid gap-10 pb-10 pt-16 sm:gap-12 sm:pt-20 md:grid-cols-[2fr_1fr_1fr]">
         <div className="flex flex-col gap-4">
           <span className="[&_svg]:text-white dark:[&_svg]:text-ember">
             <Wordmark />
@@ -480,30 +482,32 @@ function Footer({ ctx }: { ctx: PageContext }) {
           <p className="max-w-sm text-lg text-paper/85 dark:text-chalk/85">{c.meta.tagline}</p>
           <p className="max-w-md text-sm text-paper/65 dark:text-chalk/65">{t(c.footer.notPos)}</p>
         </div>
-        <nav aria-label={SITE.product}>
-          <h2 className="mb-4 font-mono text-xs uppercase tracking-[0.16em] text-paper/65 rtl:tracking-normal dark:text-chalk/65">{SITE.product}</h2>
-          <ul className="flex flex-col gap-2.5">
-            {product.map(([p, label]) => (
-              <li key={p}>
-                <a href={href(l, p)} className={link}>
-                  {label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <nav aria-label={c.footer.legal}>
-          <h2 className="mb-4 font-mono text-xs uppercase tracking-[0.16em] text-paper/65 rtl:tracking-normal dark:text-chalk/65">{c.footer.legal}</h2>
-          <ul className="flex flex-col gap-2.5">
-            {(['terms', 'privacy', 'dpa', 'imprint'] as const).map((k) => (
-              <li key={k}>
-                <a href={href(l, `legal/${k}`)} className={link}>
-                  {c.footer[k]}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <div className="grid grid-cols-2 gap-8 md:contents">
+          <nav aria-label={SITE.product}>
+            <h2 className="mb-4 font-mono text-xs uppercase tracking-[0.16em] text-paper/65 rtl:tracking-normal dark:text-chalk/65">{SITE.product}</h2>
+            <ul className="flex flex-col gap-2.5">
+              {product.map(([p, label]) => (
+                <li key={p}>
+                  <a href={href(l, p)} className={link}>
+                    {label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <nav aria-label={c.footer.legal}>
+            <h2 className="mb-4 font-mono text-xs uppercase tracking-[0.16em] text-paper/65 rtl:tracking-normal dark:text-chalk/65">{c.footer.legal}</h2>
+            <ul className="flex flex-col gap-2.5">
+              {(['terms', 'privacy', 'dpa', 'imprint'] as const).map((k) => (
+                <li key={k}>
+                  <a href={href(l, `legal/${k}`)} className={link}>
+                    {c.footer[k]}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
       </Container>
       <Container className="overflow-hidden">
         <svg viewBox="0 0 1000 150" aria-hidden="true" className="block w-full text-paper/[0.07] dark:text-chalk/[0.06]">
@@ -512,7 +516,7 @@ function Footer({ ctx }: { ctx: PageContext }) {
           </text>
         </svg>
       </Container>
-      <Container className="flex flex-wrap items-center justify-between gap-3 border-t border-paper/15 py-6 font-mono text-xs text-paper/65 dark:border-night-line dark:text-chalk/65">
+      <Container className="no-scrollbar flex flex-nowrap items-center justify-between gap-6 overflow-x-auto whitespace-nowrap border-t border-paper/15 py-6 font-mono text-xs text-paper/65 dark:border-night-line dark:text-chalk/65">
         <span>{t(c.footer.rights, { year: new Date().getFullYear() })}</span>
         <span dir="ltr">Français · العربية · English</span>
       </Container>
@@ -543,7 +547,7 @@ function PageHero({ kicker, title, text, children }: { kicker: string; title: st
         <Kicker>{kicker}</Kicker>
         <h1 className={`${DISPLAY} mt-6 max-w-5xl text-[clamp(2.5rem,6.5vw,5.25rem)] leading-[0.98] rtl:leading-[1.35]`}>{title}</h1>
         {text ? <p className={`mt-6 max-w-2xl text-lg sm:text-xl ${MUTED}`}>{text}</p> : null}
-        {children ? <div className="mt-9 flex flex-wrap gap-3">{children}</div> : null}
+        {children ? <div className="no-scrollbar max-sm:-mx-5 max-sm:px-5 mt-9 flex flex-nowrap gap-3 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">{children}</div> : null}
       </Container>
     </section>
   );
@@ -582,21 +586,21 @@ const faqLd = (faq: { q: string; a: string }[], t: (s: string) => string) => ({
   mainEntity: faq.map((f) => ({ '@type': 'Question', name: t(f.q), acceptedAnswer: { '@type': 'Answer', text: t(f.a) } })),
 });
 
-/** Business types as an index: one row per category, linking to its page. */
+/** Business types as an index: single-row horizontal cards on mobile, 2-col index on md+. */
 function CategoryIndex({ ctx, categories }: { ctx: PageContext; categories: Category[] }) {
   return (
-    <ul className={`grid border-t md:grid-cols-2 md:gap-x-14 ${RULE}`}>
+    <ul className={`no-scrollbar max-md:-mx-5 max-md:flex max-md:snap-x max-md:snap-mandatory max-md:gap-3 max-md:overflow-x-auto max-md:px-5 max-md:pb-2 md:grid md:grid-cols-2 md:gap-x-14 md:border-t ${RULE}`}>
       {categories.map((cat) => (
-        <li key={cat.code} className={`border-b ${RULE}`}>
+        <li key={cat.code} className={`max-md:shrink-0 max-md:snap-start md:border-b ${RULE}`}>
           <a
             href={href(ctx.locale, `businesses/${slugOf(cat.code)}`)}
-            className="group flex min-h-22 items-center gap-5 py-4 font-display text-xl font-semibold transition-colors hover:text-stamp-ink sm:text-2xl dark:hover:text-ember"
+            className={`group flex min-h-16 items-center gap-3.5 whitespace-nowrap font-display text-lg font-semibold transition-colors hover:text-stamp-ink max-md:rounded-2xl max-md:border max-md:bg-card max-md:px-4 max-md:py-3 md:min-h-22 md:gap-5 md:py-4 md:text-2xl dark:hover:text-ember max-md:dark:bg-night-2 ${RULE}`}
           >
-            <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-full ring-1 ring-ink/15 transition-colors duration-300 group-hover:bg-stamp-ink group-hover:text-white group-hover:ring-0 dark:ring-chalk/20 dark:group-hover:bg-ember dark:group-hover:text-night">
-              <CategoryIcon iconKey={cat.iconKey} className="size-5" />
+            <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full ring-1 ring-ink/15 transition-colors duration-300 group-hover:bg-stamp-ink group-hover:text-white group-hover:ring-0 md:size-12 dark:ring-chalk/20 dark:group-hover:bg-ember dark:group-hover:text-night">
+              <CategoryIcon iconKey={cat.iconKey} className="size-4 md:size-5" />
             </span>
             <span>{cat.name}</span>
-            <Icon icon={ArrowUpRight} className="ms-auto size-6 transition-transform duration-300 group-hover:-translate-y-1 group-hover:translate-x-1 rtl:-scale-x-100 rtl:group-hover:-translate-x-1" />
+            <Icon icon={ArrowUpRight} className="ms-auto size-5 shrink-0 transition-transform duration-300 group-hover:-translate-y-1 group-hover:translate-x-1 rtl:-scale-x-100 rtl:group-hover:-translate-x-1 md:size-6" />
           </a>
         </li>
       ))}
@@ -636,7 +640,7 @@ function PlanCards({ ctx, plans, level = 2 }: { ctx: PageContext; plans: Plan[];
   const featured = plans.length >= 3 ? plans[Math.floor(plans.length / 2)]!.code : null;
   return (
     <div className="flex flex-col items-center gap-10">
-      <div data-island="price-toggle" role="radiogroup" aria-label={`${c.pricing.monthly} / ${c.pricing.yearly}`} className="inline-flex rounded-full p-1 ring-1 ring-ink/20 dark:ring-chalk/25">
+      <div data-island="price-toggle" role="radiogroup" aria-label={`${c.pricing.monthly} / ${c.pricing.yearly}`} className="no-scrollbar inline-flex max-w-full flex-nowrap overflow-x-auto rounded-full p-1 ring-1 ring-ink/20 dark:ring-chalk/25">
         {(['month', 'year'] as const).map((i) => (
           <button
             key={i}
@@ -644,20 +648,20 @@ function PlanCards({ ctx, plans, level = 2 }: { ctx: PageContext; plans: Plan[];
             role="radio"
             aria-checked={i === 'month'}
             data-interval={i}
-            className="min-h-11 rounded-full px-6 font-medium text-ink-2 transition-colors aria-checked:bg-ink aria-checked:text-paper dark:text-chalk/85 dark:aria-checked:bg-chalk dark:aria-checked:text-night"
+            className="min-h-11 shrink-0 whitespace-nowrap rounded-full px-4 text-sm font-medium text-ink-2 transition-colors aria-checked:bg-ink aria-checked:text-paper sm:px-6 sm:text-base dark:text-chalk/85 dark:aria-checked:bg-chalk dark:aria-checked:text-night"
           >
             {i === 'month' ? c.pricing.monthly : c.pricing.yearly}
           </button>
         ))}
       </div>
-      <ul className="grid w-full items-stretch gap-5 md:grid-cols-3">
+      <ul className="no-scrollbar max-md:-mx-5 max-md:flex max-md:w-auto max-md:snap-x max-md:snap-mandatory max-md:gap-4 max-md:self-stretch max-md:overflow-x-auto max-md:px-5 max-md:py-2 md:grid md:w-full md:grid-cols-3 md:items-stretch md:gap-5">
         {plans.map((p) => {
           const hi = p.code === featured;
           return (
             <li
               key={p.code}
               data-plan={p.code}
-              className={`relative flex flex-col gap-7 overflow-hidden rounded-[1.75rem] p-8 ${hi ? 'bg-stamp-ink text-white md:-my-4 md:py-12 dark:bg-chalk dark:text-night' : 'bg-card text-ink ring-1 ring-ink/10 dark:bg-night-2 dark:text-chalk dark:ring-night-line'}`}
+              className={`relative flex flex-col gap-6 overflow-hidden rounded-[1.75rem] p-6 max-md:w-[82vw] max-md:max-w-[21rem] max-md:shrink-0 max-md:snap-center sm:gap-7 sm:p-8 ${hi ? 'bg-stamp-ink text-white md:-my-4 md:py-12 dark:bg-chalk dark:text-night' : 'bg-card text-ink ring-1 ring-ink/10 dark:bg-night-2 dark:text-chalk dark:ring-night-line'}`}
             >
               {hi ? <InkMark className="pointer-events-none absolute -end-6 -top-6 size-28 rotate-12 opacity-90" /> : null}
               <H className={`${DISPLAY} text-2xl`}>{p.name}</H>
@@ -756,7 +760,7 @@ export function Home({ ctx }: { ctx: PageContext }) {
               <path className="draw" pathLength={1} d="M3 11C58 3 112 3 160 7s92 6 137-2" fill="none" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" />
             </svg>
             <p className={`mt-6 max-w-xl text-lg sm:text-xl ${MUTED}`}>{t(h.heroText)}</p>
-            <div className="mt-9 flex flex-wrap gap-3">
+            <div className="no-scrollbar max-sm:-mx-5 max-sm:px-5 mt-9 flex flex-nowrap gap-2.5 overflow-x-auto pb-1 sm:flex-wrap sm:gap-3 sm:overflow-visible sm:pb-0">
               <Cta href={signupUrl(ctx.locale)} variant="stamp">
                 {c.nav.startTrial}
               </Cta>
@@ -764,10 +768,10 @@ export function Home({ ctx }: { ctx: PageContext }) {
                 {h.heroSecondary}
               </Cta>
             </div>
-            <ul className={`mt-10 flex flex-wrap gap-x-6 gap-y-2 font-mono text-[0.8rem] ${MUTED}`}>
+            <ul className={`no-scrollbar max-sm:-mx-5 max-sm:px-5 mt-8 flex flex-nowrap gap-x-5 overflow-x-auto whitespace-nowrap pb-1 font-mono text-[0.8rem] sm:mt-10 sm:flex-wrap sm:gap-x-6 sm:gap-y-2 sm:overflow-visible sm:pb-0 ${MUTED}`}>
               {h.trust.map((x) => (
-                <li key={x} className="flex items-center gap-2">
-                  <Icon icon={Check} className="size-4 text-stamp-ink dark:text-ember" />
+                <li key={x} className="flex shrink-0 items-center gap-2">
+                  <Icon icon={Check} className="size-4 shrink-0 text-stamp-ink dark:text-ember" />
                   {x}
                 </li>
               ))}
@@ -802,11 +806,11 @@ export function Home({ ctx }: { ctx: PageContext }) {
       </div>
 
       {/* Benefits */}
-      <section aria-label={h.heroBadge} className="py-24">
+      <section aria-label={h.heroBadge} className="py-16 sm:py-24">
         <Container>
-          <ul className={`grid border-t md:grid-cols-3 ${RULE}`}>
+          <ul className={`no-scrollbar max-md:-mx-5 max-md:flex max-md:snap-x max-md:snap-mandatory max-md:gap-4 max-md:overflow-x-auto max-md:px-5 max-md:pb-2 md:grid md:grid-cols-3 md:border-t ${RULE}`}>
             {h.benefits.map((b, i) => (
-              <li key={b.title} className={`reveal flex flex-col gap-4 border-b py-10 md:border-b-0 md:border-e md:px-8 md:first:ps-0 md:last:border-e-0 ${RULE}`}>
+              <li key={b.title} className={`reveal flex flex-col gap-4 max-md:w-[82vw] max-md:max-w-[20rem] max-md:shrink-0 max-md:snap-start max-md:rounded-2xl max-md:border max-md:bg-card max-md:p-6 md:border-e md:px-8 md:py-10 md:first:ps-0 md:last:border-e-0 max-md:dark:bg-night-2 ${RULE}`}>
                 <div className="flex items-center justify-between">
                   <span className={`font-mono text-sm ${MUTED}`} dir="ltr">
                     0{i + 1}
@@ -829,9 +833,9 @@ export function Home({ ctx }: { ctx: PageContext }) {
           </div>
           <div>
             <SectionHead id="steps" kicker={c.nav.howItWorks} title={t(h.stepsTitle)} className="mb-6" />
-            <ol>
+            <ol className="no-scrollbar max-lg:-mx-5 max-lg:flex max-lg:snap-x max-lg:snap-mandatory max-lg:gap-4 max-lg:overflow-x-auto max-lg:px-5 max-lg:pb-2">
               {h.steps.map((s, i) => (
-                <li key={s.title} data-step={String(i + 1)} className={`flex flex-col justify-center gap-4 border-t py-10 lg:min-h-[62vh] ${RULE}`}>
+                <li key={s.title} data-step={String(i + 1)} className={`flex flex-col justify-center gap-4 border-t py-8 max-lg:w-[82vw] max-lg:max-w-[20rem] max-lg:shrink-0 max-lg:snap-start max-lg:rounded-2xl max-lg:border max-lg:bg-card max-lg:p-6 lg:min-h-[62vh] lg:py-10 max-lg:dark:bg-night-2 ${RULE}`}>
                   <span className="font-display text-7xl font-bold leading-none text-stamp" dir="ltr" aria-hidden="true">
                     0{i + 1}
                   </span>
@@ -845,12 +849,12 @@ export function Home({ ctx }: { ctx: PageContext }) {
       </section>
 
       {/* Earning models, as tickets */}
-      <section aria-labelledby="models" className="py-24">
+      <section aria-labelledby="models" className="py-16 sm:py-24">
         <Container>
           <SectionHead id="models" title={h.modelsTitle} />
-          <ul className="grid gap-5 md:grid-cols-3">
+          <ul className="no-scrollbar max-md:-mx-5 max-md:flex max-md:snap-x max-md:snap-mandatory max-md:gap-4 max-md:overflow-x-auto max-md:px-5 max-md:pb-2 md:grid md:grid-cols-3 md:gap-5">
             {(['per_visit', 'per_service', 'per_amount'] as const).map((k) => (
-              <li key={k} className="reveal">
+              <li key={k} className="reveal max-md:w-[82vw] max-md:max-w-[20rem] max-md:shrink-0 max-md:snap-start">
                 <div className="ticket flex h-full flex-col rounded-[1.5rem] bg-card text-ink dark:bg-night-2 dark:text-chalk">
                   <div className="flex h-[6.5rem] items-center px-7">
                     <ModelVisual kind={k} />
@@ -881,11 +885,11 @@ export function Home({ ctx }: { ctx: PageContext }) {
             <SectionHead id="card" title={h.cardTitle} text={h.cardText} className="mb-10" />
             <ul className={`border-t ${RULE}`}>
               {h.cardPoints.map((p, i) => (
-                <li key={p} className={`reveal flex items-center gap-5 border-b py-5 text-xl font-semibold ${RULE}`}>
-                  <span className="inline-flex size-11 items-center justify-center rounded-full bg-ink text-paper dark:bg-chalk dark:text-night">
-                    <Icon icon={CARD_POINT_ICONS[i]!} className="size-5" />
+                <li key={p} className={`reveal flex items-center gap-3.5 border-b py-4 text-base font-semibold sm:gap-5 sm:py-5 sm:text-xl ${RULE}`}>
+                  <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-ink text-paper sm:size-11 dark:bg-chalk dark:text-night">
+                    <Icon icon={CARD_POINT_ICONS[i]!} className="size-4 sm:size-5" />
                   </span>
-                  {p}
+                  <span>{p}</span>
                 </li>
               ))}
             </ul>
@@ -933,9 +937,9 @@ export function Features({ ctx }: { ctx: PageContext }) {
       </PageHero>
       <section className="py-20" aria-label={c.features.heading}>
         <Container>
-          <ul className={`grid border-s border-t sm:grid-cols-2 lg:grid-cols-4 ${RULE}`}>
+          <ul className={`no-scrollbar max-sm:-mx-5 max-sm:flex max-sm:snap-x max-sm:snap-mandatory max-sm:gap-4 max-sm:overflow-x-auto max-sm:px-5 max-sm:pb-2 sm:grid sm:grid-cols-2 sm:border-s sm:border-t lg:grid-cols-4 ${RULE}`}>
             {items.map(([icon, x], i) => (
-              <li key={x.title} className={`reveal group flex flex-col gap-4 border-b border-e p-7 transition-colors hover:bg-card dark:hover:bg-night-2 ${RULE}`}>
+              <li key={x.title} className={`reveal group flex flex-col gap-4 p-6 transition-colors hover:bg-card max-sm:w-[78vw] max-sm:max-w-[18.5rem] max-sm:shrink-0 max-sm:snap-start max-sm:rounded-2xl max-sm:border max-sm:bg-card sm:border-b sm:border-e sm:p-7 dark:hover:bg-night-2 max-sm:dark:bg-night-2 ${RULE}`}>
                 <div className="flex items-center justify-between">
                   <Icon icon={icon} className="size-7 text-stamp-ink transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110 dark:text-ember" />
                   <span className={`font-mono text-xs ${MUTED}`} dir="ltr">
@@ -1082,10 +1086,10 @@ export function Customers({ ctx }: { ctx: PageContext }) {
     <Shell ctx={ctx} title={t(c.customers.title)} description={t(c.customers.description)}>
       <PageHero kicker={c.nav.customers} title={c.customers.heading} text={t(c.customers.description)} />
       <section className="py-20" aria-label={c.customers.heading}>
-        <Container className="grid items-center gap-16 lg:grid-cols-[1.4fr_1fr]">
-          <ul className={`grid border-t sm:grid-cols-2 sm:gap-x-10 ${RULE}`}>
+        <Container className="grid items-center gap-12 lg:grid-cols-[1.4fr_1fr] lg:gap-16">
+          <ul className={`no-scrollbar max-sm:-mx-5 max-sm:flex max-sm:snap-x max-sm:snap-mandatory max-sm:gap-4 max-sm:overflow-x-auto max-sm:px-5 max-sm:pb-2 sm:grid sm:grid-cols-2 sm:gap-x-10 sm:border-t ${RULE}`}>
             {c.customers.sections.map((s, i) => (
-              <li key={s.title} className={`reveal flex flex-col gap-3 border-b py-8 ${RULE}`}>
+              <li key={s.title} className={`reveal flex flex-col gap-3 max-sm:w-[78vw] max-sm:max-w-[18.5rem] max-sm:shrink-0 max-sm:snap-start max-sm:rounded-2xl max-sm:border max-sm:bg-card max-sm:p-6 sm:border-b sm:py-8 max-sm:dark:bg-night-2 ${RULE}`}>
                 <Icon icon={icons[i] ?? Sparkles} className="size-7 text-stamp-ink dark:text-ember" />
                 <h2 className={`${DISPLAY} text-2xl`}>{s.title}</h2>
                 <p className={MUTED}>{s.text}</p>
@@ -1232,7 +1236,7 @@ export function NotFound({ ctx }: { ctx: PageContext }) {
           </div>
           <h1 className={`${DISPLAY} text-4xl sm:text-5xl`}>{c.notFound.title}</h1>
           <p className={`text-lg ${MUTED}`}>{c.notFound.text}</p>
-          <div className="flex flex-wrap justify-center gap-3">
+          <div className="no-scrollbar max-sm:-mx-5 max-sm:px-5 flex flex-nowrap gap-2.5 self-stretch overflow-x-auto pb-1 sm:flex-wrap sm:justify-center sm:gap-3 sm:self-auto sm:overflow-visible sm:pb-0">
             <Cta href={signupUrl(ctx.locale)} variant="stamp">
               {c.notFound.signup}
             </Cta>
