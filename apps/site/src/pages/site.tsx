@@ -344,7 +344,7 @@ function Head({ ctx, title, description, jsonLd }: { ctx: PageContext; title: st
       {/* Placeholder: the pre-render step puts the theme script here (inline, allowed by its CSP hash). */}
       <meta name="x-theme-script" content="" />
       <meta name="theme-color" content="#f5f5f5" media="(prefers-color-scheme: light)" />
-      <meta name="theme-color" content="#0b0c10" media="(prefers-color-scheme: dark)" />
+      <meta name="theme-color" content="#14161b" media="(prefers-color-scheme: dark)" />
       {INDEXABLE ? null : <meta name="robots" content="noindex, nofollow" />}
       <link rel="canonical" href={abs(ctx.locale, ctx.path)} />
       {LOCALES.map((l) => (

@@ -3,7 +3,7 @@ import { forwardRef, type InputHTMLAttributes, type ReactNode, type SelectHTMLAt
 export const inputClass =
   'block w-full min-h-12 rounded-xl border border-charcoal/15 bg-white px-3 text-base text-charcoal ' +
   'focus-visible:outline-2 focus-visible:outline-brand-500 aria-[invalid=true]:border-danger-600 ' +
-  'disabled:bg-neutral-100 dark:border-white/15 dark:bg-charcoal-soft dark:text-offwhite';
+  'disabled:bg-neutral-100 dark:border-white/12 dark:bg-[#14161b] dark:text-[#f4f4f5] dark:disabled:bg-white/5';
 
 /** Label + control + hint/error, wired for screen readers (plan §21.1). */
 export function Field({
@@ -83,7 +83,7 @@ export function Alert({ tone = 'info', children }: { tone?: Tone; children: Reac
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <section className={`rounded-2xl border border-charcoal/10 bg-white p-4 shadow-xs sm:p-6 dark:border-white/10 dark:bg-charcoal-soft ${className}`}>
+    <section className={`rounded-2xl border border-charcoal/10 bg-white p-4 shadow-xs sm:p-6 dark:border-white/[0.08] dark:bg-charcoal-soft ${className}`}>
       {children}
     </section>
   );

@@ -5,8 +5,8 @@ import { LOCALES, type Locale } from './i18n.js';
 type Variant = 'primary' | 'secondary' | 'danger';
 
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-brand-600 text-white shadow-xs hover:bg-brand-700 active:scale-[0.99]',
-  secondary: 'bg-white/70 text-current ring-1 ring-charcoal/15 hover:bg-white dark:bg-charcoal-soft dark:ring-white/15 dark:hover:bg-white/10',
+  primary: 'bg-brand-600 text-white shadow-xs hover:bg-brand-700 active:scale-[0.99] dark:bg-brand-500 dark:text-[#0b1413] dark:hover:bg-accent-cyan',
+  secondary: 'bg-white/70 text-current ring-1 ring-charcoal/15 hover:bg-white dark:bg-[#252932] dark:ring-white/12 dark:hover:bg-white/12',
   danger: 'bg-danger-600 text-white shadow-xs hover:opacity-90',
 };
 

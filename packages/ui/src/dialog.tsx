@@ -20,7 +20,7 @@ export function Dialog({ title, onClose, children }: { title: ReactNode; onClose
         e.preventDefault();
         onClose();
       }}
-      className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-2xl border border-charcoal/10 bg-white p-0 text-charcoal shadow-xl backdrop:bg-charcoal/60 dark:border-white/10 dark:bg-charcoal-soft dark:text-offwhite"
+      className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-2xl border border-charcoal/10 bg-white p-0 text-charcoal shadow-xl backdrop:bg-charcoal/60 dark:border-white/10 dark:bg-[#252932] dark:text-[#f4f4f5]"
     >
       <div className="flex flex-col gap-4 p-5">
         <h2 id={titleId} className="text-lg font-semibold">
