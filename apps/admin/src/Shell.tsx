@@ -171,57 +171,94 @@ export function Shell() {
   if (me.isError) return <Navigate to="/sign-in" replace />;
   const m = me.data;
   const nav = [
-    { to: '/dashboard', label: t('nav.dashboard'), show: can(m, 'platform:analytics') },
-    { to: '/tenants', label: t('nav.tenants'), show: can(m, 'platform:tenants:read') },
-    { to: '/subscriptions', label: t('nav.subscriptions'), show: canBilling(m) },
-    { to: '/payments', label: t('nav.payments'), show: canBilling(m) },
-    { to: '/invoices', label: t('nav.invoices'), show: canBilling(m) },
-    { to: '/plans', label: t('nav.plans'), show: canPlans(m) },
-    { to: '/categories', label: t('nav.categories'), show: can(m, 'platform:categories') },
-    { to: '/loyalty-monitor', label: t('nav.monitor'), show: can(m, 'platform:analytics') },
-    { to: '/approvals', label: t('nav.approvals'), show: can(m, 'platform:approvals') },
-    { to: '/support', label: t('nav.support'), show: can(m, 'platform:support_actions') },
-    { to: '/users', label: t('nav.users'), show: can(m, 'platform:users') },
-    { to: '/audit', label: t('nav.audit'), show: can(m, 'platform:audit') },
-    { to: '/operations', label: t('nav.operations'), show: can(m, 'platform:wallet_health') },
-    { to: '/config', label: t('nav.config'), show: can(m, 'platform:config') },
+    { to: '/dashboard', label: t('nav.dashboard'), show: can(m, 'platform:analytics'), icon: 'M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z' },
+    { to: '/tenants', label: t('nav.tenants'), show: can(m, 'platform:tenants:read'), icon: 'M3 21h18M5 21V7l8-4v18M19 21V11l-6-4' },
+    { to: '/subscriptions', label: t('nav.subscriptions'), show: canBilling(m), icon: 'M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6' },
+    { to: '/payments', label: t('nav.payments'), show: canBilling(m), icon: 'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7zM3 10h18' },
+    { to: '/invoices', label: t('nav.invoices'), show: canBilling(m), icon: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h6' },
+    { to: '/plans', label: t('nav.plans'), show: canPlans(m), icon: 'M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14 2 9.27l6.91-1.01L12 2z' },
+    { to: '/categories', label: t('nav.categories'), show: can(m, 'platform:categories'), icon: 'M4 6h16M4 12h16M4 18h10' },
+    { to: '/loyalty-monitor', label: t('nav.monitor'), show: can(m, 'platform:analytics'), icon: 'M22 12h-4l-3 9L9 3l-3 9H2' },
+    { to: '/approvals', label: t('nav.approvals'), show: can(m, 'platform:approvals'), icon: 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11' },
+    { to: '/support', label: t('nav.support'), show: can(m, 'platform:support_actions'), icon: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z' },
+    { to: '/users', label: t('nav.users'), show: can(m, 'platform:users'), icon: 'M16 19v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M9.5 9a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z' },
+    { to: '/audit', label: t('nav.audit'), show: can(m, 'platform:audit'), icon: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z' },
+    { to: '/operations', label: t('nav.operations'), show: can(m, 'platform:wallet_health'), icon: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z' },
+    { to: '/config', label: t('nav.config'), show: can(m, 'platform:config'), icon: 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6' },
   ].filter((n) => n.show);
   return (
     <MeContext.Provider value={me.data}>
-      <div className="flex min-h-dvh flex-col">
-        <header className="flex flex-wrap items-center justify-between gap-3 bg-charcoal px-6 py-3 text-offwhite">
-          <PerkorvaLogo wordmark={t('app.title')} markClassName="size-7 text-accent-cyan" accentDot />
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="rounded-lg bg-white/10 px-2.5 py-1 text-xs text-white/80">
-              {me.data.user.email} · {me.data.platformRoles.map((r) => t(`roles.${r}`)).join(', ')}
-            </span>
-            <LanguageSwitcher />
-            <ThemeToggle />
-            <button type="button" className="min-h-12 rounded-xl px-3 text-sm text-white/80 transition hover:bg-white/10 hover:text-white" onClick={() => logout.mutate()}>
-              {t('nav.signOut')}
-            </button>
+      <div className="flex min-h-dvh flex-col lg:flex-row">
+        <aside className="hidden w-64 shrink-0 flex-col border-e border-white/10 bg-charcoal text-offwhite lg:flex">
+          <div className="border-b border-white/10 p-5">
+            <PerkorvaLogo wordmark={t('app.title')} markClassName="size-7 text-accent-cyan" accentDot />
           </div>
-        </header>
-        <nav aria-label={t('nav.main')} className="flex gap-1 overflow-x-auto border-b border-charcoal/10 bg-white px-4 py-1.5 dark:border-white/10 dark:bg-charcoal-soft">
-          {nav.map((n) => (
-            <NavLink
-              key={n.to}
-              to={n.to}
-              className={({ isActive }) =>
-                `min-h-12 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-sm font-medium transition flex items-center ${
-                  isActive
-                    ? 'bg-brand-50 text-brand-700 dark:bg-white/10 dark:text-accent-cyan'
-                    : 'text-neutral-600 hover:bg-charcoal/5 hover:text-charcoal dark:text-neutral-300 dark:hover:bg-white/5 dark:hover:text-white'
-                }`
-              }
-            >
-              {n.label}
-            </NavLink>
-          ))}
-        </nav>
-        <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-6">
-          {nav.length ? <Outlet /> : <Alert tone="info">{t('app.noScreens')}</Alert>}
-        </main>
+          <nav aria-label={t('nav.main')} className="flex flex-1 flex-col gap-1 overflow-y-auto p-3">
+            {nav.map((n) => (
+              <NavLink
+                key={n.to}
+                to={n.to}
+                className={({ isActive }) =>
+                  `flex min-h-11 items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
+                    isActive
+                      ? 'bg-white/10 text-accent-cyan shadow-xs ring-1 ring-accent-cyan/25'
+                      : 'text-white/75 hover:bg-white/5 hover:text-white'
+                  }`
+                }
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="size-4 shrink-0" aria-hidden="true">
+                  <path d={n.icon} />
+                </svg>
+                <span className="truncate">{n.label}</span>
+              </NavLink>
+            ))}
+          </nav>
+          <div className="border-t border-white/10 p-4 text-xs text-white/70">
+            <p className="truncate font-medium text-white">{me.data.user.email}</p>
+            <p className="truncate">{me.data.platformRoles.map((r) => t(`roles.${r}`)).join(', ')}</p>
+          </div>
+        </aside>
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-charcoal/10 bg-charcoal px-6 py-3 text-offwhite lg:bg-white/90 lg:text-charcoal lg:backdrop-blur dark:border-white/10 lg:dark:bg-charcoal-soft/90 lg:dark:text-offwhite">
+            <div className="lg:hidden">
+              <PerkorvaLogo wordmark={t('app.title')} markClassName="size-7 text-accent-cyan" accentDot />
+            </div>
+            <span className="hidden text-xs font-semibold uppercase tracking-widest text-neutral-500 lg:inline dark:text-neutral-400">
+              {me.data.platformRoles.map((r) => t(`roles.${r}`)).join(' · ')}
+            </span>
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="rounded-lg bg-current/10 px-2.5 py-1 text-xs font-medium lg:hidden">
+                {me.data.user.email}
+              </span>
+              <LanguageSwitcher />
+              <ThemeToggle />
+              <button type="button" className="min-h-12 rounded-xl px-3 text-sm font-medium opacity-80 transition hover:bg-current/10 hover:opacity-100" onClick={() => logout.mutate()}>
+                {t('nav.signOut')}
+              </button>
+            </div>
+          </header>
+          <nav aria-label={t('nav.main')} className="flex gap-1 overflow-x-auto border-b border-charcoal/10 bg-white px-4 py-1.5 lg:hidden dark:border-white/10 dark:bg-charcoal-soft">
+            {nav.map((n) => (
+              <NavLink
+                key={n.to}
+                to={n.to}
+                className={({ isActive }) =>
+                  `min-h-12 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-sm font-medium transition flex items-center ${
+                    isActive
+                      ? 'bg-brand-50 text-brand-700 dark:bg-white/10 dark:text-accent-cyan'
+                      : 'text-neutral-600 hover:bg-charcoal/5 hover:text-charcoal dark:text-neutral-300 dark:hover:bg-white/5 dark:hover:text-white'
+                  }`
+                }
+              >
+                {n.label}
+              </NavLink>
+            ))}
+          </nav>
+          <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
+            {nav.length ? <Outlet /> : <Alert tone="info">{t('app.noScreens')}</Alert>}
+          </main>
+        </div>
       </div>
     </MeContext.Provider>
   );

@@ -294,24 +294,29 @@ export function Services() {
         </Card>
       ) : null}
       {all.some((s) => s.status === 'archived') ? <Checkbox label={t('services.showArchived')} checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} /> : null}
-      <ul className="flex flex-col gap-3">
+      <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {visible.map((s) => (
-          <li key={s.id}>
-            <Card>
+          <li key={s.id} className={editing === s.id ? 'md:col-span-2' : ''}>
+            <Card className="flex h-full flex-col justify-between">
               {editing === s.id ? (
                 <ServiceForm service={s} defs={defs} roster={activeRoster} onDone={() => setEditing(null)} />
               ) : (
-                <div className="flex flex-col gap-2">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <p className="font-semibold">
-                        {s.name} {s.status === 'archived' ? <Badge>{t('services.archived')}</Badge> : null}{' '}
+                <div className="flex flex-col gap-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-base font-bold tracking-tight">{s.name}</p>
+                        {s.status === 'archived' ? <Badge>{t('services.archived')}</Badge> : null}
                         {s.detailsIncomplete ? <Badge tone="warning">{t('services.incomplete')}</Badge> : null}
-                      </p>
-                      <p className="text-sm text-neutral-600 dark:text-neutral-400">
-                        <span dir="ltr">{priceLabel(t, i18n.language, s)}</span>
-                        {hasDuration && s.durationMinutes ? ` · ${t('services.minutes', { count: s.durationMinutes })}` : ''}
-                      </p>
+                      </div>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm">
+                        <span className="inline-flex items-center rounded-lg bg-brand-50 px-2.5 py-0.5 font-semibold text-brand-700 dark:bg-accent-cyan/15 dark:text-accent-cyan" dir="ltr">
+                          {priceLabel(t, i18n.language, s)}
+                        </span>
+                        {hasDuration && s.durationMinutes ? (
+                          <span className="text-xs font-medium text-neutral-500">{t('services.minutes', { count: s.durationMinutes })}</span>
+                        ) : null}
+                      </div>
                     </div>
                     {manage ? (
                       <Button variant="secondary" onClick={() => setEditing(s.id)}>
@@ -319,7 +324,7 @@ export function Services() {
                       </Button>
                     ) : null}
                   </div>
-                  <div className="flex flex-wrap gap-1">
+                  <div className="flex flex-wrap gap-1.5">
                     {defs
                       .filter((def) => s.attributes[def.key] !== undefined && s.attributes[def.key] !== null)
                       .map((def) => (

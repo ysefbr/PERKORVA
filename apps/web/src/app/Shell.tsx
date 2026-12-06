@@ -44,87 +44,152 @@ export function Shell() {
   if (d.tenant.status === 'pending' && d.membership.role === 'owner' && !inOnboarding) return <Navigate to={`/t/${slug}/onboarding`} replace />;
 
   const nav = [
-    { to: `/t/${slug}`, label: t('nav.home'), end: true, show: true },
-    { to: `/t/${slug}/scan`, label: t('nav.scan'), end: true, show: can(d, 'qr:resolve') },
-    { to: `/t/${slug}/customers`, label: t('nav.customers'), end: false, show: can(d, 'customers:read') },
-    { to: `/t/${slug}/visits`, label: t('nav.visits'), end: true, show: can(d, 'visits:read') },
-    { to: `/t/${slug}/rewards`, label: t('nav.rewards'), end: true, show: can(d, 'customers:read') },
-    { to: `/t/${slug}/loyalty`, label: t('nav.loyalty'), end: true, show: can(d, 'loyalty:read') },
-    { to: `/t/${slug}/services`, label: t('nav.services'), end: true, show: can(d, 'catalog:read') },
-    { to: `/t/${slug}/team`, label: t('nav.team'), end: true, show: can(d, 'staff:read') },
-    { to: `/t/${slug}/settings/locations`, label: t('nav.locations'), end: false, show: can(d, 'branches:manage') },
-    { to: `/t/${slug}/settings`, label: t('nav.settings'), end: true, show: can(d, 'tenant:update') },
-    { to: `/t/${slug}/audit`, label: t('nav.audit'), end: true, show: can(d, 'audit:read') },
-    { to: `/t/${slug}/billing`, label: t('nav.billing'), end: false, show: can(d, 'billing:read') },
+    { to: `/t/${slug}`, label: t('nav.home'), end: true, show: true, icon: 'M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z' },
+    { to: `/t/${slug}/scan`, label: t('nav.scan'), end: true, show: can(d, 'qr:resolve'), icon: 'M4 7V4h3M17 4h3v3M4 17v3h3M17 20h3v-3M8 12h8' },
+    { to: `/t/${slug}/customers`, label: t('nav.customers'), end: false, show: can(d, 'customers:read'), icon: 'M16 19v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M9.5 9a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM21 19v-2a3.5 3.5 0 0 0-2.5-3.35M16 3.13a3.5 3.5 0 0 1 0 6.74' },
+    { to: `/t/${slug}/visits`, label: t('nav.visits'), end: true, show: can(d, 'visits:read'), icon: 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11' },
+    { to: `/t/${slug}/rewards`, label: t('nav.rewards'), end: true, show: can(d, 'customers:read'), icon: 'M20 12v10H4V12M2 7h20v5H2V7zM12 22V7M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z' },
+    { to: `/t/${slug}/loyalty`, label: t('nav.loyalty'), end: true, show: can(d, 'loyalty:read'), icon: 'M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14 2 9.27l6.91-1.01L12 2z' },
+    { to: `/t/${slug}/services`, label: t('nav.services'), end: true, show: can(d, 'catalog:read'), icon: 'M4 6h16M4 12h16M4 18h10' },
+    { to: `/t/${slug}/team`, label: t('nav.team'), end: true, show: can(d, 'staff:read'), icon: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21v-1a6 6 0 0 1 12 0v1' },
+    { to: `/t/${slug}/settings/locations`, label: t('nav.locations'), end: false, show: can(d, 'branches:manage'), icon: 'M12 21s7-5.33 7-11a7 7 0 1 0-14 0c0 5.67 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z' },
+    { to: `/t/${slug}/settings`, label: t('nav.settings'), end: true, show: can(d, 'tenant:update'), icon: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.78 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z' },
+    { to: `/t/${slug}/audit`, label: t('nav.audit'), end: true, show: can(d, 'audit:read'), icon: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h6' },
+    { to: `/t/${slug}/billing`, label: t('nav.billing'), end: false, show: can(d, 'billing:read'), icon: 'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7zM3 10h18' },
   ].filter((n) => n.show && !inOnboarding);
 
+  const brandBlock = (
+    <div className="flex items-center gap-3">
+      {d.tenant.branding.logoUrl ? (
+        <img src={d.tenant.branding.logoUrl} alt={d.tenant.name} className="size-10 shrink-0 rounded-xl bg-white/10 object-cover ring-1 ring-white/15" />
+      ) : (
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-accent-cyan">
+          <PerkorvaMark className="size-6" />
+        </div>
+      )}
+      <div className="min-w-0">
+        <div className="flex items-center gap-1.5">
+          <p className="truncate font-semibold tracking-tight">{d.tenant.name}</p>
+          <CategoryIcon iconKey={d.category.iconKey} className="size-3.5 shrink-0 text-accent-cyan" />
+        </div>
+        <p className="truncate text-xs text-white/65">{d.category.name}</p>
+      </div>
+    </div>
+  );
+
   return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="flex flex-wrap items-center justify-between gap-3 bg-charcoal px-4 py-3 text-offwhite sm:px-6">
-        <div className="flex items-center gap-3">
-          {d.tenant.branding.logoUrl ? (
-            <img src={d.tenant.branding.logoUrl} alt={d.tenant.name} className="size-10 rounded-xl bg-white/10 object-cover" />
-          ) : (
-            <div className="flex size-10 items-center justify-center rounded-xl bg-white/10 text-accent-cyan">
-              <PerkorvaMark className="size-6" />
-            </div>
-          )}
-          <div>
-            <div className="flex items-center gap-2">
-              <p className="font-semibold tracking-tight">{d.tenant.name}</p>
-              <CategoryIcon iconKey={d.category.iconKey} className="size-4 text-accent-cyan" />
-            </div>
-            <p className="text-xs text-white/70">{d.category.name}</p>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          {(me.data?.memberships.length ?? 0) > 1 ? (
-            <select
-              aria-label={t('nav.switchBusiness')}
-              className="min-h-12 rounded-xl border border-white/20 bg-charcoal-soft px-2.5 text-sm text-offwhite"
-              value={slug}
-              onChange={(e) => void navigate(`/t/${e.target.value}`)}
-            >
-              {me.data!.memberships.map((m) => (
-                <option key={m.slug} value={m.slug}>
-                  {m.tenantName}
-                </option>
-              ))}
-            </select>
-          ) : null}
-          <LanguageSwitcher />
-          <ThemeToggle />
-          <button type="button" className="min-h-12 rounded-xl px-3 text-sm text-white/80 transition hover:bg-white/10 hover:text-white" onClick={() => logout.mutate()}>
-            {t('nav.signOut')}
-          </button>
-        </div>
-      </header>
+    <div className="flex min-h-dvh flex-col lg:flex-row">
+      {/* Desktop Sidebar */}
       {nav.length > 1 ? (
-        <nav aria-label={t('nav.main')} className="flex gap-1 overflow-x-auto border-b border-charcoal/10 bg-white px-3 py-1.5 dark:border-white/10 dark:bg-charcoal-soft">
-          {nav.map((n) => (
-            <NavLink
-              key={n.to}
-              to={n.to}
-              end={n.end}
-              className={({ isActive }) =>
-                `min-h-12 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-sm font-medium transition flex items-center ${
-                  isActive
-                    ? 'bg-brand-50 text-brand-700 dark:bg-white/10 dark:text-accent-cyan'
-                    : 'text-neutral-600 hover:bg-charcoal/5 hover:text-charcoal dark:text-neutral-300 dark:hover:bg-white/5 dark:hover:text-white'
-                }`
-              }
-            >
-              {n.label}
-            </NavLink>
-          ))}
-        </nav>
+        <aside className="hidden w-64 shrink-0 flex-col border-e border-white/10 bg-charcoal text-offwhite lg:flex">
+          <div className="border-b border-white/10 p-5">{brandBlock}</div>
+          <nav aria-label={t('nav.main')} className="flex flex-1 flex-col gap-1 overflow-y-auto p-3">
+            {nav.map((n) => (
+              <NavLink
+                key={n.to}
+                to={n.to}
+                end={n.end}
+                className={({ isActive }) =>
+                  `flex min-h-11 items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
+                    isActive
+                      ? 'bg-white/10 text-accent-cyan shadow-xs ring-1 ring-accent-cyan/25'
+                      : 'text-white/75 hover:bg-white/5 hover:text-white'
+                  }`
+                }
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="size-4 shrink-0" aria-hidden="true">
+                  <path d={n.icon} />
+                </svg>
+                <span className="truncate">{n.label}</span>
+              </NavLink>
+            ))}
+          </nav>
+          {(me.data?.memberships.length ?? 0) > 1 ? (
+            <div className="border-t border-white/10 p-3">
+              <select
+                aria-label={t('nav.switchBusiness')}
+                className="min-h-11 w-full rounded-xl border border-white/15 bg-charcoal-soft px-3 text-sm text-offwhite"
+                value={slug}
+                onChange={(e) => void navigate(`/t/${e.target.value}`)}
+              >
+                {me.data!.memberships.map((m) => (
+                  <option key={m.slug} value={m.slug}>
+                    {m.tenantName}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
+        </aside>
       ) : null}
-      <OfflineBanner />
-      <StatusBanner details={d} />
-      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-6">
-        <Outlet context={d} />
-      </main>
-      <LegalLinks siteUrl={SITE_URL} locale={i18nLocale()} className="mx-auto px-4 pb-4" />
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Top bar (mobile brand + desktop utilities) */}
+        <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-charcoal/10 bg-charcoal px-4 py-3 text-offwhite lg:bg-white/90 lg:px-6 lg:text-charcoal lg:backdrop-blur dark:border-white/10 lg:dark:bg-charcoal-soft/90 lg:dark:text-offwhite">
+          <div className="lg:hidden">{brandBlock}</div>
+          <div className="hidden items-center gap-2 lg:flex">
+            {nav.length <= 1 ? brandBlock : <span className="text-xs font-semibold uppercase tracking-widest text-neutral-500 dark:text-neutral-400">PERKORVA · {d.tenant.slug}</span>}
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {can(d, 'qr:resolve') && !inOnboarding ? (
+              <NavLink
+                to={`/t/${slug}/scan`}
+                className="hidden min-h-10 items-center gap-2 rounded-xl bg-brand-600 px-3.5 text-sm font-medium text-white shadow-xs transition hover:bg-brand-700 sm:inline-flex"
+              >
+                {t('nav.scan')}
+              </NavLink>
+            ) : null}
+            {(me.data?.memberships.length ?? 0) > 1 ? (
+              <select
+                aria-label={t('nav.switchBusiness')}
+                className="min-h-12 rounded-xl border border-current/20 bg-transparent px-2.5 text-sm lg:hidden"
+                value={slug}
+                onChange={(e) => void navigate(`/t/${e.target.value}`)}
+              >
+                {me.data!.memberships.map((m) => (
+                  <option key={m.slug} value={m.slug}>
+                    {m.tenantName}
+                  </option>
+                ))}
+              </select>
+            ) : null}
+            <LanguageSwitcher />
+            <ThemeToggle />
+            <button type="button" className="min-h-12 rounded-xl px-3 text-sm font-medium opacity-80 transition hover:bg-current/10 hover:opacity-100" onClick={() => logout.mutate()}>
+              {t('nav.signOut')}
+            </button>
+          </div>
+        </header>
+
+        {/* Mobile horizontal nav */}
+        {nav.length > 1 ? (
+          <nav aria-label={t('nav.main')} className="flex gap-1 overflow-x-auto border-b border-charcoal/10 bg-white px-3 py-1.5 lg:hidden dark:border-white/10 dark:bg-charcoal-soft">
+            {nav.map((n) => (
+              <NavLink
+                key={n.to}
+                to={n.to}
+                end={n.end}
+                className={({ isActive }) =>
+                  `flex min-h-12 items-center whitespace-nowrap rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
+                    isActive
+                      ? 'bg-brand-50 text-brand-700 dark:bg-white/10 dark:text-accent-cyan'
+                      : 'text-neutral-600 hover:bg-charcoal/5 hover:text-charcoal dark:text-neutral-300 dark:hover:bg-white/5 dark:hover:text-white'
+                  }`
+                }
+              >
+                {n.label}
+              </NavLink>
+            ))}
+          </nav>
+        ) : null}
+
+        <OfflineBanner />
+        <StatusBanner details={d} />
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
+          <Outlet context={d} />
+        </main>
+        <LegalLinks siteUrl={SITE_URL} locale={i18nLocale()} className="mx-auto px-4 pb-6" />
+      </div>
     </div>
   );
 }

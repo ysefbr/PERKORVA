@@ -39,7 +39,8 @@ export function VisitsChart({ series, title, unit }: { series: SeriesPoint[]; ti
       <figcaption className="font-semibold">{title}</figcaption>
       <div className="relative">
         <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={title} onPointerLeave={() => setHover(null)}>
-          <line x1={0} x2={W} y1={H - PAD_BOTTOM} y2={H - PAD_BOTTOM} className="stroke-neutral-300 dark:stroke-neutral-600" strokeWidth={1} />
+          <line x1={0} x2={W} y1={PAD_TOP + plotH / 2} y2={PAD_TOP + plotH / 2} className="stroke-charcoal/10 dark:stroke-white/10" strokeDasharray="4 4" strokeWidth={1} />
+          <line x1={0} x2={W} y1={H - PAD_BOTTOM} y2={H - PAD_BOTTOM} className="stroke-charcoal/20 dark:stroke-white/20" strokeWidth={1} />
           <text x={W} y={PAD_TOP + 4} textAnchor="end" className="fill-neutral-500 text-[11px]">
             {max}
           </text>
@@ -59,7 +60,7 @@ export function VisitsChart({ series, title, unit }: { series: SeriesPoint[]; ti
               >
                 {/* hit target: the whole slot, taller than the mark */}
                 <rect x={i * slot} y={0} width={slot} height={H - PAD_BOTTOM} fill="transparent" />
-                {s.visits > 0 ? <path d={column(x, bar, H - PAD_BOTTOM - bh, bh)} className={`fill-brand-600 dark:fill-brand-500 ${hover !== null && hover !== i ? 'opacity-60' : ''}`} /> : null}
+                {s.visits > 0 ? <path d={column(x, bar, H - PAD_BOTTOM - bh, bh)} className={`fill-brand-600 transition dark:fill-accent-cyan ${hover !== null && hover !== i ? 'opacity-50' : ''}`} /> : null}
                 {i % 7 === 0 || i === series.length - 1 ? (
                   <text x={i * slot + slot / 2} y={H - 4} textAnchor="middle" className="fill-neutral-500 text-[11px]">
                     {day(s.bucket)}
@@ -70,7 +71,7 @@ export function VisitsChart({ series, title, unit }: { series: SeriesPoint[]; ti
           })}
         </svg>
         {h ? (
-          <div role="tooltip" className="pointer-events-none absolute top-0 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm shadow-sm dark:border-neutral-700 dark:bg-neutral-900" style={{ insetInlineStart: `${Math.min(80, ((hover! + 0.5) / series.length) * 100)}%` }}>
+          <div role="tooltip" className="pointer-events-none absolute top-0 rounded-xl border border-white/10 bg-charcoal px-3 py-2 text-xs text-offwhite shadow-md" style={{ insetInlineStart: `${Math.min(80, ((hover! + 0.5) / series.length) * 100)}%` }}>
             <p>
               <strong>{h.visits}</strong> {t('dashboard.visitsWord')}
             </p>

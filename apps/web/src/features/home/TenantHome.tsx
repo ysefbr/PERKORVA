@@ -1,4 +1,4 @@
-import { Alert, Card, Select, Skeleton } from '@lp/ui';
+import { Alert, Badge, Card, Select, Skeleton } from '@lp/ui';
 import { formatMillimes } from '@lp/contracts/money';
 import { useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
@@ -13,19 +13,19 @@ import { VisitsChart, type SeriesPoint } from './VisitsChart.js';
 import { AdvancedAnalytics } from './AdvancedAnalytics.js';
 
 /** B-03 Dashboard (`/t/:slug`, analytics:read). Staff-role users land on the scanner. */
-function Tile({ title, children }: { title: string; children: ReactNode }) {
+function Tile({ title, badge, children }: { title: string; badge?: ReactNode; children: ReactNode }) {
   return (
-    <Card className="relative flex flex-col gap-1 overflow-hidden">
-      <div className="mb-1 flex items-center justify-between gap-2">
-        <h2 className="text-xs font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">{title}</h2>
-        <span className="size-2 rounded-full bg-brand-600 dark:bg-accent-cyan" aria-hidden="true" />
+    <Card className="relative flex flex-col justify-between gap-2 overflow-hidden">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">{title}</h2>
+        {badge ?? <span className="size-2 rounded-full bg-brand-600 dark:bg-accent-cyan" aria-hidden="true" />}
       </div>
       {children}
     </Card>
   );
 }
 
-const Big = ({ n }: { n: number }) => <p className="text-3xl font-bold tracking-tight">{n.toLocaleString()}</p>;
+const Big = ({ n }: { n: number }) => <p className="text-3xl font-bold tracking-tight tabular-nums">{n.toLocaleString()}</p>;
 
 export function TenantHome() {
   const { t, i18n } = useTranslation();
@@ -62,8 +62,25 @@ export function TenantHome() {
   const time = (iso: string) => new Date(iso).toLocaleString(i18n.language, { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' });
 
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold">{d.tenant.name}</h1>
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-widest text-brand-700 dark:text-accent-cyan">{d.category.name}</p>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{d.tenant.name}</h1>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {can(d, 'qr:resolve') ? (
+            <Link to={`/t/${slug}/scan`} className="inline-flex min-h-11 items-center rounded-xl bg-brand-600 px-4 text-sm font-medium text-white shadow-xs transition hover:bg-brand-700">
+              {t('dashboard.openScanner')}
+            </Link>
+          ) : null}
+          {can(d, 'customers:create') ? (
+            <Link to={`/t/${slug}/customers/new`} className="inline-flex min-h-11 items-center rounded-xl border border-charcoal/15 bg-white px-4 text-sm font-medium transition hover:bg-charcoal/5 dark:border-white/15 dark:bg-charcoal-soft dark:hover:bg-white/10">
+              {t('home.nextCustomer')}
+            </Link>
+          ) : null}
+        </div>
+      </div>
       {d.tenant.onboardingStep !== 'done' && d.membership.role === 'owner' ? (
         <Alert tone="info">
           {t('home.finishSetup')}{' '}
@@ -100,28 +117,39 @@ export function TenantHome() {
               </div>
             </Card>
           ) : null}
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Tile title={t('dashboard.today')}>
-              <Big n={o.visitsToday} />
-              <p className="text-sm">{t('dashboard.visitsWord')}</p>
-              <p className="text-sm text-neutral-500">{trend === 0 ? t('dashboard.sameAsLastWeek') : t(trend > 0 ? 'dashboard.upVsLastWeek' : 'dashboard.downVsLastWeek', { n: Math.abs(trend) })}</p>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Tile
+              title={t('dashboard.today')}
+              badge={trend !== 0 ? <Badge tone={trend > 0 ? 'success' : 'warning'}>{trend > 0 ? `+${trend}` : trend}</Badge> : undefined}
+            >
+              <div>
+                <Big n={o.visitsToday} />
+                <p className="text-xs font-medium text-neutral-500">{t('dashboard.visitsWord')}</p>
+              </div>
+              <p className="text-xs text-neutral-500">{trend === 0 ? t('dashboard.sameAsLastWeek') : t(trend > 0 ? 'dashboard.upVsLastWeek' : 'dashboard.downVsLastWeek', { n: Math.abs(trend) })}</p>
             </Tile>
             <Tile title={t('dashboard.month')}>
-              <Big n={o.visitsMonth} />
-              <p className="text-sm">{t('dashboard.visitsWord')}</p>
-              <p className="text-sm text-neutral-500">
+              <div>
+                <Big n={o.visitsMonth} />
+                <p className="text-xs font-medium text-neutral-500">{t('dashboard.visitsWord')}</p>
+              </div>
+              <p className="text-xs text-neutral-500">
                 {o.pointsMonth.toLocaleString()} {unit}
               </p>
             </Tile>
-            <Tile title={t('nav.customers')}>
+            <Tile title={t('nav.customers')} badge={o.newCustomers30d > 0 ? <Badge tone="brand">+{o.newCustomers30d}</Badge> : undefined}>
               <Big n={o.customers} />
-              <p className="text-sm text-neutral-500">{t('dashboard.new30', { n: o.newCustomers30d })}</p>
-              {o.retention90d !== null ? <p className="text-sm text-neutral-500">{t('dashboard.retention', { pct: Math.round(o.retention90d * 100) })}</p> : null}
+              <div className="flex flex-col gap-0.5 text-xs text-neutral-500">
+                <p>{t('dashboard.new30', { n: o.newCustomers30d })}</p>
+                {o.retention90d !== null ? <p>{t('dashboard.retention', { pct: Math.round(o.retention90d * 100) })}</p> : null}
+              </div>
             </Tile>
             <Tile title={t('nav.rewards')}>
-              <Big n={o.rewardsAvailable} />
-              <p className="text-sm">{t('dashboard.available')}</p>
-              <p className="text-sm text-neutral-500">{t('dashboard.redeemed30', { n: o.rewardsRedeemed30d })}</p>
+              <div>
+                <Big n={o.rewardsAvailable} />
+                <p className="text-xs font-medium text-neutral-500">{t('dashboard.available')}</p>
+              </div>
+              <p className="text-xs text-neutral-500">{t('dashboard.redeemed30', { n: o.rewardsRedeemed30d })}</p>
             </Tile>
           </div>
           <Card className="flex flex-col gap-2">
@@ -141,14 +169,20 @@ export function TenantHome() {
             {series.isError ? <Alert tone="danger">{errorMessage(t, series.error)}</Alert> : null}
             {series.data ? <VisitsChart series={series.data.series} title={t('dashboard.chartTitle')} unit={unit} /> : null}
           </Card>
-          <div className="grid gap-3 lg:grid-cols-2">
-            <Card className="flex flex-col gap-2">
-              <h2 className="font-semibold">{t('dashboard.recent')}</h2>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Card className="flex flex-col gap-3">
+              <div className="flex items-center justify-between">
+                <h2 className="font-semibold tracking-tight">{t('dashboard.recent')}</h2>
+                <Link className="text-xs font-medium text-brand-700 hover:underline dark:text-accent-cyan" to={`/t/${slug}/visits`}>
+                  {t('nav.visits')}
+                </Link>
+              </div>
               {activity.length ? (
-                <ul className="flex flex-col gap-1 text-sm">
+                <ul className="divide-y divide-charcoal/10 text-sm dark:divide-white/10">
                   {activity.map((a) => (
-                    <li key={a.key}>
-                      <span className="text-neutral-500">{time(a.at)}</span> {a.text}
+                    <li key={a.key} className="flex flex-col gap-0.5 py-2.5 first:pt-0 last:pb-0">
+                      <span className="text-xs font-medium text-neutral-500">{time(a.at)}</span>
+                      <span>{a.text}</span>
                     </li>
                   ))}
                 </ul>
@@ -156,31 +190,34 @@ export function TenantHome() {
                 <p className="text-sm text-neutral-500">{t('dashboard.noActivity')}</p>
               )}
             </Card>
-            <Card className="flex flex-col gap-2">
-              <h2 className="font-semibold">{t('dashboard.attention')}</h2>
-              <ul className="flex flex-col gap-1 text-sm">
+            <Card className="flex flex-col gap-3">
+              <h2 className="font-semibold tracking-tight">{t('dashboard.attention')}</h2>
+              <ul className="divide-y divide-charcoal/10 text-sm dark:divide-white/10">
                 {o.pendingReviews ? (
-                  <li>
-                    <Link className="underline" to={`/t/${slug}/visits?tab=review`}>
-                      {t('dashboard.pendingReviews', { n: o.pendingReviews })}
+                  <li className="py-2.5 first:pt-0 last:pb-0">
+                    <Link className="flex items-center justify-between font-medium text-brand-700 hover:underline dark:text-accent-cyan" to={`/t/${slug}/visits?tab=review`}>
+                      <span>{t('dashboard.pendingReviews', { n: o.pendingReviews })}</span>
+                      <Badge tone="warning">{o.pendingReviews}</Badge>
                     </Link>
                   </li>
                 ) : null}
                 {o.rewardsExpiring7d ? (
-                  <li>
-                    <Link className="underline" to={`/t/${slug}/rewards`}>
-                      {t('dashboard.expiring', { n: o.rewardsExpiring7d })}
+                  <li className="py-2.5 first:pt-0 last:pb-0">
+                    <Link className="flex items-center justify-between font-medium hover:underline" to={`/t/${slug}/rewards`}>
+                      <span>{t('dashboard.expiring', { n: o.rewardsExpiring7d })}</span>
+                      <Badge tone="neutral">{o.rewardsExpiring7d}</Badge>
                     </Link>
                   </li>
                 ) : null}
                 {o.inactiveCustomers ? (
-                  <li>
-                    <Link className="underline" to={`/t/${slug}/customers`}>
-                      {t('dashboard.inactive', { n: o.inactiveCustomers, days: o.inactiveDays })}
+                  <li className="py-2.5 first:pt-0 last:pb-0">
+                    <Link className="flex items-center justify-between font-medium hover:underline" to={`/t/${slug}/customers`}>
+                      <span>{t('dashboard.inactive', { n: o.inactiveCustomers, days: o.inactiveDays })}</span>
+                      <Badge tone="neutral">{o.inactiveCustomers}</Badge>
                     </Link>
                   </li>
                 ) : null}
-                {o.writeOffsMonth ? <li>{t('dashboard.writeOffs', { n: o.writeOffsMonth })}</li> : null}
+                {o.writeOffsMonth ? <li className="py-2.5 first:pt-0 last:pb-0">{t('dashboard.writeOffs', { n: o.writeOffsMonth })}</li> : null}
                 {!o.pendingReviews && !o.rewardsExpiring7d && !o.inactiveCustomers && !o.writeOffsMonth ? <li className="text-neutral-500">{t('dashboard.allGood')}</li> : null}
               </ul>
             </Card>
