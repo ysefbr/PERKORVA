@@ -1,12 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { SLUG } from '@lp/contracts';
-import { Alert, Button, CategoryIcon, Field, Input, LanguageSwitcher, Select, Spinner } from '@lp/ui';
+import { Alert, Button, CategoryIcon, Field, Input, LanguageSwitcher, Select, Spinner, ThemeToggle } from '@lp/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { z } from 'zod';
+import { SignOutButton } from '../app/guards.js';
 import { api, isApiError } from '../lib/api.js';
 import { applyServerErrors, errorMessage, slugify } from '../lib/forms.js';
 import { keys, useCategories } from '../lib/queries.js';
@@ -22,7 +23,11 @@ function Frame({ children }: { children: React.ReactNode }) {
         <Link to="/" className="text-sm underline">
           {t('common.home')}
         </Link>
-        <LanguageSwitcher />
+        <div className="flex flex-wrap items-center gap-2">
+          <LanguageSwitcher />
+          <ThemeToggle />
+          <SignOutButton />
+        </div>
       </div>
       {children}
     </main>

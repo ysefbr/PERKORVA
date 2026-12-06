@@ -4,12 +4,12 @@ import i18next from 'i18next';
 /** Public website (P15) for the legal links; unset until DEC-02. */
 const SITE_URL = import.meta.env.VITE_SITE_URL as string | undefined;
 const i18nLocale = () => i18next.language;
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router';
-import { api, isApiError, setCsrfToken } from '../lib/api.js';
-import { can, forgetOtherTenants, useMe, useTenant } from '../lib/queries.js';
+import { isApiError } from '../lib/api.js';
+import { can, forgetOtherTenants, useLogout, useMe, useTenant } from '../lib/queries.js';
 import type { TenantDetails } from '../lib/types.js';
 
 /** B-00 app shell for `/t/:slug/*`: header, navigation, tenant switcher, status banner. */
@@ -26,14 +26,7 @@ export function Shell() {
   useEffect(() => forgetOtherTenants(qc, slug), [qc, slug]);
   useEffect(() => setMenuOpen(false), [location.pathname, slug]);
 
-  const logout = useMutation({
-    mutationFn: () => api('/auth/logout', { method: 'POST' }),
-    onSettled: () => {
-      setCsrfToken(null);
-      qc.clear();
-      void navigate('/sign-in', { replace: true });
-    },
-  });
+  const logout = useLogout();
 
   if (tenant.isPending) return <Spinner label={t('common.loading')} />;
   if (tenant.isError) {

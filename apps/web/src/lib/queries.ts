@@ -1,5 +1,6 @@
-import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router';
 import { api, isApiError, setCsrfToken } from './api.js';
 import type {
   AttributeDefinition,
@@ -129,3 +130,18 @@ export function useInvalidateTenant(slug: string) {
 }
 
 export const can = (details: TenantDetails | undefined, permission: string) => details?.membership.permissions.includes(permission) ?? false;
+
+/** Signs out the current tenant session, clears cached tenant/auth state, and routes back to sign-in. */
+export function useLogout(redirectTo = '/sign-in') {
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  return useMutation({
+    mutationFn: () => api('/auth/logout', { method: 'POST' }),
+    onSettled: () => {
+      setCsrfToken(null);
+      qc.clear();
+      qc.setQueryData(keys.me, null);
+      void navigate(redirectTo, { replace: true });
+    },
+  });
+}

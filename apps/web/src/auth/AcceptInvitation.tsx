@@ -3,9 +3,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
-import { api, isApiError, setCsrfToken } from '../lib/api.js';
+import { api, isApiError } from '../lib/api.js';
 import { errorMessage } from '../lib/forms.js';
-import { keys, useMe } from '../lib/queries.js';
+import { keys, useLogout, useMe } from '../lib/queries.js';
 import type { InvitationPreview } from '../lib/types.js';
 import { AuthLayout, takeFragmentToken } from './AuthLayout.js';
 
@@ -50,14 +50,7 @@ export function AcceptInvitation() {
       }
     },
   });
-  const signOut = useMutation({
-    mutationFn: () => api('/auth/logout', { method: 'POST' }),
-    onSettled: () => {
-      setCsrfToken(null);
-      qc.setQueryData(keys.me, null);
-      void navigate('/sign-in');
-    },
-  });
+  const signOut = useLogout();
 
   if (!token) {
     return (
