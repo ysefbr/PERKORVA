@@ -1,4 +1,4 @@
-import { Alert, CategoryIcon, LanguageSwitcher, Spinner } from '@lp/ui';
+import { Alert, CategoryIcon, LanguageSwitcher, PerkorvaMark, Spinner } from '@lp/ui';
 import { LegalLinks } from '@lp/ui';
 import i18next from 'i18next';
 
@@ -60,19 +60,24 @@ export function Shell() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 px-4 py-3 dark:border-neutral-700">
+      <header className="flex flex-wrap items-center justify-between gap-3 bg-charcoal px-4 py-3 text-offwhite sm:px-6">
         <div className="flex items-center gap-3">
-          <CategoryIcon iconKey={d.category.iconKey} className="size-7 text-brand-600" />
+          <div className="flex size-10 items-center justify-center rounded-xl bg-white/10 text-accent-cyan">
+            <PerkorvaMark className="size-6" />
+          </div>
           <div>
-            <p className="font-semibold">{d.tenant.name}</p>
-            <p className="text-sm text-neutral-500">{d.category.name}</p>
+            <div className="flex items-center gap-2">
+              <p className="font-semibold tracking-tight">{d.tenant.name}</p>
+              <CategoryIcon iconKey={d.category.iconKey} className="size-4 text-accent-cyan" />
+            </div>
+            <p className="text-xs text-white/70">{d.category.name}</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {(me.data?.memberships.length ?? 0) > 1 ? (
             <select
               aria-label={t('nav.switchBusiness')}
-              className="min-h-12 rounded-lg border border-current/20 bg-transparent px-2"
+              className="min-h-12 rounded-xl border border-white/20 bg-charcoal-soft px-2.5 text-sm text-offwhite"
               value={slug}
               onChange={(e) => void navigate(`/t/${e.target.value}`)}
             >
@@ -84,19 +89,25 @@ export function Shell() {
             </select>
           ) : null}
           <LanguageSwitcher />
-          <button type="button" className="min-h-12 px-2 text-sm underline" onClick={() => logout.mutate()}>
+          <button type="button" className="min-h-12 rounded-xl px-3 text-sm text-white/80 transition hover:bg-white/10 hover:text-white" onClick={() => logout.mutate()}>
             {t('nav.signOut')}
           </button>
         </div>
       </header>
       {nav.length > 1 ? (
-        <nav aria-label={t('nav.main')} className="flex gap-1 overflow-x-auto border-b border-neutral-200 px-2 dark:border-neutral-700">
+        <nav aria-label={t('nav.main')} className="flex gap-1 overflow-x-auto border-b border-charcoal/10 bg-white px-3 py-1.5 dark:border-white/10 dark:bg-charcoal-soft">
           {nav.map((n) => (
             <NavLink
               key={n.to}
               to={n.to}
               end={n.end}
-              className={({ isActive }) => `min-h-12 whitespace-nowrap px-3 py-3 ${isActive ? 'border-b-2 border-brand-600 font-semibold' : ''}`}
+              className={({ isActive }) =>
+                `min-h-12 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-sm font-medium transition flex items-center ${
+                  isActive
+                    ? 'bg-brand-50 text-brand-700 dark:bg-white/10 dark:text-accent-cyan'
+                    : 'text-neutral-600 hover:bg-charcoal/5 hover:text-charcoal dark:text-neutral-300 dark:hover:bg-white/5 dark:hover:text-white'
+                }`
+              }
             >
               {n.label}
             </NavLink>

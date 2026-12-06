@@ -5,9 +5,9 @@ import { LOCALES, type Locale } from './i18n.js';
 type Variant = 'primary' | 'secondary' | 'danger';
 
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-brand-600 text-white hover:bg-brand-700',
-  secondary: 'bg-transparent text-current ring-1 ring-current/20 hover:bg-current/5',
-  danger: 'bg-danger-600 text-white hover:opacity-90',
+  primary: 'bg-brand-600 text-white shadow-xs hover:bg-brand-700 active:scale-[0.99]',
+  secondary: 'bg-white/70 text-current ring-1 ring-charcoal/15 hover:bg-white dark:bg-charcoal-soft dark:ring-white/15 dark:hover:bg-white/10',
+  danger: 'bg-danger-600 text-white shadow-xs hover:opacity-90',
 };
 
 /** Touch-friendly button (≥ 48 px target, plan §21.1). */
@@ -19,7 +19,7 @@ export function Button({
   return (
     <button
       type="button"
-      className={`min-h-12 rounded-lg px-4 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50 ${VARIANTS[variant]} ${className}`}
+      className={`min-h-12 cursor-pointer rounded-xl px-4 font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-50 ${VARIANTS[variant]} ${className}`}
       {...props}
     />
   );

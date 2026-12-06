@@ -15,14 +15,17 @@ import { AdvancedAnalytics } from './AdvancedAnalytics.js';
 /** B-03 Dashboard (`/t/:slug`, analytics:read). Staff-role users land on the scanner. */
 function Tile({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Card className="flex flex-col gap-1">
-      <h2 className="text-sm text-neutral-500">{title}</h2>
+    <Card className="relative flex flex-col gap-1 overflow-hidden">
+      <div className="mb-1 flex items-center justify-between gap-2">
+        <h2 className="text-xs font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">{title}</h2>
+        <span className="size-2 rounded-full bg-brand-600 dark:bg-accent-cyan" aria-hidden="true" />
+      </div>
       {children}
     </Card>
   );
 }
 
-const Big = ({ n }: { n: number }) => <p className="text-3xl font-semibold">{n.toLocaleString()}</p>;
+const Big = ({ n }: { n: number }) => <p className="text-3xl font-bold tracking-tight">{n.toLocaleString()}</p>;
 
 export function TenantHome() {
   const { t, i18n } = useTranslation();

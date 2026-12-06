@@ -1,9 +1,9 @@
 import { forwardRef, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react';
 
 export const inputClass =
-  'block w-full min-h-12 rounded-lg border border-neutral-300 bg-white px-3 text-base text-neutral-900 ' +
+  'block w-full min-h-12 rounded-xl border border-charcoal/15 bg-white px-3 text-base text-charcoal ' +
   'focus-visible:outline-2 focus-visible:outline-brand-500 aria-[invalid=true]:border-danger-600 ' +
-  'disabled:bg-neutral-100 dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-100';
+  'disabled:bg-neutral-100 dark:border-white/15 dark:bg-charcoal-soft dark:text-offwhite';
 
 /** Label + control + hint/error, wired for screen readers (plan §21.1). */
 export function Field({
@@ -82,7 +82,11 @@ export function Alert({ tone = 'info', children }: { tone?: Tone; children: Reac
 }
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <section className={`rounded-xl border border-neutral-200 p-4 sm:p-6 dark:border-neutral-700 ${className}`}>{children}</section>;
+  return (
+    <section className={`rounded-2xl border border-charcoal/10 bg-white p-4 shadow-xs sm:p-6 dark:border-white/10 dark:bg-charcoal-soft ${className}`}>
+      {children}
+    </section>
+  );
 }
 
 export function Spinner({ label }: { label: string }) {

@@ -6,3 +6,4 @@ export * from './dialog.js';
 export * from './progress.js';
 export * from './error-reporting.js';
 export * from './legal-links.js';
+export * from './brand.js';

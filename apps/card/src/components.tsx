@@ -1,4 +1,4 @@
-import { CategoryIcon, LanguageSwitcher, LegalLinks } from '@lp/ui';
+import { CategoryIcon, LanguageSwitcher, LegalLinks, PerkorvaLogo } from '@lp/ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCard } from './card-state.js';
@@ -12,11 +12,11 @@ export function Page({ children, back }: { children: ReactNode; back?: string })
     <main className="mx-auto flex min-h-dvh max-w-[480px] flex-col gap-5 px-4 py-6">
       <header className="flex items-center justify-between gap-3">
         {back ? (
-          <Link to={back} className="min-h-12 content-center underline">
+          <Link to={back} className="inline-flex min-h-12 items-center gap-1 rounded-xl px-2 font-medium underline">
             ← {t('nav.back')}
           </Link>
         ) : (
-          <span className="text-sm text-neutral-500">{t('app.title')}</span>
+          <PerkorvaLogo wordmark={t('app.title')} markClassName="size-6 text-brand-600 dark:text-accent-cyan" accentDot />
         )}
         <LanguageSwitcher />
       </header>
@@ -30,10 +30,12 @@ export function Page({ children, back }: { children: ReactNode; back?: string })
 export function BusinessHeader({ name, iconKey, colors, categoryName }: { name: string; iconKey: string; colors: Colors | null; categoryName?: string | null }) {
   const style = colors?.primaryColor ? { backgroundColor: colors.primaryColor, color: colors.foregroundColor ?? '#fff' } : undefined;
   return (
-    <div style={style} className={`flex items-center gap-3 rounded-2xl p-4 ${style ? '' : 'bg-brand-600 text-white'}`}>
-      <CategoryIcon iconKey={iconKey} className="size-8 shrink-0" />
+    <div style={style} className={`flex items-center gap-3.5 rounded-2xl p-5 shadow-sm ${style ? '' : 'bg-charcoal text-offwhite'}`}>
+      <div className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${style ? 'bg-white/15' : 'bg-white/10 text-accent-cyan'}`}>
+        <CategoryIcon iconKey={iconKey} className="size-6" />
+      </div>
       <div>
-        <h1 className="text-xl font-semibold">{name}</h1>
+        <h1 className="text-xl font-bold tracking-tight">{name}</h1>
         {categoryName ? <p className="text-sm opacity-80">{categoryName}</p> : null}
       </div>
     </div>

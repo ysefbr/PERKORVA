@@ -1,19 +1,28 @@
 /*
- * Design tokens (plan §21.3): neutral, industry-agnostic identity — neutral greys, one brand accent,
- * status colours, 4px spacing, radius 8. Components use logical properties only (RTL-safe).
+ * Perkorva Design Tokens:
+ *  - Deep Charcoal: #0B0C10
+ *  - Deep Teal (primary interactive accent, replacing electric indigo): #0F766E / #0D9488
+ *  - Vibrant Cyan (high-energy accent on dark surfaces): #00F5D4
+ *  - Off-White (light canvas): #F5F5F5
+ * Components use logical properties only (RTL-safe).
  */
 @import "tailwindcss";
 
 @theme {
-  --color-brand-50: oklch(0.97 0.02 255);
-  --color-brand-500: oklch(0.55 0.17 255);
-  --color-brand-600: oklch(0.48 0.17 255);
-  --color-brand-700: oklch(0.42 0.15 255);
+  --color-brand-50: #f0fdfa;
+  --color-brand-500: #0d9488;
+  --color-brand-600: #0f766e;
+  --color-brand-700: #115e59;
 
-  --color-success-600: oklch(0.55 0.14 150);
-  --color-warning-600: oklch(0.7 0.15 75);
-  --color-danger-600: oklch(0.55 0.2 27);
-  --color-info-600: oklch(0.55 0.12 230);
+  --color-charcoal: #0b0c10;
+  --color-charcoal-soft: #14171f;
+  --color-offwhite: #f5f5f5;
+  --color-accent-cyan: #00f5d4;
+
+  --color-success-600: #059669;
+  --color-warning-600: #d97706;
+  --color-danger-600: #dc2626;
+  --color-info-600: #0284c7;
 
   --radius-DEFAULT: 0.5rem;
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Arabic", Tahoma, sans-serif;
@@ -26,4 +35,14 @@
 html,
 body {
   font-family: var(--font-sans);
+  background-color: #f5f5f5;
+  color: #0b0c10;
+}
+
+@media (prefers-color-scheme: dark) {
+  html,
+  body {
+    background-color: #0b0c10;
+    color: #f5f5f5;
+  }
 }

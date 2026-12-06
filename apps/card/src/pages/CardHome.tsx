@@ -139,38 +139,46 @@ export function CardHome() {
     <Page>
       <BusinessHeader name={card.business.name} iconKey={card.category.iconKey} colors={card.business.colors} />
       <Freshness />
-      <p className="text-lg">{t('card.hello', { name: card.customer.firstName })}</p>
-      {ended ? <p className="rounded-lg bg-neutral-100 p-3 dark:bg-neutral-800">{t('errors.PROGRAM_ENDED')}</p> : null}
-      {qr ? (
-        <button type="button" aria-label={t('card.qrOpen')} className="mx-auto w-full max-w-[280px] rounded-xl bg-white p-3 shadow-sm" onClick={() => setFull(true)}>
-          <QRCode value={qr} label={t('card.qrLabel')} className="w-full" />
-        </button>
-      ) : null}
-      <p className="text-center text-sm">
-        {t('card.memberCode')} <span className="font-mono text-base font-semibold tracking-widest">{card.customer.memberCode}</span>
-      </p>
-      {card.progress && !ended ? (
-        <section className="flex flex-col gap-2">
-          <ProgressDisplay earned={card.progress.earnedPoints} required={card.progress.requiredPoints} label={progressLabel(t, card.progress)} />
-          {remaining ? <p>{remaining}</p> : null}
-        </section>
-      ) : null}
-      {card.program.status === 'paused' ? <p className="rounded-lg bg-neutral-100 p-3 text-sm dark:bg-neutral-800">{t('card.paused')}</p> : null}
+      <section className="flex flex-col gap-4 rounded-2xl border border-charcoal/10 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-charcoal-soft">
+        <p className="text-lg font-medium">{t('card.hello', { name: card.customer.firstName })}</p>
+        {ended ? <p className="rounded-xl bg-neutral-100 p-3 dark:bg-neutral-800">{t('errors.PROGRAM_ENDED')}</p> : null}
+        {qr ? (
+          <button
+            type="button"
+            aria-label={t('card.qrOpen')}
+            className="mx-auto w-full max-w-[260px] cursor-pointer rounded-2xl bg-white p-4 ring-1 ring-charcoal/10 transition hover:ring-brand-600"
+            onClick={() => setFull(true)}
+          >
+            <QRCode value={qr} label={t('card.qrLabel')} className="w-full" />
+          </button>
+        ) : null}
+        <p className="text-center text-sm text-neutral-600 dark:text-neutral-300">
+          {t('card.memberCode')}{' '}
+          <span className="font-mono text-base font-bold tracking-widest text-charcoal dark:text-accent-cyan">{card.customer.memberCode}</span>
+        </p>
+        {card.progress && !ended ? (
+          <section className="flex flex-col gap-2 border-t border-charcoal/10 pt-4 dark:border-white/10">
+            <ProgressDisplay earned={card.progress.earnedPoints} required={card.progress.requiredPoints} label={progressLabel(t, card.progress)} />
+            {remaining ? <p className="text-sm font-medium text-brand-700 dark:text-accent-cyan">{remaining}</p> : null}
+          </section>
+        ) : null}
+      </section>
+      {card.program.status === 'paused' ? <p className="rounded-xl bg-neutral-100 p-3 text-sm dark:bg-neutral-800">{t('card.paused')}</p> : null}
       {card.rewards.available.length ? (
-        <Link to={`${base}/rewards`} className="rounded-lg border border-success-600 bg-success-600/10 p-3">
+        <Link to={`${base}/rewards`} className="rounded-2xl border border-brand-600/30 bg-brand-50 p-4 font-medium text-brand-700 dark:border-accent-cyan/40 dark:bg-accent-cyan/10 dark:text-accent-cyan">
           🎁 {t('card.rewardsAvailable', { n: card.rewards.available.length, reward: card.rewards.available[0]!.text })}
           {card.rewards.available[0]!.expiresAt ? ` · ${t('card.until', { date: new Date(card.rewards.available[0]!.expiresAt).toLocaleDateString(i18n.language) })}` : ''}
         </Link>
       ) : null}
       {!ended ? <WalletButtons token={c.token} available={card.wallet} online={c.freshness === 'fresh'} /> : null}
-      <nav className="flex justify-around border-t border-neutral-200 pt-2 dark:border-neutral-700" aria-label={t('nav.card')}>
-        <Link to={`${base}/rewards`} className="min-h-12 content-center px-2 underline">
+      <nav className="grid grid-cols-3 gap-2 pt-1" aria-label={t('nav.card')}>
+        <Link to={`${base}/rewards`} className="flex min-h-12 items-center justify-center rounded-xl border border-charcoal/10 bg-white px-2 text-sm font-medium transition hover:border-brand-600 dark:border-white/10 dark:bg-charcoal-soft">
           {t('nav.rewards')}
         </Link>
-        <Link to={`${base}/history`} className="min-h-12 content-center px-2 underline">
+        <Link to={`${base}/history`} className="flex min-h-12 items-center justify-center rounded-xl border border-charcoal/10 bg-white px-2 text-sm font-medium transition hover:border-brand-600 dark:border-white/10 dark:bg-charcoal-soft">
           {t('nav.history')}
         </Link>
-        <Link to={`${base}/info`} className="min-h-12 content-center px-2 underline">
+        <Link to={`${base}/info`} className="flex min-h-12 items-center justify-center rounded-xl border border-charcoal/10 bg-white px-2 text-sm font-medium transition hover:border-brand-600 dark:border-white/10 dark:bg-charcoal-soft">
           {t('nav.info')}
         </Link>
       </nav>

@@ -7,14 +7,21 @@ export function ProgressDisplay({ earned, required, label, className = '' }: { e
   return (
     <div className={`flex flex-col gap-1 ${className}`}>
       {required <= 20 ? (
-        <div className="flex flex-wrap gap-1" aria-hidden="true">
+        <div className="flex flex-wrap gap-1.5" aria-hidden="true">
           {Array.from({ length: required }, (_, i) => (
-            <span key={i} className={`size-4 rounded-full border-2 ${i < earned ? 'border-brand-600 bg-brand-600' : 'border-current/30'}`} />
+            <span
+              key={i}
+              className={`size-4 rounded-full border-2 transition ${
+                i < earned
+                  ? 'border-brand-600 bg-brand-600 dark:border-accent-cyan dark:bg-accent-cyan'
+                  : 'border-charcoal/20 dark:border-white/25'
+              }`}
+            />
           ))}
         </div>
       ) : (
-        <div className="h-3 w-full overflow-hidden rounded-full bg-current/10" aria-hidden="true">
-          <div className="h-full rounded-full bg-brand-600" style={{ width: `${pct}%` }} />
+        <div className="h-3 w-full overflow-hidden rounded-full bg-charcoal/10 dark:bg-white/10" aria-hidden="true">
+          <div className="h-full rounded-full bg-brand-600 dark:bg-accent-cyan" style={{ width: `${pct}%` }} />
         </div>
       )}
       <p className="text-sm" role="status">
