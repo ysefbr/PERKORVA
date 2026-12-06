@@ -475,7 +475,7 @@ function Footer({ ctx }: { ctx: PageContext }) {
   return (
     <footer className="bg-stamp-ink text-white dark:border-t dark:border-night-line dark:bg-night-2 dark:text-chalk">
       <Container className="grid gap-10 pb-10 pt-16 sm:gap-12 sm:pt-20 md:grid-cols-[2fr_1fr_1fr]">
-        <div className="flex flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-4">
           <span className="[&_svg]:text-white dark:[&_svg]:text-ember">
             <Wordmark />
           </span>
@@ -557,12 +557,12 @@ function Faq({ id, title, faq, t }: { id: string; title: string; faq: { q: strin
   return (
     <section aria-labelledby={id} className="py-24">
       <Container className="grid gap-10 lg:grid-cols-[1fr_1.7fr] lg:gap-20">
-        <div>
+        <div className="min-w-0">
           <h2 id={id} className={`${DISPLAY} text-[clamp(2.1rem,4.5vw,3.5rem)] leading-[1.02] rtl:leading-[1.4] lg:sticky lg:top-28`}>
             {title}
           </h2>
         </div>
-        <div className={`border-t ${RULE}`}>
+        <div className={`min-w-0 border-t ${RULE}`}>
           {faq.map((f) => (
             <details key={f.q} className={`group border-b ${RULE}`}>
               <summary className="flex min-h-18 cursor-pointer list-none items-center justify-between gap-6 py-5 font-display text-lg font-semibold sm:text-xl [&::-webkit-details-marker]:hidden">
@@ -668,7 +668,7 @@ function PlanCards({ ctx, plans, level = 2 }: { ctx: PageContext; plans: Plan[];
               {(['month', 'year'] as const).map((i) =>
                 p.prices[i] ? (
                   <p key={i} data-interval-price={i} hidden={i === 'year'} className="flex flex-wrap items-baseline gap-x-2">
-                    <span data-amount-minor={p.prices[i]!.amountMinor} className="font-display text-5xl font-bold tracking-[-0.04em] tabular-nums" dir="ltr">
+                    <span data-amount-minor={p.prices[i]!.amountMinor} className="whitespace-nowrap font-display text-[2.25rem] font-bold tracking-[-0.04em] tabular-nums sm:text-5xl" dir="ltr">
                       {price(p.prices[i]!.amountMinor, ctx.locale, p.prices[i]!.currency)}
                     </span>
                     <span className={hi ? 'opacity-75' : MUTED}>{i === 'month' ? c.pricing.perMonth : c.pricing.perYear}</span>
@@ -752,10 +752,10 @@ export function Home({ ctx }: { ctx: PageContext }) {
     <Shell ctx={ctx} title={t(h.title)} description={t(h.description)} jsonLd={[org, app, faqLd(h.faq, t)]}>
       {/* Hero */}
       <section className="relative overflow-hidden">
-        <Container className="grid items-center gap-6 pb-14 pt-12 sm:pt-16 lg:grid-cols-[1.05fr_1fr] lg:gap-4 lg:pb-20 lg:pt-20">
-          <div className="relative z-10">
+        <Container className="grid items-center gap-6 pb-14 pt-10 sm:pt-16 lg:grid-cols-[1.05fr_1fr] lg:gap-4 lg:pb-20 lg:pt-20">
+          <div className="relative z-10 min-w-0">
             <Kicker>{h.heroBadge}</Kicker>
-            <h1 className={`${DISPLAY} mt-7 text-[clamp(2.8rem,7.2vw,6rem)] leading-[0.93] rtl:leading-[1.3]`}>{t(h.heroTitle)}</h1>
+            <h1 className={`${DISPLAY} mt-6 text-[clamp(2.35rem,7.2vw,6rem)] leading-[0.95] rtl:leading-[1.3] sm:mt-7`}>{t(h.heroTitle)}</h1>
             <svg viewBox="0 0 300 16" aria-hidden="true" className="mt-4 h-4 w-56 text-stamp rtl:-scale-x-100">
               <path className="draw" pathLength={1} d="M3 11C58 3 112 3 160 7s92 6 137-2" fill="none" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" />
             </svg>
@@ -777,7 +777,7 @@ export function Home({ ctx }: { ctx: PageContext }) {
               ))}
             </ul>
           </div>
-          <div data-island="hero3d" data-copy={copy} className="hero-stage relative mx-auto grid aspect-[5/4] w-full max-w-[40rem] place-items-center lg:aspect-square">
+          <div data-island="hero3d" data-copy={copy} className="hero-stage relative mx-auto grid aspect-[5/4] w-full min-w-0 max-w-[40rem] place-items-center lg:aspect-square">
             <Seal id="seal-hero" className="absolute end-0 top-2 z-10 hidden size-32 text-ink lg:block dark:text-chalk" />
             <div className="table-card w-[min(88%,27rem)]">
               <PaperCard m={m} />
@@ -826,12 +826,12 @@ export function Home({ ctx }: { ctx: PageContext }) {
       </section>
 
       {/* How it works: a phone that follows the steps */}
-      <section aria-labelledby="steps" className="bg-paper-2 py-24 dark:bg-night-2">
-        <Container data-island="story" className="grid gap-14 lg:grid-cols-2 lg:gap-24">
-          <div className="flex items-center justify-center self-start lg:sticky lg:top-20 lg:h-[calc(100vh-6rem)]">
+      <section aria-labelledby="steps" className="bg-paper-2 py-20 sm:py-24 dark:bg-night-2">
+        <Container data-island="story" className="grid gap-10 lg:grid-cols-2 lg:gap-24">
+          <div className="flex min-w-0 items-center justify-center self-start lg:sticky lg:top-20 lg:h-[calc(100vh-6rem)]">
             <StoryPhone c={c} />
           </div>
-          <div>
+          <div className="min-w-0">
             <SectionHead id="steps" kicker={c.nav.howItWorks} title={t(h.stepsTitle)} className="mb-6" />
             <ol className="no-scrollbar max-lg:-mx-5 max-lg:flex max-lg:snap-x max-lg:snap-mandatory max-lg:gap-4 max-lg:overflow-x-auto max-lg:px-5 max-lg:pb-2">
               {h.steps.map((s, i) => (
@@ -872,16 +872,16 @@ export function Home({ ctx }: { ctx: PageContext }) {
       </section>
 
       {/* The card: your colours */}
-      <section aria-labelledby="card" className="overflow-hidden bg-paper-2 py-24 dark:bg-night-2">
-        <Container className="grid items-center gap-16 lg:grid-cols-2">
-          <div className="fan fan-scroll grid place-items-center py-10">
+      <section aria-labelledby="card" className="overflow-hidden bg-paper-2 py-20 sm:py-24 dark:bg-night-2">
+        <Container className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
+          <div className="fan fan-scroll grid min-w-0 place-items-center py-10">
             {(['sage', 'ink', 'stamp'] as const).map((tone) => (
-              <div key={tone} className="w-[min(80%,22rem)] [grid-area:1/1]">
+              <div key={tone} className="w-[min(78%,22rem)] [grid-area:1/1]">
                 <PaperCard m={m} tone={tone} filled={tone === 'stamp' ? 7 : 4} animate={false} />
               </div>
             ))}
           </div>
-          <div>
+          <div className="min-w-0">
             <SectionHead id="card" title={h.cardTitle} text={h.cardText} className="mb-10" />
             <ul className={`border-t ${RULE}`}>
               {h.cardPoints.map((p, i) => (
@@ -965,7 +965,7 @@ export function HowItWorks({ ctx }: { ctx: PageContext }) {
       <PageHero kicker={c.nav.howItWorks} title={c.how.heading} text={c.how.intro} />
       <section className="py-20" aria-label={c.how.heading}>
         <Container className="grid gap-16 lg:grid-cols-[1.4fr_1fr]">
-          <ol className={`border-t ${RULE}`}>
+          <ol className={`min-w-0 border-t ${RULE}`}>
             {c.how.steps.map((s, i) => (
               <li key={s.title} className={`reveal grid grid-cols-[4.5rem_1fr] gap-6 border-b py-10 sm:grid-cols-[7rem_1fr] ${RULE}`}>
                 <span className="font-display text-6xl font-bold leading-none text-stamp sm:text-7xl" dir="ltr">
@@ -978,7 +978,7 @@ export function HowItWorks({ ctx }: { ctx: PageContext }) {
               </li>
             ))}
           </ol>
-          <aside className="relative h-fit overflow-hidden rounded-[1.75rem] bg-stamp-ink p-9 text-white lg:sticky lg:top-28 dark:bg-night-2 dark:text-chalk dark:ring-1 dark:ring-night-line">
+          <aside className="relative h-fit min-w-0 overflow-hidden rounded-[1.75rem] bg-stamp-ink p-7 text-white sm:p-9 lg:sticky lg:top-28 dark:bg-night-2 dark:text-chalk dark:ring-1 dark:ring-night-line">
             <InkMark className="absolute -end-8 -top-8 size-32 rotate-12" />
             <Icon icon={ShieldCheck} className="size-8 text-stamp" />
             <h2 className={`${DISPLAY} mt-6 text-3xl`}>{c.how.keepTitle}</h2>
@@ -1000,7 +1000,7 @@ export function Business({ ctx, category }: { ctx: PageContext; category: Catego
     <Shell ctx={ctx} title={t(c.business.title, vars)} description={t(c.business.description, vars)}>
       <section className={`overflow-hidden border-b ${RULE}`}>
         <Container className="grid items-center gap-12 py-16 sm:py-20 lg:grid-cols-[1.15fr_1fr]">
-          <div>
+          <div className="min-w-0">
             <Kicker>{c.nav.businesses}</Kicker>
             <span className="mt-7 inline-flex size-16 items-center justify-center rounded-full bg-stamp-ink text-white dark:bg-ember dark:text-night">
               <CategoryIcon iconKey={category.iconKey} className="size-7" />
@@ -1035,7 +1035,7 @@ export function Business({ ctx, category }: { ctx: PageContext; category: Catego
               <p className="mt-3 text-paper/80 dark:text-chalk/80">{c.business.exampleText}</p>
             </div>
           </div>
-          <div className="lg:col-span-2">
+          <div className="lg:col-span-2 min-w-0">
             <h2 className={`${DISPLAY} mb-6 text-3xl`}>{c.business.stepsTitle}</h2>
             <ol className={`border-t ${RULE}`}>
               {c.home.steps.map((s, i) => (
@@ -1087,7 +1087,7 @@ export function Customers({ ctx }: { ctx: PageContext }) {
       <PageHero kicker={c.nav.customers} title={c.customers.heading} text={t(c.customers.description)} />
       <section className="py-20" aria-label={c.customers.heading}>
         <Container className="grid items-center gap-12 lg:grid-cols-[1.4fr_1fr] lg:gap-16">
-          <ul className={`no-scrollbar max-sm:-mx-5 max-sm:flex max-sm:snap-x max-sm:snap-mandatory max-sm:gap-4 max-sm:overflow-x-auto max-sm:px-5 max-sm:pb-2 sm:grid sm:grid-cols-2 sm:gap-x-10 sm:border-t ${RULE}`}>
+          <ul className={`no-scrollbar max-sm:-mx-5 max-sm:flex max-sm:snap-x max-sm:snap-mandatory max-sm:gap-4 max-sm:overflow-x-auto max-sm:px-5 max-sm:pb-2 min-w-0 sm:grid sm:grid-cols-2 sm:gap-x-10 sm:border-t ${RULE}`}>
             {c.customers.sections.map((s, i) => (
               <li key={s.title} className={`reveal flex flex-col gap-3 max-sm:w-[78vw] max-sm:max-w-[18.5rem] max-sm:shrink-0 max-sm:snap-start max-sm:rounded-2xl max-sm:border max-sm:bg-card max-sm:p-6 sm:border-b sm:py-8 max-sm:dark:bg-night-2 ${RULE}`}>
                 <Icon icon={icons[i] ?? Sparkles} className="size-7 text-stamp-ink dark:text-ember" />
@@ -1121,7 +1121,7 @@ export function Contact({ ctx }: { ctx: PageContext }) {
       <PageHero kicker={c.nav.contact} title={c.contact.heading} text={c.contact.intro} />
       <section className="py-16" aria-label={c.contact.heading}>
         <Container className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
-          <form data-island="contact" data-api={SITE.apiUrl} data-sitekey={SITE.turnstileSiteKey} noValidate className="grid gap-5 rounded-[1.75rem] bg-paper-2 p-6 sm:grid-cols-2 sm:p-9 dark:bg-night-2">
+          <form data-island="contact" data-api={SITE.apiUrl} data-sitekey={SITE.turnstileSiteKey} noValidate className="grid min-w-0 gap-5 rounded-[1.75rem] bg-paper-2 p-6 sm:grid-cols-2 sm:p-9 dark:bg-night-2">
             {field('name', <input id="c-name" name="name" required maxLength={120} autoComplete="name" className={input} />)}
             {field('businessName', <input id="c-businessName" name="businessName" required maxLength={120} autoComplete="organization" className={input} />)}
             {field(
@@ -1163,7 +1163,7 @@ export function Contact({ ctx }: { ctx: PageContext }) {
               <p className={`text-sm ${MUTED}`}>{c.contact.stored}</p>
             </div>
           </form>
-          <aside aria-labelledby="direct" className="relative h-fit overflow-hidden rounded-[1.75rem] bg-stamp-ink p-9 text-white dark:bg-night-2 dark:text-chalk dark:ring-1 dark:ring-night-line">
+          <aside aria-labelledby="direct" className="relative h-fit min-w-0 overflow-hidden rounded-[1.75rem] bg-stamp-ink p-7 text-white sm:p-9 dark:bg-night-2 dark:text-chalk dark:ring-1 dark:ring-night-line">
             <InkMark className="absolute -bottom-10 -end-10 size-40 -rotate-12 opacity-90" />
             <h2 id="direct" className={`${DISPLAY} mb-8 text-3xl`}>
               {c.contact.directTitle}
