@@ -1,4 +1,4 @@
-import { CategoryIcon, LanguageSwitcher, LegalLinks, PerkorvaLogo } from '@lp/ui';
+import { CategoryIcon, LanguageSwitcher, LegalLinks, PerkorvaLogo, ThemeToggle } from '@lp/ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCard } from './card-state.js';
@@ -18,7 +18,10 @@ export function Page({ children, back }: { children: ReactNode; back?: string })
         ) : (
           <PerkorvaLogo wordmark={t('app.title')} markClassName="size-6 text-brand-600 dark:text-accent-cyan" accentDot />
         )}
-        <LanguageSwitcher />
+        <div className="flex items-center gap-2">
+          <LanguageSwitcher />
+          <ThemeToggle />
+        </div>
       </header>
       {children}
       <LegalLinks siteUrl={import.meta.env.VITE_SITE_URL as string | undefined} locale={i18n.language} className="mt-auto justify-center" />

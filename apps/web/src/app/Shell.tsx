@@ -1,4 +1,4 @@
-import { Alert, CategoryIcon, LanguageSwitcher, PerkorvaMark, Spinner } from '@lp/ui';
+import { Alert, CategoryIcon, LanguageSwitcher, PerkorvaMark, Spinner, ThemeToggle } from '@lp/ui';
 import { LegalLinks } from '@lp/ui';
 import i18next from 'i18next';
 
@@ -89,6 +89,7 @@ export function Shell() {
             </select>
           ) : null}
           <LanguageSwitcher />
+          <ThemeToggle />
           <button type="button" className="min-h-12 rounded-xl px-3 text-sm text-white/80 transition hover:bg-white/10 hover:text-white" onClick={() => logout.mutate()}>
             {t('nav.signOut')}
           </button>

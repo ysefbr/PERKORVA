@@ -134,7 +134,7 @@ html {
   position: absolute;
   inset: -3px;
   border-radius: 9999px;
-  border: 2px solid rgb(229 72 45 / 0.35);
+  border: 2px solid rgb(15 118 110 / 0.35);
   opacity: 0;
   animation: slot-pulse 1.8s ease-in-out 2.6s infinite;
 }

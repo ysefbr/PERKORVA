@@ -1,4 +1,4 @@
-import { LanguageSwitcher, LegalLinks, PerkorvaLogo } from '@lp/ui';
+import { LanguageSwitcher, LegalLinks, PerkorvaLogo, ThemeToggle } from '@lp/ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -17,7 +17,10 @@ export function AuthLayout({ title, children }: { title: string; children: React
           {children}
         </div>
       </div>
-      <LanguageSwitcher />
+      <div className="flex items-center gap-3">
+        <LanguageSwitcher />
+        <ThemeToggle />
+      </div>
       <LegalLinks siteUrl={import.meta.env.VITE_SITE_URL as string | undefined} locale={i18n.language} />
     </main>
   );

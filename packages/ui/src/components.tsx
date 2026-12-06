@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LOCALES, type Locale } from './i18n.js';
 
@@ -45,5 +45,58 @@ export function LanguageSwitcher({ label }: { label?: ReactNode }) {
         ))}
       </select>
     </label>
+  );
+}
+
+const THEME_KEY = 'perkorva.theme';
+function readInitialDark(): boolean {
+  if (typeof document === 'undefined') return false;
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved === 'dark') return true;
+    if (saved === 'light') return false;
+  } catch {
+    // ignore storage errors
+  }
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
+}
+
+/** Light / dark mode toggle persisted in localStorage (`perkorva.theme`) and applied via `<html data-theme>`. */
+export function ThemeToggle({ className = '' }: { className?: string }) {
+  const [dark, setDark] = useState<boolean>(readInitialDark);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(THEME_KEY);
+      if (saved === 'light' || saved === 'dark') {
+        document.documentElement.dataset.theme = saved;
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const toggle = () => {
+    const next = !dark;
+    const val = next ? 'dark' : 'light';
+    setDark(next);
+    document.documentElement.dataset.theme = val;
+    try {
+      localStorage.setItem(THEME_KEY, val);
+    } catch {
+      // ignore
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      aria-pressed={dark}
+      aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+      onClick={toggle}
+      className={`inline-flex min-h-12 min-w-12 cursor-pointer items-center justify-center rounded-xl border border-current/20 px-2.5 text-sm font-medium transition hover:bg-current/10 ${className}`}
+    >
+      {dark ? '☀' : '☾'}
+    </button>
   );
 }

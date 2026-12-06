@@ -1,4 +1,4 @@
-import { Alert, Button, Dialog, Field, Input, LanguageSwitcher, PerkorvaLogo, Spinner } from '@lp/ui';
+import { Alert, Button, Dialog, Field, Input, LanguageSwitcher, PerkorvaLogo, Spinner, ThemeToggle } from '@lp/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -54,7 +54,10 @@ export function SignIn() {
         <div className="flex flex-col gap-6 p-6 sm:p-7">
           <div className="flex items-center justify-between gap-2">
             <PerkorvaLogo wordmark={t('app.title')} markClassName="size-7 text-brand-600 dark:text-accent-cyan" accentDot />
-            <LanguageSwitcher />
+            <div className="flex items-center gap-2">
+              <LanguageSwitcher />
+              <ThemeToggle />
+            </div>
           </div>
           <form
             className="flex flex-col gap-4"
@@ -190,6 +193,7 @@ export function Shell() {
               {me.data.user.email} · {me.data.platformRoles.map((r) => t(`roles.${r}`)).join(', ')}
             </span>
             <LanguageSwitcher />
+            <ThemeToggle />
             <button type="button" className="min-h-12 rounded-xl px-3 text-sm text-white/80 transition hover:bg-white/10 hover:text-white" onClick={() => logout.mutate()}>
               {t('nav.signOut')}
             </button>
