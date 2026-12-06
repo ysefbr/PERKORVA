@@ -2,7 +2,7 @@ import { Spinner } from '@lp/ui';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BusinessHeader, Page } from '../components.js';
-import { CardApiError, fetchJoin, postJoin, type JoinInfo } from '../lib/api.js';
+import { CardApiError, fetchJoin, postJoin, resolveApiUrl, type JoinInfo } from '../lib/api.js';
 import { Link, navigate } from '../router.js';
 
 /**
@@ -98,7 +98,7 @@ export function Join({ slug }: { slug: string }) {
   if (state === 'neutral') {
     return (
       <Page>
-        <BusinessHeader name={info.business.name} iconKey={info.business.iconKey} colors={info.business.colors} categoryName={info.business.categoryName} logoUrl={info.business.logoUrl} />
+        <BusinessHeader name={info.business.name} iconKey={info.business.iconKey} colors={info.business.colors} categoryName={info.business.categoryName} logoUrl={resolveApiUrl(info.business.logoUrl)} />
         <p role="status">{t('join.neutral', { business: info.business.name })}</p>
         <Link to="/help/lost-card" className="underline">
           {t('lost.title')}
@@ -109,7 +109,7 @@ export function Join({ slug }: { slug: string }) {
 
   return (
     <Page>
-      <BusinessHeader name={info.business.name} iconKey={info.business.iconKey} colors={info.business.colors} categoryName={info.business.categoryName} />
+      <BusinessHeader name={info.business.name} iconKey={info.business.iconKey} colors={info.business.colors} categoryName={info.business.categoryName} logoUrl={resolveApiUrl(info.business.logoUrl)} />
       <h2 className="text-lg font-semibold">{t('join.title')}</h2>
       <form
         className="flex flex-col gap-4"

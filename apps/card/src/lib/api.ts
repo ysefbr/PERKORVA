@@ -10,6 +10,7 @@ export function resolveApiUrl(url: string | null | undefined): string | null {
 }
 
 export interface Colors {
+  themeId?: string;
   primaryColor?: string;
   foregroundColor?: string;
   labelColor?: string;

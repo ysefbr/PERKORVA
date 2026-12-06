@@ -50,7 +50,7 @@ export async function getTenant(db: Kysely<Database>, t: TenantContext, userId: 
   });
 }
 
-const COLOR_KEYS = new Set(['primaryColor', 'foregroundColor', 'labelColor']);
+const COLOR_KEYS = new Set(['themeId', 'primaryColor', 'foregroundColor', 'labelColor']);
 
 const COLUMN: Record<Exclude<keyof UpdateTenantBody, 'settings' | 'branding'>, keyof TenantRow> = {
   name: 'name',

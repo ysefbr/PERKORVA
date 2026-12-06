@@ -1,8 +1,8 @@
-import { CategoryIcon, LanguageSwitcher, LegalLinks, PerkorvaLogo, ThemeToggle } from '@lp/ui';
+import { LanguageSwitcher, LegalLinks, PerkorvaLogo, ThemedCardHeader, ThemeToggle } from '@lp/ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCard } from './card-state.js';
-import { resolveApiUrl, type Colors } from './lib/api.js';
+import type { Colors } from './lib/api.js';
 import { Link } from './router.js';
 
 /** Page frame: max 480 px, language switch, optional back link. */
@@ -43,32 +43,7 @@ export function BusinessHeader({
   categoryName?: string | null;
   logoUrl?: string | null;
 }) {
-  const style = colors?.primaryColor ? { backgroundColor: colors.primaryColor, color: colors.foregroundColor ?? '#fff' } : undefined;
-  const accent = colors?.labelColor;
-  const resolvedLogo = resolveApiUrl(logoUrl);
-  return (
-    <div style={style} className={`relative flex items-center gap-3.5 overflow-hidden rounded-2xl p-5 shadow-md ${style ? '' : 'bg-charcoal text-offwhite'}`}>
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-1" style={{ backgroundColor: accent ?? '#00F5D4' }} aria-hidden="true" />
-      {resolvedLogo ? (
-        <img src={resolvedLogo} alt={name} className="size-11 shrink-0 rounded-xl bg-white/10 object-cover" />
-      ) : (
-        <div
-          className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${style ? 'bg-white/10' : 'bg-white/10 text-accent-cyan'}`}
-          style={accent ? { color: accent } : undefined}
-        >
-          <CategoryIcon iconKey={iconKey} className="size-6" />
-        </div>
-      )}
-      <div>
-        <h1 className="text-xl font-bold tracking-tight">{name}</h1>
-        {categoryName ? (
-          <p className="text-xs font-medium uppercase tracking-wider" style={accent ? { color: accent } : { opacity: 0.8 }}>
-            {categoryName}
-          </p>
-        ) : null}
-      </div>
-    </div>
-  );
+  return <ThemedCardHeader name={name} iconKey={iconKey} colors={colors} categoryName={categoryName} logoUrl={logoUrl} />;
 }
 
 const time = (ms: number, locale: string) => new Date(ms).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' });

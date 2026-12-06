@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { CARD_THEMES, contrastRatio, MIN_CONTRAST } from '@lp/contracts';
-import { Alert, Button, Card, CategoryIcon, Checkbox, Field, Input, Select } from '@lp/ui';
+import { Alert, Button, Card, CategoryIcon, Checkbox, Field, Input, LoyaltyCardShell, Select, ThemePreviewThumb } from '@lp/ui';
 import { useMutation } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { useForm, type FieldValues, type UseFormReturn } from 'react-hook-form';
@@ -234,33 +234,15 @@ function BrandingSection() {
           <p className="text-sm font-medium">{t('settings.themes')}</p>
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
             {CARD_THEMES.map((theme) => {
-              const selected = themeId === theme.id || (primaryColor.toUpperCase() === theme.primaryColor && foregroundColor.toUpperCase() === theme.foregroundColor);
+              const selected = themeId === theme.id || (!themeId && primaryColor.toUpperCase() === theme.primaryColor && foregroundColor.toUpperCase() === theme.foregroundColor);
               return (
-                <button
+                <ThemePreviewThumb
                   key={theme.id}
-                  type="button"
+                  theme={theme}
+                  selected={selected}
                   disabled={!entitled}
                   onClick={() => applyTheme(theme)}
-                  aria-pressed={selected}
-                  className={`flex cursor-pointer flex-col gap-2 rounded-2xl p-3.5 text-start transition disabled:cursor-not-allowed disabled:opacity-50 ${
-                    selected ? 'ring-2 ring-brand-600 ring-offset-2 dark:ring-accent-cyan dark:ring-offset-charcoal' : 'ring-1 ring-charcoal/10 hover:ring-brand-500 dark:ring-white/10'
-                  }`}
-                  style={{ backgroundColor: theme.primaryColor, color: theme.foregroundColor }}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold tracking-wide">{theme.name}</span>
-                    <span className="size-3 rounded-full" style={{ backgroundColor: theme.labelColor }} aria-hidden="true" />
-                  </div>
-                  <div className="flex gap-1" aria-hidden="true">
-                    {[0, 1, 2, 3].map((i) => (
-                      <span
-                        key={i}
-                        className="size-2.5 rounded-full"
-                        style={{ backgroundColor: i < 3 ? theme.labelColor : 'currentColor', opacity: i < 3 ? 1 : 0.25 }}
-                      />
-                    ))}
-                  </div>
-                </button>
+                />
               );
             })}
           </div>
@@ -276,28 +258,18 @@ function BrandingSection() {
             <input id="c-label" type="color" className="h-12 w-20 cursor-pointer rounded-lg" disabled={!entitled} {...form.register('labelColor', { onChange: () => form.setValue('themeId', undefined) })} />
           </Field>
         </div>
-        <div
-          aria-label={t('settings.preview')}
-          className="relative max-w-sm overflow-hidden rounded-2xl p-5 shadow-md"
-          style={{ backgroundColor: primaryColor, color: foregroundColor }}
-        >
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-1" style={{ backgroundColor: labelColor ?? foregroundColor }} aria-hidden="true" />
-          <div className="flex items-center gap-3">
-            {logoUrl ? (
-              <img src={logoUrl} alt="" className="size-11 shrink-0 rounded-xl bg-white/10 object-cover" />
-            ) : (
-              <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white/10" style={{ color: labelColor ?? foregroundColor }}>
-                <CategoryIcon iconKey={d.category.iconKey} className="size-6" />
-              </div>
-            )}
-            <div>
-              <p className="text-xs font-medium uppercase tracking-wider" style={{ color: labelColor ?? foregroundColor }}>
-                {d.category.name}
-              </p>
-              <p className="text-xl font-bold tracking-tight">{d.tenant.name}</p>
-            </div>
-          </div>
-          <p className="mt-6 text-sm opacity-90">{d.tenant.name} · {t('settings.previewProgress', { unit: d.category.unitLabel.plural })}</p>
+        <div aria-label={t('settings.preview')} className="max-w-sm">
+          <LoyaltyCardShell
+            businessName={d.tenant.name}
+            categoryName={d.category.name}
+            iconKey={d.category.iconKey}
+            logoUrl={logoUrl}
+            colors={{ themeId, primaryColor, foregroundColor, labelColor }}
+            memberCodeLabel={t('fields.memberCode', { defaultValue: 'Member code' })}
+            memberCode="PK-4082"
+            qrSlot={<QRCode value="https://perkorva-card.vercel.app" label={t('settings.preview')} className="mx-auto w-32" />}
+            progress={{ earned: 3, required: 8, label: t('settings.previewProgress', { unit: d.category.unitLabel.plural }) }}
+          />
         </div>
         <p className={`text-sm ${readable ? 'text-success-600' : 'text-danger-600'}`}>
           {t(readable ? 'settings.contrastOk' : 'settings.contrastLow', { ratio: ratio.toFixed(1), min: MIN_CONTRAST })}

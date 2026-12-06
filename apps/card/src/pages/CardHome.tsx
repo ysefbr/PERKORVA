@@ -1,10 +1,10 @@
-import { ProgressDisplay, Spinner } from '@lp/ui';
+import { LoyaltyCardShell, Spinner } from '@lp/ui';
 import { QRCode } from '@lp/ui/qr';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCard } from '../card-state.js';
-import { BusinessHeader, CardError, Freshness, Page } from '../components.js';
-import { CardApiError, walletAppleTicket, walletGoogle } from '../lib/api.js';
+import { CardError, Freshness, Page } from '../components.js';
+import { CardApiError, resolveApiUrl, walletAppleTicket, walletGoogle } from '../lib/api.js';
 import { installPrompt, walletPlatform } from '../lib/device.js';
 import { progressLabel, remainingText } from '../lib/text.js';
 import { Link, navigate } from '../router.js';
@@ -137,32 +137,35 @@ export function CardHome() {
   const base = `/c/${c.token}`;
   return (
     <Page>
-      <BusinessHeader name={card.business.name} iconKey={card.category.iconKey} colors={card.business.colors} logoUrl={card.business.logoUrl} />
       <Freshness />
-      <section className="flex flex-col gap-4 rounded-2xl border border-charcoal/10 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-charcoal-soft">
-        <p className="text-lg font-medium">{t('card.hello', { name: card.customer.firstName })}</p>
-        {ended ? <p className="rounded-xl bg-neutral-100 p-3 dark:bg-neutral-800">{t('errors.PROGRAM_ENDED')}</p> : null}
-        {qr ? (
-          <button
-            type="button"
-            aria-label={t('card.qrOpen')}
-            className="mx-auto w-full max-w-[260px] cursor-pointer rounded-2xl bg-white p-4 ring-1 ring-charcoal/10 transition hover:ring-brand-600"
-            onClick={() => setFull(true)}
-          >
-            <QRCode value={qr} label={t('card.qrLabel')} className="w-full" />
-          </button>
-        ) : null}
-        <p className="text-center text-sm text-neutral-600 dark:text-neutral-300">
-          {t('card.memberCode')}{' '}
-          <span className="font-mono text-base font-bold tracking-widest text-charcoal dark:text-accent-cyan">{card.customer.memberCode}</span>
-        </p>
-        {card.progress && !ended ? (
-          <section className="flex flex-col gap-2 border-t border-charcoal/10 pt-4 dark:border-white/10">
-            <ProgressDisplay earned={card.progress.earnedPoints} required={card.progress.requiredPoints} label={progressLabel(t, card.progress)} />
-            {remaining ? <p className="text-sm font-medium text-brand-700 dark:text-accent-cyan">{remaining}</p> : null}
-          </section>
-        ) : null}
-      </section>
+      <LoyaltyCardShell
+        businessName={card.business.name}
+        categoryName={card.business.categoryName}
+        iconKey={card.category.iconKey}
+        logoUrl={resolveApiUrl(card.business.logoUrl)}
+        colors={card.business.colors}
+        greeting={t('card.hello', { name: card.customer.firstName })}
+        statusSlot={ended ? <p className="rounded-xl bg-black/15 p-3 text-sm">{t('errors.PROGRAM_ENDED')}</p> : null}
+        qrSlot={
+          qr ? (
+            <button type="button" aria-label={t('card.qrOpen')} className="block w-full cursor-pointer" onClick={() => setFull(true)}>
+              <QRCode value={qr} label={t('card.qrLabel')} className="w-full" />
+            </button>
+          ) : null
+        }
+        memberCodeLabel={t('card.memberCode')}
+        memberCode={card.customer.memberCode}
+        progress={
+          card.progress && !ended
+            ? {
+                earned: card.progress.earnedPoints,
+                required: card.progress.requiredPoints,
+                label: progressLabel(t, card.progress),
+              }
+            : null
+        }
+        remainingText={remaining}
+      />
       {card.program.status === 'paused' ? <p className="rounded-xl bg-neutral-100 p-3 text-sm dark:bg-neutral-800">{t('card.paused')}</p> : null}
       {card.rewards.available.length ? (
         <Link to={`${base}/rewards`} className="rounded-2xl border border-brand-600/30 bg-brand-50 p-4 font-medium text-brand-700 dark:border-accent-cyan/40 dark:bg-accent-cyan/10 dark:text-accent-cyan">

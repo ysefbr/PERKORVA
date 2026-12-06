@@ -35,15 +35,15 @@ export function contrastRatio(a: string, b: string): number {
 export const MIN_CONTRAST = 4.5;
 
 export const CARD_THEMES = [
-  { id: 'obsidian-cyan', name: 'Obsidian Cyan', primaryColor: '#0B0C10', foregroundColor: '#F5F5F5', labelColor: '#00F5D4' },
-  { id: 'emerald-lounge', name: 'Emerald Lounge', primaryColor: '#064E3B', foregroundColor: '#ECFDF5', labelColor: '#34D399' },
-  { id: 'midnight-gold', name: 'Midnight Gold', primaryColor: '#111827', foregroundColor: '#F9FAFB', labelColor: '#F59E0B' },
-  { id: 'espresso-leather', name: 'Espresso Leather', primaryColor: '#291D16', foregroundColor: '#FAF5F0', labelColor: '#E09F5A' },
-  { id: 'ocean-deep', name: 'Ocean Deep', primaryColor: '#0C2D48', foregroundColor: '#F0F9FF', labelColor: '#38BDF8' },
-  { id: 'crimson-velvet', name: 'Crimson Velvet', primaryColor: '#4C0519', foregroundColor: '#FFF1F2', labelColor: '#FB7185' },
-  { id: 'arctic-minimal', name: 'Arctic Minimal', primaryColor: '#F5F5F5', foregroundColor: '#0B0C10', labelColor: '#0F766E' },
-  { id: 'graphite-copper', name: 'Graphite Copper', primaryColor: '#1F242D', foregroundColor: '#F8FAFC', labelColor: '#F97316' },
-  { id: 'forest-sage', name: 'Forest Sage', primaryColor: '#14332B', foregroundColor: '#F3FAF7', labelColor: '#6EE7B7' },
+  { id: 'obsidian-cyan', name: 'Obsidian Neon', tagline: 'Cyber grid & glowing reticle', stampShape: 'circle', primaryColor: '#0B0C10', foregroundColor: '#F5F5F5', labelColor: '#00F5D4' },
+  { id: 'emerald-lounge', name: 'Botanical Velvet', tagline: 'Ornate arcs & framed silk', stampShape: 'check', primaryColor: '#064E3B', foregroundColor: '#ECFDF5', labelColor: '#34D399' },
+  { id: 'midnight-gold', name: 'Black Card VIP', tagline: 'Brushed metal & gold filigree', stampShape: 'diamond', primaryColor: '#111827', foregroundColor: '#F9FAFB', labelColor: '#F59E0B' },
+  { id: 'espresso-leather', name: 'Artisan Stitch', tagline: 'Stitched leather & ticket notches', stampShape: 'ring', primaryColor: '#291D16', foregroundColor: '#FAF5F0', labelColor: '#E09F5A' },
+  { id: 'ocean-deep', name: 'Riviera Wave', tagline: 'Layered coastal waves & glass', stampShape: 'pill', primaryColor: '#0C2D48', foregroundColor: '#F0F9FF', labelColor: '#38BDF8' },
+  { id: 'crimson-velvet', name: 'Atelier Rouge', tagline: 'Quilted satin & editorial crest', stampShape: 'gem', primaryColor: '#4C0519', foregroundColor: '#FFF1F2', labelColor: '#FB7185' },
+  { id: 'arctic-minimal', name: 'Swiss Editorial', tagline: 'Architectural grid & stark lines', stampShape: 'square', primaryColor: '#F5F5F5', foregroundColor: '#0B0C10', labelColor: '#0F766E' },
+  { id: 'graphite-copper', name: 'Carbon Forge', tagline: 'Carbon weave & copper stripe', stampShape: 'chamfer', primaryColor: '#1F242D', foregroundColor: '#F8FAFC', labelColor: '#F97316' },
+  { id: 'forest-sage', name: 'Nordic Paper', tagline: 'Organic sprig & tactile grain', stampShape: 'soft', primaryColor: '#14332B', foregroundColor: '#F3FAF7', labelColor: '#6EE7B7' },
 ] as const;
 
 export type CardThemeId = (typeof CARD_THEMES)[number]['id'];
