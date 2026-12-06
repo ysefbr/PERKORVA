@@ -2,7 +2,7 @@ import { sql } from 'kysely';
 import { loadEnv } from './config/env.js';
 import { createDb } from './core/db/pool.js';
 import { createBoss } from './core/jobs/boss.js';
-import { LocalObjectStore } from './core/storage/object-store.js';
+import { objectStoreFromEnv } from './core/storage/object-store.js';
 import { rotateTenantCredentials, runCustomerExport, tenantsWithStaleCredentials } from './modules/customers/index.js';
 import { expireDueRewards, reconcileTenant, tenantsWithActivity } from './modules/loyalty/index.js';
 import { createLogger } from './core/logging/logger.js';
@@ -50,7 +50,7 @@ await boss.work('system.heartbeat', async (jobs) => {
   for (const job of jobs) logger.info({ jobId: job.id }, 'heartbeat processed');
 });
 const handle = createDb(env.DATABASE_URL_APP, { applicationName: 'lp-worker', max: env.DB_POOL_MAX, onIdleError: (err) => logger.warn({ err }, 'idle database connection lost') });
-const store = new LocalObjectStore(env.OBJECT_STORE_DIR);
+const store = objectStoreFromEnv(env);
 await workEach<{ tenantId: string; exportId: string }>(boss, 'customers.export', async (job) => {
   await runCustomerExport(handle.db, store, job.data);
   logger.info({ jobId: job.id, exportId: job.data.exportId }, 'customer export ready');

@@ -82,6 +82,24 @@ const noFileEmailInProduction = (e: { APP_ENV: string; EMAIL_MODE?: string }, ct
   if ((e.APP_ENV === 'production' || e.APP_ENV === 'staging') && e.EMAIL_MODE === 'file') ctx.addIssue({ code: 'custom', path: ['EMAIL_MODE'], message: 'the file outbox is for development and tests only' });
 };
 
+/** Private object storage (plan §13.7, §19.4): `local` for dev/tests, `r2` (Cloudflare R2) for production. */
+const objectStore = {
+  OBJECT_STORE_PROVIDER: z.enum(['local', 'r2']).default('local'),
+  OBJECT_STORE_DIR: z.string().min(1).default('.data/objects'),
+  R2_ENDPOINT: z.string().url().refine((u) => u.startsWith('https://') || u.startsWith('http://'), 'must be an http(s) URL').optional(),
+  R2_BUCKET: z.string().min(1).optional(),
+  R2_ACCESS_KEY_ID: z.string().min(1).optional(),
+  R2_SECRET_ACCESS_KEY: z.string().min(1).optional(),
+  R2_REGION: z.string().min(1).default('auto'),
+};
+const R2_KEYS = ['R2_ENDPOINT', 'R2_BUCKET', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY'] as const;
+const objectStoreRules = (e: Record<string, unknown> & { OBJECT_STORE_PROVIDER: string }, ctx: z.RefinementCtx) => {
+  if (e.OBJECT_STORE_PROVIDER !== 'r2') return;
+  for (const k of R2_KEYS) {
+    if (!e[k]) ctx.addIssue({ code: 'custom', path: [k], message: 'required when OBJECT_STORE_PROVIDER=r2' });
+  }
+};
+
 const common = z.object({
   APP_ENV: z.enum(['development', 'test', 'staging', 'production']).default('development'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
@@ -110,7 +128,7 @@ const schemas = {
     QR_DERIVATION_KEY_V1: key32.optional(),
     /** Customer card app base URL (card.DOMAIN); card links are `${CARD_APP_URL}/c/{token}`. */
     CARD_APP_URL: z.string().url(),
-    OBJECT_STORE_DIR: z.string().min(1).default('.data/objects'),
+    ...objectStore,
     /** Cloudflare Turnstile secret for self sign-up (EXT-11). Required in staging and production. */
     TURNSTILE_SECRET_KEY: z.string().min(1).optional(),
     /** Public base URL of this API (gateway webhook URLs). */
@@ -129,6 +147,7 @@ const schemas = {
     if (e.APPLE_PASS_TYPE_ID && !e.WALLET_TICKET_KEY) ctx.addIssue({ code: 'custom', path: ['WALLET_TICKET_KEY'], message: 'required with Apple Wallet' });
     noFakeInProduction(e, ctx);
     noFileEmailInProduction(e, ctx);
+    objectStoreRules(e, ctx);
     walletRules(e, ctx);
   }),
   'api-platform': common.extend({
@@ -138,14 +157,17 @@ const schemas = {
     ADMIN_ORIGIN: origin,
     CSRF_SECRET: key32,
     MFA_ENCRYPTION_KEY_V1: key32.optional(),
-    OBJECT_STORE_DIR: z.string().min(1).default('.data/objects'),
+    ...objectStore,
     /** Staff app base URL, for links in support emails (resent invitations). */
     PUBLIC_APP_URL: z.string().url().default('http://localhost:5173'),
     ...payments,
-  }).superRefine(noFakeInProduction),
+  }).superRefine((e, ctx) => {
+    noFakeInProduction(e, ctx);
+    objectStoreRules(e, ctx);
+  }),
   worker: common.extend({
     DATABASE_URL_APP: postgresUrl,
-    OBJECT_STORE_DIR: z.string().min(1).default('.data/objects'),
+    ...objectStore,
     /** Staff app base URL for links in billing emails. */
     PUBLIC_APP_URL: z.string().url().default('http://localhost:5173'),
     PUBLIC_API_URL: z.string().url().default('http://localhost:3000'),
@@ -163,6 +185,7 @@ const schemas = {
   }).superRefine((e, ctx) => {
     noFakeInProduction(e, ctx);
     noFileEmailInProduction(e, ctx);
+    objectStoreRules(e, ctx);
     walletRules(e, ctx);
   }),
   migrate: common.extend({

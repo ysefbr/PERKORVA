@@ -6,7 +6,7 @@ import { tokenKeysFromEnv } from './core/crypto/tokens.js';
 import { TURNSTILE_TEST_SECRET, turnstileVerifier } from './core/captcha/turnstile.js';
 import { createDb } from './core/db/pool.js';
 import { createBoss, pgBossQueue } from './core/jobs/boss.js';
-import { LocalObjectStore } from './core/storage/object-store.js';
+import { objectStoreFromEnv } from './core/storage/object-store.js';
 import { CaptureEmailSender, FileEmailSender, LogEmailSender } from './core/email/email.js';
 import { setLegalSiteUrl } from './core/email/templates.js';
 import { createLogger } from './core/logging/logger.js';
@@ -33,7 +33,7 @@ function boot() {
     // admin-api only SENDS jobs (manual payments, reprocessing); the worker consumes them.
     const boss = createBoss(env.DATABASE_URL_PLATFORM, { migrate: false, supervise: false, schedule: false });
     boss.on('error', (err) => logger.error({ err }, 'pg-boss error'));
-    const store = new LocalObjectStore(env.OBJECT_STORE_DIR);
+    const store = objectStoreFromEnv(env);
     const billing = {
       allowUnconfirmedTax: env.APP_ENV !== 'production',
       provider: providerFromEnv(env, store, ''),
@@ -63,7 +63,7 @@ function boot() {
   const customers = {
     tokens: tokenKeysFromEnv(env.keyRings),
     cardAppUrl: env.CARD_APP_URL,
-    store: new LocalObjectStore(env.OBJECT_STORE_DIR),
+    store: objectStoreFromEnv(env),
     jobs: pgBossQueue(boss, boss.start()),
     captcha: turnstileVerifier(env.TURNSTILE_SECRET_KEY ?? TURNSTILE_TEST_SECRET),
   };
