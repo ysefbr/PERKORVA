@@ -19,7 +19,7 @@ import { invitationsRouter, membersRouter, publicInvitationsRouter, rosterRouter
 import { categoriesRouter } from './modules/categories/index.js';
 import { onboardingRouter, tenantOnboardingRouter } from './modules/onboarding/index.js';
 import { plansRouter } from './modules/plans/index.js';
-import { tenantProfileRouter } from './modules/tenants/index.js';
+import { publicLogoRouter, tenantProfileRouter } from './modules/tenants/index.js';
 import { resolveTenant } from './core/tenancy/index.js';
 import { platformAdminRouter } from './modules/platform/platform.routes.js';
 import type { PlatformDeps } from './modules/platform/common.js';
@@ -99,7 +99,10 @@ export function buildApp({ surface, logger, ping, auth, customers, billing, plat
       app.use('/api/v1/public/wallet', walletDownloadRouter(walletDeps));
       app.use('/api/v1/wallet/apple', passkitRouter(walletDeps));
     }
-    if (customerDeps) app.use('/api/v1/public/join', publicJoinRouter(customerDeps));
+    if (customerDeps) {
+      app.use('/api/v1/public/join', publicJoinRouter(customerDeps));
+      app.use('/api/v1/public/logo', publicLogoRouter(customerDeps.store));
+    }
     if (surface === 'tenant' && contact) app.use('/api/v1/public/contact', publicContactRouter({ ...contact, db: auth.db, email: auth.email }));
     // Session-cookie surfaces: credentialed CORS for one origin, exact-Origin guard, session loading.
     // Public card endpoints and webhooks (later phases) are mounted OUTSIDE this chain (§4.4).
@@ -129,7 +132,7 @@ export function buildApp({ surface, logger, ping, auth, customers, billing, plat
       tenantRoutes.use('/', loyaltyRouter(auth.db));
       tenantRoutes.use('/', analyticsRouter(auth.db));
       tenantRoutes.use('/', categoryChangeRouter(auth.db));
-      tenantRoutes.use('/', tenantProfileRouter(auth.db));
+      tenantRoutes.use('/', tenantProfileRouter(auth.db, customerDeps?.store));
       if (billingDeps) tenantRoutes.use('/billing', tenantBillingRouter(billingDeps));
       app.use('/api/v1/t/:slug', requireSession, resolveTenant(auth.db), tenantRoutes);
     } else {

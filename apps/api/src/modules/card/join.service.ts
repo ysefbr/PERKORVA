@@ -5,7 +5,7 @@ import { uniqueViolation } from '../../core/db/pg-errors.js';
 import { withTenantTx } from '../../core/db/tenant-tx.js';
 import { checkLimit, effectiveEntitlements, hasFeature, isOutcome, lockTenant } from '../../core/tenancy/index.js';
 import { cardLinkUrl, countActiveCustomers, insertCustomer, phoneOwner, type CustomerDeps } from '../customers/index.js';
-import { readSettings } from '../tenants/index.js';
+import { logoUrlFor, readSettings } from '../tenants/index.js';
 import { consentChannels } from './card.service.js';
 
 /**
@@ -38,7 +38,7 @@ export async function joinInfo(deps: CustomerDeps, slug: string, locale: AppLoca
     if (!OPEN.has(t.status) || !readSettings(t.settings).selfSignupEnabled) return notFound();
     const branded = hasFeature(await effectiveEntitlements(tx, r.tenantId, now), 'custom_branding');
     return ok({
-      business: { name: t.name, logoUrl: null, colors: branded ? t.branding : null, categoryName: pickLocalized(t.category_name, locale), iconKey: t.icon_key },
+      business: { name: t.name, logoUrl: branded ? logoUrlFor(t.branding, r.tenantId) : null, colors: branded ? t.branding : null, categoryName: pickLocalized(t.category_name, locale), iconKey: t.icon_key },
       country: t.country_code,
       consentChannels: consentChannels(readSettings(t.settings)),
     });

@@ -5,7 +5,7 @@ import { withTenantTx } from '../../core/db/tenant-tx.js';
 import { uuidv7 } from '../../core/ids.js';
 import { effectiveEntitlements, hasFeature } from '../../core/tenancy/index.js';
 import { activeQrValue, LAST_USED_GRANULARITY_MS, type CustomerDeps } from '../customers/index.js';
-import { readSettings } from '../tenants/index.js';
+import { logoUrlFor, readSettings } from '../tenants/index.js';
 import { loyaltyFor } from '../loyalty/index.js';
 import { rewardTextOf } from '../loyalty/progress.js';
 import { walletButtons, type WalletDeps } from '../wallet/index.js';
@@ -138,7 +138,7 @@ export async function getCard(deps: CustomerDeps, s: CardSubject, locale: AppLoc
     return ok({
       business: {
         name: row.name,
-        logoUrl: null,
+        logoUrl: branded ? logoUrlFor(row.branding, s.tenantId) : null,
         colors: branded ? row.branding : null,
         categoryName: pickLocalized(row.category_name, locale),
         address: show.showAddress ? row.address : null,

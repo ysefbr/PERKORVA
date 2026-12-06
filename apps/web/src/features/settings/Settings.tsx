@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { contrastRatio, MIN_CONTRAST } from '@lp/contracts';
 import { Alert, Button, Card, CategoryIcon, Checkbox, Field, Input, Select } from '@lp/ui';
 import { useMutation } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useForm, type FieldValues, type UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -121,21 +121,90 @@ function ProfileSection() {
 
 type Colors = { primaryColor: string; foregroundColor: string };
 
-/** Branding (colours with live contrast check and card preview). Locked without `custom_branding`. */
+/** Branding (logo + colours with live contrast check and card preview). Locked without `custom_branding`. */
 function BrandingSection() {
   const { t } = useTranslation();
   const d = useTenantDetails();
+  const invalidate = useInvalidateTenant(d.tenant.slug);
   const entitled = d.entitlements.values.custom_branding === true;
   const form = useForm<Colors>({
-    defaultValues: { primaryColor: d.tenant.branding.primaryColor ?? '#1F3A8A', foregroundColor: d.tenant.branding.foregroundColor ?? '#FFFFFF' },
+    defaultValues: { primaryColor: d.tenant.branding.primaryColor ?? '#0B0C10', foregroundColor: d.tenant.branding.foregroundColor ?? '#FFFFFF' },
   });
   const save = useSectionSave(form, (v) => ({ branding: v }), 'branding.');
+  const [logoError, setLogoError] = useState<string | null>(null);
+  const uploadLogo = useMutation({
+    mutationFn: (dataBase64: string) => api<{ logoUrl: string }>(`/t/${d.tenant.slug}/logo`, { method: 'PUT', body: { dataBase64 } }),
+    onSuccess: async () => {
+      setLogoError(null);
+      await invalidate();
+    },
+    onError: (e) => setLogoError(errorMessage(t, e)),
+  });
+  const removeLogo = useMutation({
+    mutationFn: () => api(`/t/${d.tenant.slug}/logo`, { method: 'DELETE' }),
+    onSuccess: async () => {
+      setLogoError(null);
+      await invalidate();
+    },
+    onError: (e) => setLogoError(errorMessage(t, e)),
+  });
+
+  const onFile = (file: File | undefined) => {
+    if (!file) return;
+    setLogoError(null);
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      setLogoError(t('settings.logoInvalidType'));
+      return;
+    }
+    if (file.size > 512 * 1024) {
+      setLogoError(t('settings.logoTooLarge'));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const res = typeof reader.result === 'string' ? reader.result : '';
+      const b64 = res.split(',')[1];
+      if (b64) uploadLogo.mutate(b64);
+    };
+    reader.readAsDataURL(file);
+  };
+
   const { primaryColor, foregroundColor } = form.watch();
   const ratio = contrastRatio(primaryColor, foregroundColor);
   const readable = ratio >= MIN_CONTRAST;
+  const logoUrl = d.tenant.branding.logoUrl ?? null;
   return (
     <Section title={t('settings.branding')} status={<SaveStatus m={save} />}>
       {!entitled ? <Alert tone="info">{t('settings.brandingLocked')}</Alert> : null}
+      <div className="flex flex-col gap-3 rounded-xl border border-charcoal/10 p-4 dark:border-white/10">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            {logoUrl ? (
+              <img src={logoUrl} alt={d.tenant.name} className="size-14 rounded-xl border border-charcoal/10 bg-white object-cover dark:border-white/10" />
+            ) : (
+              <div className="flex size-14 items-center justify-center rounded-xl bg-charcoal text-accent-cyan">
+                <CategoryIcon iconKey={d.category.iconKey} className="size-7" />
+              </div>
+            )}
+            <div>
+              <p className="text-sm font-medium">{t('settings.logo')}</p>
+              <p className="text-xs text-neutral-500">{t('settings.logoHint')}</p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className={`inline-flex min-h-12 cursor-pointer items-center rounded-xl bg-brand-600 px-4 text-sm font-medium text-white transition hover:bg-brand-700 ${!entitled || uploadLogo.isPending ? 'pointer-events-none opacity-50' : ''}`}>
+              {t('settings.logoUpload')}
+              <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" disabled={!entitled || uploadLogo.isPending} onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ''; }} />
+            </label>
+            {logoUrl ? (
+              <Button variant="secondary" disabled={!entitled || removeLogo.isPending} onClick={() => removeLogo.mutate()}>
+                {t('settings.logoRemove')}
+              </Button>
+            ) : null}
+          </div>
+        </div>
+        {logoError ? <Alert tone="danger">{logoError}</Alert> : null}
+      </div>
       <form className="flex flex-col gap-4" onSubmit={form.handleSubmit((v) => save.mutate(v))}>
         <div className="flex flex-wrap gap-6">
           <Field id="c-primary" label={t('settings.primaryColor')}>
@@ -146,8 +215,13 @@ function BrandingSection() {
           </Field>
         </div>
         <div aria-label={t('settings.preview')} className="max-w-sm rounded-2xl p-5 shadow" style={{ backgroundColor: primaryColor, color: foregroundColor }}>
-          <p className="text-sm opacity-80">{d.category.name}</p>
-          <p className="text-xl font-semibold">{d.tenant.name}</p>
+          <div className="flex items-center gap-3">
+            {logoUrl ? <img src={logoUrl} alt="" className="size-10 shrink-0 rounded-xl bg-white/10 object-cover" /> : null}
+            <div>
+              <p className="text-sm opacity-80">{d.category.name}</p>
+              <p className="text-xl font-semibold">{d.tenant.name}</p>
+            </div>
+          </div>
           <p className="mt-6 text-sm">{t('settings.previewProgress', { unit: d.category.unitLabel.plural })}</p>
         </div>
         <p className={`text-sm ${readable ? 'text-success-600' : 'text-danger-600'}`}>

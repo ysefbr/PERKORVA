@@ -62,9 +62,13 @@ export function Shell() {
     <div className="flex min-h-dvh flex-col">
       <header className="flex flex-wrap items-center justify-between gap-3 bg-charcoal px-4 py-3 text-offwhite sm:px-6">
         <div className="flex items-center gap-3">
-          <div className="flex size-10 items-center justify-center rounded-xl bg-white/10 text-accent-cyan">
-            <PerkorvaMark className="size-6" />
-          </div>
+          {d.tenant.branding.logoUrl ? (
+            <img src={d.tenant.branding.logoUrl} alt={d.tenant.name} className="size-10 rounded-xl bg-white/10 object-cover" />
+          ) : (
+            <div className="flex size-10 items-center justify-center rounded-xl bg-white/10 text-accent-cyan">
+              <PerkorvaMark className="size-6" />
+            </div>
+          )}
           <div>
             <div className="flex items-center gap-2">
               <p className="font-semibold tracking-tight">{d.tenant.name}</p>

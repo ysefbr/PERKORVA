@@ -34,7 +34,7 @@ export function headersFor(app, origins) {
       'default-src': ["'self'"],
       'script-src': ["'self'"],
       'style-src': ["'self'"],
-      'img-src': ["'self'", 'data:', ...(origins.assets ? [origins.assets] : [])],
+      'img-src': ["'self'", 'data:', ...(origins.api ? [origins.api] : []), ...(origins.assets ? [origins.assets] : [])],
       'font-src': ["'self'"],
       'connect-src': ["'self'", origins.api, ...(origins.sentry ? [origins.sentry] : [])],
       'manifest-src': ["'self'"],

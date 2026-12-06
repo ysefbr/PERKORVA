@@ -4,6 +4,11 @@
  */
 const API = (import.meta.env.VITE_API_URL as string | undefined) ?? '';
 
+export function resolveApiUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  return url.startsWith('/') ? `${API}${url}` : url;
+}
+
 export interface Colors {
   primaryColor?: string;
   foregroundColor?: string;

@@ -2,7 +2,7 @@ import { CategoryIcon, LanguageSwitcher, LegalLinks, PerkorvaLogo, ThemeToggle }
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCard } from './card-state.js';
-import type { Colors } from './lib/api.js';
+import { resolveApiUrl, type Colors } from './lib/api.js';
 import { Link } from './router.js';
 
 /** Page frame: max 480 px, language switch, optional back link. */
@@ -29,14 +29,31 @@ export function Page({ children, back }: { children: ReactNode; back?: string })
   );
 }
 
-/** Business identity (§23): colours only when entitled (the API sends null otherwise), category icon. */
-export function BusinessHeader({ name, iconKey, colors, categoryName }: { name: string; iconKey: string; colors: Colors | null; categoryName?: string | null }) {
+/** Business identity (§23): colours and logo only when entitled (the API sends null otherwise), category icon fallback. */
+export function BusinessHeader({
+  name,
+  iconKey,
+  colors,
+  categoryName,
+  logoUrl,
+}: {
+  name: string;
+  iconKey: string;
+  colors: Colors | null;
+  categoryName?: string | null;
+  logoUrl?: string | null;
+}) {
   const style = colors?.primaryColor ? { backgroundColor: colors.primaryColor, color: colors.foregroundColor ?? '#fff' } : undefined;
+  const resolvedLogo = resolveApiUrl(logoUrl);
   return (
     <div style={style} className={`flex items-center gap-3.5 rounded-2xl p-5 shadow-sm ${style ? '' : 'bg-charcoal text-offwhite'}`}>
-      <div className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${style ? 'bg-white/15' : 'bg-white/10 text-accent-cyan'}`}>
-        <CategoryIcon iconKey={iconKey} className="size-6" />
-      </div>
+      {resolvedLogo ? (
+        <img src={resolvedLogo} alt={name} className="size-11 shrink-0 rounded-xl bg-white/10 object-cover" />
+      ) : (
+        <div className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${style ? 'bg-white/15' : 'bg-white/10 text-accent-cyan'}`}>
+          <CategoryIcon iconKey={iconKey} className="size-6" />
+        </div>
+      )}
       <div>
         <h1 className="text-xl font-bold tracking-tight">{name}</h1>
         {categoryName ? <p className="text-sm opacity-80">{categoryName}</p> : null}

@@ -98,7 +98,7 @@ export function Join({ slug }: { slug: string }) {
   if (state === 'neutral') {
     return (
       <Page>
-        <BusinessHeader name={info.business.name} iconKey={info.business.iconKey} colors={info.business.colors} categoryName={info.business.categoryName} />
+        <BusinessHeader name={info.business.name} iconKey={info.business.iconKey} colors={info.business.colors} categoryName={info.business.categoryName} logoUrl={info.business.logoUrl} />
         <p role="status">{t('join.neutral', { business: info.business.name })}</p>
         <Link to="/help/lost-card" className="underline">
           {t('lost.title')}

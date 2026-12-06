@@ -1,6 +1,7 @@
 import type { Selectable } from 'kysely';
 import { DEFAULT_TENANT_SETTINGS, TenantSettingsV2Schema, type TenantSettingsV2 } from '@lp/contracts';
 import type { TenantsTable } from '../../core/db/schema.js';
+import { logoUrlFor } from './logo.js';
 
 export type TenantRow = Selectable<TenantsTable>;
 
@@ -29,7 +30,10 @@ export function toTenantView(t: TenantRow) {
     phone: t.phone_e164,
     websiteUrl: t.website_url,
     address: t.address,
-    branding: t.branding,
+    branding: {
+      ...t.branding,
+      logoUrl: logoUrlFor(t.branding, t.id),
+    },
     onboardingStep: t.onboarding_step,
     createdAt: t.created_at,
   };

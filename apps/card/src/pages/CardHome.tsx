@@ -137,7 +137,7 @@ export function CardHome() {
   const base = `/c/${c.token}`;
   return (
     <Page>
-      <BusinessHeader name={card.business.name} iconKey={card.category.iconKey} colors={card.business.colors} />
+      <BusinessHeader name={card.business.name} iconKey={card.category.iconKey} colors={card.business.colors} logoUrl={card.business.logoUrl} />
       <Freshness />
       <section className="flex flex-col gap-4 rounded-2xl border border-charcoal/10 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-charcoal-soft">
         <p className="text-lg font-medium">{t('card.hello', { name: card.customer.firstName })}</p>
