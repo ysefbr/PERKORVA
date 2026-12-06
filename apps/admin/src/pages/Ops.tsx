@@ -1,4 +1,4 @@
-import { Alert, Badge, Button, Card, Checkbox, Field, Input, Select, Skeleton } from '@lp/ui';
+import { Alert, Badge, Button, Card, Checkbox, Field, Input, Select, Skeleton, TableWrap } from '@lp/ui';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -52,7 +52,8 @@ export function LoyaltyMonitor() {
           <section>
             <h2 className="mb-2 font-semibold">{t('monitor.anomalies', { days: q.data.windowDays })}</h2>
             {q.data.anomalies.length ? (
-              <table className="w-full text-sm">
+              <TableWrap>
+                <table className="w-full min-w-[44rem] text-sm">
                 <thead className="text-neutral-500">
                   <tr>
                     <th className="py-1 text-start font-medium">{t('subs.business')}</th>
@@ -90,13 +91,15 @@ export function LoyaltyMonitor() {
                   ))}
                 </tbody>
               </table>
+              </TableWrap>
             ) : (
               <p className="text-neutral-500">{t('monitor.noAnomalies')}</p>
             )}
           </section>
           <section>
             <h2 className="mb-2 font-semibold">{t('monitor.distribution')}</h2>
-            <table className="text-sm">
+            <TableWrap>
+              <table className="w-full min-w-[28rem] text-sm">
               <tbody>
                 {q.data.distribution.map((d, i) => (
                   <tr key={i}>
@@ -109,6 +112,7 @@ export function LoyaltyMonitor() {
                 ))}
               </tbody>
             </table>
+            </TableWrap>
           </section>
           <section>
             <h2 className="mb-2 font-semibold">{t('monitor.firstReward')}</h2>

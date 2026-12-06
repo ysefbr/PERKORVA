@@ -120,22 +120,22 @@ export function Join({ slug }: { slug: string }) {
       >
         <label className="flex flex-col gap-1">
           <span className="text-sm font-medium">{t('join.firstName')}</span>
-          <input className="min-h-12 rounded-lg border border-neutral-300 px-3 dark:border-neutral-600 dark:bg-neutral-900" autoComplete="given-name" maxLength={60} required value={firstName} onChange={(e) => setFirstName(e.target.value)} />
+          <input className="min-h-12 rounded-xl border border-charcoal/15 bg-white px-3 text-base text-charcoal dark:border-white/12 dark:bg-[#14161b] dark:text-[#f4f4f5]" autoComplete="given-name" maxLength={60} required value={firstName} onChange={(e) => setFirstName(e.target.value)} />
         </label>
         <label className="flex flex-col gap-1">
           <span className="text-sm font-medium">{t('join.phone')}</span>
-          <input className="min-h-12 rounded-lg border border-neutral-300 px-3 dark:border-neutral-600 dark:bg-neutral-900" type="tel" dir="ltr" autoComplete="tel" required value={phone} onChange={(e) => setPhone(e.target.value)} />
+          <input className="min-h-12 rounded-xl border border-charcoal/15 bg-white px-3 text-base text-charcoal dark:border-white/12 dark:bg-[#14161b] dark:text-[#f4f4f5]" type="tel" dir="ltr" autoComplete="tel" required value={phone} onChange={(e) => setPhone(e.target.value)} />
         </label>
         <label className="flex min-h-12 items-center gap-3">
-          <input type="checkbox" className="size-5 accent-brand-600" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-          <span>{t('join.consent', { business: info.business.name })}</span>
+          <input type="checkbox" className="size-5 shrink-0 accent-brand-600" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+          <span className="text-sm leading-snug">{t('join.consent', { business: info.business.name })}</span>
         </label>
         <div ref={box} />
         {state === 'captcha' ? <p role="alert" className="text-danger-600">{t('join.captcha')}</p> : null}
         {state === 'invalid' ? <p role="alert" className="text-danger-600">{t('join.invalid')}</p> : null}
         {state === 'limited' ? <p role="alert" className="text-danger-600">{t('errors.RATE_LIMITED')}</p> : null}
         {state === 'error' ? <p role="alert" className="text-danger-600">{t('errors.GENERIC')}</p> : null}
-        <button type="submit" className="min-h-12 rounded-lg bg-brand-600 px-4 font-medium text-white disabled:opacity-50" disabled={!turnstile.token || state === 'sending' || !firstName.trim() || !phone.trim()}>
+        <button type="submit" className="min-h-12 rounded-xl bg-brand-600 px-4 text-base font-medium text-white transition hover:bg-brand-700 disabled:opacity-50" disabled={!turnstile.token || state === 'sending' || !firstName.trim() || !phone.trim()}>
           {t('join.submit')}
         </button>
       </form>

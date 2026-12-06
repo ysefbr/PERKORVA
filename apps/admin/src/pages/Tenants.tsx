@@ -1,4 +1,4 @@
-import { Alert, Badge, Button, CategoryIcon, Field, Input, Select, Skeleton } from '@lp/ui';
+import { Alert, Badge, Button, CategoryIcon, Field, Input, Select, Skeleton, TableWrap } from '@lp/ui';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -41,7 +41,7 @@ export function Tenants() {
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-2xl font-semibold">{t('nav.tenants')}</h1>
-      <div className="grid gap-3 md:grid-cols-3 lg:grid-cols-6">
+      <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
         <Field id="tq" label={t('common.search')}>
           <Input id="tq" value={f.q} placeholder={t('tenants.searchHint')} onChange={(e) => set('q', e.target.value)} />
         </Field>
@@ -93,7 +93,8 @@ export function Tenants() {
       {list.isError ? <Alert tone="danger">{errorText(t, list.error)}</Alert> : null}
       {list.isSuccess && !items.length ? <p className="text-neutral-500">{t('tenants.empty')}</p> : null}
       {items.length ? (
-        <table className="w-full text-sm">
+        <TableWrap>
+          <table className="w-full min-w-[40rem] text-sm">
           <thead className="text-neutral-500">
             <tr>
               <th className="py-2 text-start font-medium">{t('subs.business')}</th>
@@ -134,6 +135,7 @@ export function Tenants() {
             ))}
           </tbody>
         </table>
+        </TableWrap>
       ) : null}
       {list.hasNextPage ? (
         <Button variant="secondary" onClick={() => void list.fetchNextPage()}>

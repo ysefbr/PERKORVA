@@ -25,7 +25,7 @@ function Tile({ title, badge, children }: { title: string; badge?: ReactNode; ch
   );
 }
 
-const Big = ({ n }: { n: number }) => <p className="text-3xl font-bold tracking-tight tabular-nums">{n.toLocaleString()}</p>;
+const Big = ({ n }: { n: number }) => <p className="text-2xl font-bold tracking-tight tabular-nums sm:text-3xl">{n.toLocaleString()}</p>;
 
 export function TenantHome() {
   const { t, i18n } = useTranslation();
@@ -63,19 +63,19 @@ export function TenantHome() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-widest text-brand-700 dark:text-accent-cyan">{d.category.name}</p>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{d.tenant.name}</h1>
+          <h1 className="truncate text-2xl font-bold tracking-tight sm:text-3xl">{d.tenant.name}</h1>
         </div>
         <div className="flex flex-wrap gap-2">
           {can(d, 'qr:resolve') ? (
-            <Link to={`/t/${slug}/scan`} className="inline-flex min-h-11 items-center rounded-xl bg-brand-600 px-4 text-sm font-medium text-white shadow-xs transition hover:bg-brand-700">
+            <Link to={`/t/${slug}/scan`} className="inline-flex min-h-12 flex-1 items-center justify-center rounded-xl bg-brand-600 px-4 text-sm font-medium text-white shadow-xs transition hover:bg-brand-700 sm:flex-initial">
               {t('dashboard.openScanner')}
             </Link>
           ) : null}
           {can(d, 'customers:create') ? (
-            <Link to={`/t/${slug}/customers/new`} className="inline-flex min-h-11 items-center rounded-xl border border-charcoal/15 bg-white px-4 text-sm font-medium transition hover:bg-charcoal/5 dark:border-white/15 dark:bg-charcoal-soft dark:hover:bg-white/10">
+            <Link to={`/t/${slug}/customers/new`} className="inline-flex min-h-12 flex-1 items-center justify-center rounded-xl border border-charcoal/15 bg-white px-4 text-sm font-medium transition hover:bg-charcoal/5 sm:flex-initial dark:border-white/15 dark:bg-charcoal-soft dark:hover:bg-white/10">
               {t('home.nextCustomer')}
             </Link>
           ) : null}
@@ -117,7 +117,7 @@ export function TenantHome() {
               </div>
             </Card>
           ) : null}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             <Tile
               title={t('dashboard.today')}
               badge={trend !== 0 ? <Badge tone={trend > 0 ? 'success' : 'warning'}>{trend > 0 ? `+${trend}` : trend}</Badge> : undefined}
@@ -154,8 +154,8 @@ export function TenantHome() {
           </div>
           <Card className="flex flex-col gap-2">
             {(branches.data?.items.length ?? 0) > 1 ? (
-              <div className="self-end">
-                <Select aria-label={t('visit.location')} value={branchId} onChange={(e) => setBranchId(e.target.value)} className="w-auto">
+              <div className="w-full sm:w-auto sm:self-end">
+                <Select aria-label={t('visit.location')} value={branchId} onChange={(e) => setBranchId(e.target.value)} className="w-full sm:w-auto">
                   <option value="">{t('dashboard.allLocations')}</option>
                   {branches.data!.items.map((b) => (
                     <option key={b.id} value={b.id}>

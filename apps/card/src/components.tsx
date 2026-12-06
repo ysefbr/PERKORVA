@@ -9,16 +9,18 @@ import { Link } from './router.js';
 export function Page({ children, back }: { children: ReactNode; back?: string }) {
   const { t, i18n } = useTranslation();
   return (
-    <main className="mx-auto flex min-h-dvh max-w-[480px] flex-col gap-5 px-4 py-6">
-      <header className="flex items-center justify-between gap-3">
+    <main className="mx-auto flex min-h-dvh max-w-[480px] flex-col gap-4 px-3.5 py-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:gap-5 sm:px-4 sm:py-6">
+      <header className="flex items-center justify-between gap-2">
         {back ? (
-          <Link to={back} className="inline-flex min-h-12 items-center gap-1 rounded-xl px-2 font-medium underline">
+          <Link to={back} className="inline-flex min-h-11 items-center gap-1 rounded-xl px-2 font-medium underline">
             ← {t('nav.back')}
           </Link>
         ) : (
-          <PerkorvaLogo wordmark={t('app.title')} markClassName="size-6 text-brand-600 dark:text-accent-cyan" accentDot />
+          <div className="min-w-0">
+            <PerkorvaLogo wordmark={t('app.title')} markClassName="size-6 text-brand-600 dark:text-accent-cyan" accentDot />
+          </div>
         )}
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <LanguageSwitcher />
           <ThemeToggle />
         </div>

@@ -1,8 +1,8 @@
-import { Alert, Button, Dialog, Field, Input, LanguageSwitcher, PerkorvaLogo, Spinner, ThemeToggle } from '@lp/ui';
+import { Alert, Button, Dialog, Field, Input, LanguageSwitcher, MobileBottomNav, MobileDrawer, PerkorvaLogo, Spinner, ThemeToggle, type MobileLinkRenderer } from '@lp/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Navigate, NavLink, Outlet, useNavigate } from 'react-router';
+import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { platformPermissionsFor, type PlatformPermission } from '@lp/contracts';
 import { api, ApiError, errorText, isApiError, setCsrf } from './lib/api.js';
 
@@ -158,7 +158,10 @@ export function Shell() {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [menuOpen, setMenuOpen] = useState(false);
   const me = useSession();
+  useEffect(() => setMenuOpen(false), [location.pathname]);
   const logout = useMutation({
     mutationFn: () => api('/auth/logout', { method: 'POST' }),
     onSettled: () => {
@@ -186,6 +189,17 @@ export function Shell() {
     { to: '/operations', label: t('nav.operations'), show: can(m, 'platform:wallet_health'), icon: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z' },
     { to: '/config', label: t('nav.config'), show: can(m, 'platform:config'), icon: 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6' },
   ].filter((n) => n.show);
+  const renderMobileLink: MobileLinkRenderer = ({ item, activeClass, inactiveClass, children, onSelect }) => (
+    <NavLink
+      key={item.to}
+      to={item.to}
+      onClick={onSelect}
+      className={({ isActive }) => (isActive ? activeClass : inactiveClass)}
+    >
+      {children}
+    </NavLink>
+  );
+
   return (
     <MeContext.Provider value={me.data}>
       <div className="flex min-h-dvh flex-col lg:flex-row">
@@ -220,44 +234,81 @@ export function Shell() {
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-charcoal/10 bg-white/95 px-6 py-3 text-charcoal backdrop-blur dark:border-white/10 dark:bg-charcoal-soft/95 dark:text-offwhite">
-            <div className="lg:hidden">
-              <PerkorvaLogo wordmark={t('app.title')} markClassName="size-7 text-brand-600 dark:text-accent-cyan" accentDot />
+          <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-charcoal/10 bg-white/95 px-3 py-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] text-charcoal backdrop-blur sm:px-4 lg:px-6 dark:border-white/10 dark:bg-charcoal-soft/95 dark:text-offwhite">
+            <div className="flex min-w-0 flex-1 items-center gap-2 lg:hidden">
+              {nav.length > 0 ? (
+                <button
+                  type="button"
+                  aria-label={t('nav.menu')}
+                  aria-expanded={menuOpen}
+                  onClick={() => setMenuOpen(true)}
+                  className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-charcoal/10 transition hover:bg-charcoal/5 dark:border-white/10 dark:hover:bg-white/10"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="size-5" aria-hidden="true">
+                    <path d="M4 7h16M4 12h16M4 17h16" />
+                  </svg>
+                </button>
+              ) : null}
+              <PerkorvaLogo wordmark={t('app.title')} markClassName="size-6 text-brand-600 dark:text-accent-cyan" accentDot />
             </div>
             <span className="hidden text-xs font-semibold uppercase tracking-widest text-neutral-500 lg:inline dark:text-neutral-400">
               {me.data.platformRoles.map((r) => t(`roles.${r}`)).join(' · ')}
             </span>
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="rounded-lg bg-current/10 px-2.5 py-1 text-xs font-medium lg:hidden">
-                {me.data.user.email}
-              </span>
+            <div className="flex shrink-0 items-center gap-2">
               <LanguageSwitcher />
               <ThemeToggle />
-              <button type="button" className="min-h-12 rounded-xl px-3 text-sm font-medium opacity-80 transition hover:bg-current/10 hover:opacity-100" onClick={() => logout.mutate()}>
+              <button
+                type="button"
+                className={`${nav.length > 0 ? 'hidden lg:inline-flex' : 'inline-flex'} min-h-11 items-center rounded-xl px-3 text-sm font-medium opacity-80 transition hover:bg-current/10 hover:opacity-100`}
+                onClick={() => logout.mutate()}
+              >
                 {t('nav.signOut')}
               </button>
             </div>
           </header>
-          <nav aria-label={t('nav.main')} className="flex gap-1 overflow-x-auto border-b border-charcoal/10 bg-white px-4 py-1.5 lg:hidden dark:border-white/10 dark:bg-charcoal-soft">
-            {nav.map((n) => (
-              <NavLink
-                key={n.to}
-                to={n.to}
-                className={({ isActive }) =>
-                  `min-h-12 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-sm font-medium transition flex items-center ${
-                    isActive
-                      ? 'bg-brand-50 text-brand-700 dark:bg-white/10 dark:text-accent-cyan'
-                      : 'text-neutral-600 hover:bg-charcoal/5 hover:text-charcoal dark:text-neutral-300 dark:hover:bg-white/5 dark:hover:text-white'
-                  }`
-                }
-              >
-                {n.label}
-              </NavLink>
-            ))}
-          </nav>
-          <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
+
+          {nav.length > 0 ? (
+            <MobileDrawer
+              open={menuOpen}
+              onClose={() => setMenuOpen(false)}
+              title={<PerkorvaLogo wordmark={t('app.title')} markClassName="size-6 text-brand-600 dark:text-accent-cyan" accentDot />}
+              closeLabel={t('common.close')}
+              navLabel={t('nav.main')}
+              items={nav}
+              renderLink={renderMobileLink}
+              footer={
+                <div className="flex flex-col gap-3">
+                  <div className="text-xs text-neutral-500 dark:text-white/70">
+                    <p className="truncate font-medium text-charcoal dark:text-white">{me.data.user.email}</p>
+                    <p className="truncate">{me.data.platformRoles.map((r) => t(`roles.${r}`)).join(', ')}</p>
+                  </div>
+                  <button
+                    type="button"
+                    className="flex min-h-12 w-full cursor-pointer items-center justify-center rounded-xl border border-charcoal/15 px-3 text-base font-medium transition hover:bg-charcoal/5 dark:border-white/15 dark:hover:bg-white/10"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      logout.mutate();
+                    }}
+                  >
+                    {t('nav.signOut')}
+                  </button>
+                </div>
+              }
+            />
+          ) : null}
+
+          <main className={`mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6 sm:py-6 ${nav.length > 0 ? 'pb-24 lg:pb-6' : ''}`}>
             {nav.length ? <Outlet /> : <Alert tone="info">{t('app.noScreens')}</Alert>}
           </main>
+          {nav.length > 0 ? (
+            <MobileBottomNav
+              items={nav}
+              renderLink={renderMobileLink}
+              onMenuOpen={() => setMenuOpen(true)}
+              menuLabel={t('nav.menu')}
+              navLabel={t('nav.main')}
+            />
+          ) : null}
         </div>
       </div>
     </MeContext.Provider>

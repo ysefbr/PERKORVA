@@ -32,9 +32,9 @@ export function LanguageSwitcher({ label }: { label?: ReactNode }) {
   const { i18n, t } = useTranslation();
   return (
     <label className="inline-flex items-center gap-2 text-sm">
-      <span>{label ?? t('common.language')}</span>
+      <span className="sr-only sm:not-sr-only">{label ?? t('common.language')}</span>
       <select
-        className="min-h-12 rounded-lg border border-current/20 bg-transparent px-2"
+        className="min-h-11 rounded-xl border border-current/20 bg-white px-2.5 text-base text-charcoal sm:min-h-12 sm:text-sm dark:bg-charcoal-soft dark:text-offwhite"
         value={i18n.language}
         onChange={(e) => void i18n.changeLanguage(e.target.value)}
       >
@@ -122,7 +122,7 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
       aria-pressed={dark}
       aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
       onClick={toggle}
-      className={`inline-flex min-h-12 min-w-12 cursor-pointer items-center justify-center rounded-xl border border-current/20 px-2.5 text-sm font-medium transition hover:bg-current/10 ${className}`}
+      className={`inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-xl border border-current/20 px-2.5 text-sm font-medium transition hover:bg-current/10 sm:min-h-12 sm:min-w-12 ${className}`}
     >
       {dark ? '☀' : '☾'}
     </button>

@@ -194,6 +194,7 @@ export const en: Messages = {
   },
   nav: {
     main: 'Main navigation',
+    menu: 'Menu',
     home: 'Home',
     locations: 'Locations',
     settings: 'Settings',

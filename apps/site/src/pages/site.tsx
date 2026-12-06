@@ -136,7 +136,7 @@ const Kicker = ({ children, className = '' }: { children: ReactNode; className?:
   </p>
 );
 
-function Cta({ href: to, children, hint, variant = 'primary', size = 'lg' }: { href: string; children: ReactNode; hint?: string; variant?: 'primary' | 'secondary' | 'stamp'; size?: 'md' | 'lg' }) {
+function Cta({ href: to, children, hint, variant = 'primary', size = 'lg', className = '' }: { href: string; children: ReactNode; hint?: string; variant?: 'primary' | 'secondary' | 'stamp'; size?: 'md' | 'lg'; className?: string }) {
   const v = {
     primary: 'bg-ink text-paper hover:bg-stamp-ink dark:bg-chalk dark:text-night dark:hover:bg-ember',
     stamp: 'bg-stamp-ink text-white hover:bg-ink dark:bg-ember dark:text-night dark:hover:bg-chalk',
@@ -147,7 +147,7 @@ function Cta({ href: to, children, hint, variant = 'primary', size = 'lg' }: { h
     <a
       href={to}
       {...(variant !== 'secondary' ? { 'data-cta': hint ?? 'trial' } : {})}
-      className={`group inline-flex items-center justify-center gap-2.5 whitespace-nowrap rounded-full font-semibold transition-colors duration-300 ${s} ${v}`}
+      className={`group inline-flex items-center justify-center gap-2.5 whitespace-nowrap rounded-full font-semibold transition-colors duration-300 ${s} ${v} ${className}`}
     >
       {children}
       <Icon icon={ArrowRight} className="size-4 transition-transform duration-300 group-hover:translate-x-1 rtl:-scale-x-100 rtl:group-hover:-translate-x-1" />
@@ -338,7 +338,7 @@ function Head({ ctx, title, description, jsonLd }: { ctx: PageContext; title: st
   return (
     <head>
       <meta charSet="utf-8" />
-      <meta name="viewport" content="width=device-width, initial-scale=1" />
+      <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
       <title>{title}</title>
       <meta name="description" content={description} />
       {/* Placeholder: the pre-render step puts the theme script here (inline, allowed by its CSP hash). */}
@@ -384,34 +384,15 @@ function Header({ ctx }: { ctx: PageContext }) {
   const navLink =
     'inline-flex min-h-11 items-center whitespace-nowrap px-2.5 text-[0.95rem] text-ink-2 decoration-stamp decoration-2 underline-offset-[0.55em] transition-colors hover:text-stamp-ink aria-[current=page]:font-semibold aria-[current=page]:underline dark:text-chalk/85 dark:hover:text-ember';
   return (
-    <header className="sticky top-0 z-40 border-b border-ink/10 bg-paper dark:border-night-line dark:bg-night">
+    <header className="sticky top-0 z-40 border-b border-ink/10 bg-paper pt-[env(safe-area-inset-top)] dark:border-night-line dark:bg-night">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-2 focus:rounded focus:bg-card focus:px-3 focus:py-2">
         {c.nav.skip}
       </a>
-      <Container className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 sm:gap-x-4 lg:flex-nowrap">
-        <a href={href(l, '')} aria-label={`${SITE.product} — ${c.nav.home}`} className="me-auto">
+      <Container className="flex flex-wrap items-center gap-x-2 gap-y-2 py-2.5 sm:gap-x-4 sm:py-3 lg:flex-nowrap">
+        <a href={href(l, '')} aria-label={`${SITE.product} — ${c.nav.home}`} className="me-auto shrink-0">
           <Wordmark />
         </a>
-        <button type="button" data-island="menu" aria-expanded="false" aria-controls="site-nav" className="min-h-11 rounded-full px-4 font-medium ring-1 ring-ink/25 lg:hidden dark:ring-chalk/30">
-          {c.nav.menu}
-        </button>
-        <nav id="site-nav" aria-label={c.nav.menu} className="order-last hidden w-full lg:order-none lg:flex lg:w-auto">
-          <ul className="flex flex-col py-2 lg:flex-row lg:items-center lg:py-0">
-            {links.map(([p, label]) => (
-              <li key={p}>
-                <a href={href(l, p)} aria-current={ctx.path === p ? 'page' : undefined} className={navLink}>
-                  {label}
-                </a>
-              </li>
-            ))}
-            <li className="xl:hidden">
-              <a href={`${SITE.appUrl}/sign-in`} className={navLink}>
-                {c.nav.signIn}
-              </a>
-            </li>
-          </ul>
-        </nav>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <nav aria-label={c.nav.language} className="flex items-center font-mono text-xs">
             {LOCALES.map((x) => (
               <a
@@ -421,7 +402,7 @@ function Header({ ctx }: { ctx: PageContext }) {
                 lang={x}
                 aria-label={{ fr: 'FR · Français', ar: 'ع · العربية', en: 'EN · English' }[x]}
                 aria-current={x === l ? 'true' : undefined}
-                className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-full px-2 text-muted transition-colors hover:text-ink aria-[current=true]:bg-ink aria-[current=true]:text-paper dark:text-dim dark:hover:text-chalk dark:aria-[current=true]:bg-chalk dark:aria-[current=true]:text-night"
+                className="inline-flex min-h-9 min-w-8 items-center justify-center rounded-full px-1.5 text-muted transition-colors hover:text-ink aria-[current=true]:bg-ink aria-[current=true]:text-paper sm:min-w-9 sm:px-2 dark:text-dim dark:hover:text-chalk dark:aria-[current=true]:bg-chalk dark:aria-[current=true]:text-night"
               >
                 {x === 'ar' ? <span className="text-base leading-none [font-family:system-ui,sans-serif]">ع</span> : x.toUpperCase()}
               </a>
@@ -433,10 +414,13 @@ function Header({ ctx }: { ctx: PageContext }) {
             aria-pressed="false"
             aria-label={c.nav.darkMode}
             title={c.nav.darkMode}
-            className="inline-flex size-10 items-center justify-center rounded-full text-ink-2 ring-1 ring-ink/20 transition-colors hover:bg-ink hover:text-paper dark:text-chalk dark:ring-chalk/25 dark:hover:bg-chalk dark:hover:text-night"
+            className="inline-flex size-9 items-center justify-center rounded-full text-ink-2 ring-1 ring-ink/20 transition-colors hover:bg-ink hover:text-paper sm:size-10 dark:text-chalk dark:ring-chalk/25 dark:hover:bg-chalk dark:hover:text-night"
           >
             <Icon icon={Moon} className="size-[1.15rem] dark:hidden" />
             <Icon icon={Sun} className="hidden size-[1.15rem] dark:block" />
+          </button>
+          <button type="button" data-island="menu" aria-expanded="false" aria-controls="site-nav" className="min-h-10 rounded-full px-3 text-sm font-medium ring-1 ring-ink/25 sm:min-h-11 sm:px-4 lg:hidden dark:ring-chalk/30">
+            {c.nav.menu}
           </button>
           <span className="hidden xl:inline-flex">
             <a href={`${SITE.appUrl}/sign-in`} className={navLink}>
@@ -449,6 +433,27 @@ function Header({ ctx }: { ctx: PageContext }) {
             </Cta>
           </span>
         </div>
+        <nav id="site-nav" aria-label={c.nav.menu} className="order-last hidden max-h-[calc(100dvh-4.5rem)] w-full overflow-y-auto border-t border-ink/10 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2 lg:order-none lg:flex lg:max-h-none lg:w-auto lg:overflow-visible lg:border-t-0 lg:p-0 dark:border-night-line">
+          <ul className="flex flex-col gap-1 py-1 lg:flex-row lg:items-center lg:gap-0 lg:py-0">
+            {links.map(([p, label]) => (
+              <li key={p}>
+                <a href={href(l, p)} aria-current={ctx.path === p ? 'page' : undefined} className={navLink}>
+                  {label}
+                </a>
+              </li>
+            ))}
+            <li className="xl:hidden">
+              <a href={`${SITE.appUrl}/sign-in`} className={navLink}>
+                {c.nav.signIn}
+              </a>
+            </li>
+            <li className="mt-2 sm:hidden">
+              <Cta href={signupUrl(l)} size="md" className="w-full">
+                {c.nav.startTrial}
+              </Cta>
+            </li>
+          </ul>
+        </nav>
       </Container>
     </header>
   );
@@ -1098,7 +1103,7 @@ export function Contact({ ctx }: { ctx: PageContext }) {
   const { c, t } = useC(ctx.locale);
   const f = c.contact.fields;
   const input =
-    'min-h-13 w-full rounded-xl bg-card px-4 text-ink ring-1 ring-ink/15 outline-none transition focus:ring-2 focus:ring-stamp dark:bg-night dark:text-chalk dark:ring-night-line dark:focus:ring-ember';
+    'min-h-13 w-full rounded-xl bg-card px-4 text-base text-ink ring-1 ring-ink/15 outline-none transition focus:ring-2 focus:ring-stamp dark:bg-night dark:text-chalk dark:ring-night-line dark:focus:ring-ember';
   const field = (id: keyof typeof f, el: ReactNode, wide = false) => (
     <div className={`flex flex-col gap-2 ${wide ? 'sm:col-span-2' : ''}`}>
       <label htmlFor={`c-${id}`} className="text-sm font-semibold">

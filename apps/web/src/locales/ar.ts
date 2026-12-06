@@ -195,6 +195,7 @@ export const ar: Messages = {
   },
   nav: {
     main: 'التنقل الرئيسي',
+    menu: 'القائمة',
     home: 'الرئيسية',
     locations: 'الفروع',
     settings: 'الإعدادات',

@@ -109,14 +109,14 @@ export function Customers() {
         </div>
       </div>
       <Input type="search" aria-label={t('customers.searchLabel')} placeholder={t('customers.searchPlaceholder')} value={search} onChange={(e) => setSearch(e.target.value)} />
-      <div className="flex flex-wrap gap-2" role="group" aria-label={t('customers.filterLabel')}>
+      <div className="-mx-4 flex flex-nowrap gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0 sm:pb-0" role="group" aria-label={t('customers.filterLabel')}>
         {chips.map((c) => (
           <button
             key={c.id}
             type="button"
             aria-pressed={filter === c.id}
             onClick={() => setFilter(c.id)}
-            className={`min-h-10 rounded-full px-3 text-sm ring-1 ring-current/20 ${filter === c.id ? 'bg-brand-600 text-white ring-brand-600' : ''}`}
+            className={`min-h-11 shrink-0 rounded-full px-3.5 text-sm ring-1 ring-current/20 ${filter === c.id ? 'bg-brand-600 text-white ring-brand-600' : ''}`}
           >
             {c.label}
           </button>
@@ -140,8 +140,8 @@ export function Customers() {
       <ul className="flex flex-col divide-y divide-neutral-200 rounded-xl border border-neutral-200 dark:divide-neutral-700 dark:border-neutral-700">
         {items.map((c) => (
           <li key={c.id}>
-            <Link to={`/t/${slug}/customers/${c.id}`} className="flex min-h-14 flex-wrap items-center justify-between gap-2 px-4 py-2 hover:bg-neutral-50 dark:hover:bg-neutral-800">
-              <span>
+            <Link to={`/t/${slug}/customers/${c.id}`} className="flex min-h-14 flex-wrap items-center justify-between gap-2 px-4 py-2.5 hover:bg-neutral-50 dark:hover:bg-neutral-800">
+              <span className="min-w-0">
                 <span className="font-medium">{[c.firstName, c.lastName].filter(Boolean).join(' ')}</span>{' '}
                 {c.status !== 'active' ? <Badge tone="danger">{t(`customers.status.${c.status}`)}</Badge> : null}
                 <span className="block text-sm text-neutral-500">

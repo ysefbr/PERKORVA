@@ -19,12 +19,12 @@ function QrFullScreen({ value, memberCode, onClose }: { value: string; memberCod
     return () => window.removeEventListener('keydown', esc);
   }, [onClose]);
   return (
-    <div role="dialog" aria-modal="true" aria-label={t('card.qrLabel')} className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-white p-4 text-black" onClick={onClose}>
-      <QRCode value={value} label={t('card.qrLabel')} className="w-[min(90vw,70vh)]" />
+    <div role="dialog" aria-modal="true" aria-label={t('card.qrLabel')} className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 overscroll-contain bg-white p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] text-black" onClick={onClose}>
+      <QRCode value={value} label={t('card.qrLabel')} className="w-[min(86vw,64vh)]" />
       <p className="font-mono text-2xl tracking-widest">{memberCode}</p>
-      <p className="text-sm text-neutral-600">{t('card.brightness')}</p>
+      <p className="text-center text-sm text-neutral-600">{t('card.brightness')}</p>
       {c.freshness && c.freshness !== 'fresh' ? <p className="rounded bg-warning-600/20 px-2 py-1 text-sm">{t('card.offlineShort')}</p> : null}
-      <button type="button" className="min-h-12 px-4 underline" onClick={onClose}>
+      <button type="button" className="min-h-12 rounded-full border border-neutral-300 px-6 font-medium text-neutral-800 transition hover:bg-neutral-100" onClick={onClose}>
         {t('common.close')}
       </button>
     </div>

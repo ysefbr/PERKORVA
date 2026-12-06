@@ -20,12 +20,27 @@ export function Dialog({ title, onClose, children }: { title: ReactNode; onClose
         e.preventDefault();
         onClose();
       }}
-      className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-2xl border border-charcoal/10 bg-white p-0 text-charcoal shadow-xl backdrop:bg-charcoal/60 dark:border-white/10 dark:bg-[#252932] dark:text-[#f4f4f5]"
+      onClick={(e) => {
+        if (e.target === ref.current) onClose();
+      }}
+      className="fixed inset-x-0 bottom-0 top-auto m-0 max-h-[90dvh] w-full max-w-none flex-col overflow-hidden rounded-t-2xl rounded-b-none border border-b-0 border-charcoal/10 bg-white p-0 text-charcoal shadow-2xl open:flex backdrop:bg-charcoal/60 sm:inset-auto sm:m-auto sm:w-[min(32rem,calc(100vw-2rem))] sm:rounded-2xl sm:border-b dark:border-white/10 dark:bg-[#252932] dark:text-[#f4f4f5]"
     >
-      <div className="flex flex-col gap-4 p-5">
-        <h2 id={titleId} className="text-lg font-semibold">
+      <div className="flex items-center justify-between gap-3 border-b border-charcoal/10 px-5 py-3.5 dark:border-white/10">
+        <h2 id={titleId} className="min-w-0 truncate text-lg font-semibold">
           {title}
         </h2>
+        <button
+          type="button"
+          aria-label="Close"
+          onClick={onClose}
+          className="-me-2 inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-xl text-neutral-500 transition hover:bg-charcoal/5 hover:text-charcoal dark:text-neutral-400 dark:hover:bg-white/10 dark:hover:text-white"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="size-5" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div className="flex flex-col gap-4 overflow-y-auto overscroll-contain p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
         {children}
       </div>
     </dialog>

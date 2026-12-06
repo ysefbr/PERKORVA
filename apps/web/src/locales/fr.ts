@@ -193,6 +193,7 @@ export const fr = {
   },
   nav: {
     main: 'Navigation principale',
+    menu: 'Menu',
     home: 'Accueil',
     locations: 'Établissements',
     settings: 'Paramètres',

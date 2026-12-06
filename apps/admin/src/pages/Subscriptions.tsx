@@ -1,4 +1,4 @@
-import { Alert, Badge, Button, Card, Field, Input, Select, Skeleton } from '@lp/ui';
+import { Alert, Badge, Button, Card, Field, Input, Select, Skeleton, TableWrap } from '@lp/ui';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -161,7 +161,8 @@ export function Subscriptions() {
       {list.isError ? <Alert tone="danger">{errorText(t, list.error)}</Alert> : null}
       {list.isSuccess && !items.length ? <p className="text-neutral-500">{t('common.empty')}</p> : null}
       {items.length ? (
-        <table className="w-full text-sm">
+        <TableWrap>
+          <table className="w-full min-w-[36rem] text-sm">
           <thead className="text-neutral-500">
             <tr>
               <th className="py-2 text-start font-medium">{t('subs.business')}</th>
@@ -193,6 +194,7 @@ export function Subscriptions() {
             ))}
           </tbody>
         </table>
+        </TableWrap>
       ) : null}
       {list.hasNextPage ? (
         <Button variant="secondary" disabled={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>

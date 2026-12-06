@@ -1,4 +1,4 @@
-import { Alert, Badge, Button, Card, Dialog, Field, Input, Select, Skeleton } from '@lp/ui';
+import { Alert, Badge, Button, Card, Dialog, Field, Input, Select, Skeleton, TableWrap } from '@lp/ui';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -94,34 +94,36 @@ function Detail({ id, onClose }: { id: string; onClose: () => void }) {
           </Button>
         </div>
       </div>
-      <table className="w-full text-sm">
-        <thead className="text-neutral-500">
-          <tr>
-            <th className="py-1 text-start font-medium">{t('invoices.line')}</th>
-            <th className="py-1 text-end font-medium">{t('invoices.qty')}</th>
-            <th className="py-1 text-end font-medium">{t('invoices.unit')}</th>
-            <th className="py-1 text-end font-medium">{t('invoices.vat')}</th>
-            <th className="py-1 text-end font-medium">{t('invoices.lineTotal')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {d.lines.map((l) => (
-            <tr key={l.lineNo}>
-              <td className="py-1">{l.description}</td>
-              <td className="py-1 text-end">{l.quantity}</td>
-              <td className="py-1 text-end" dir="ltr">
-                {money(l.unitPriceMinor)}
-              </td>
-              <td className="py-1 text-end" dir="ltr">
-                {(l.taxRateBp / 100).toString()} % · {money(l.taxMinor)}
-              </td>
-              <td className="py-1 text-end" dir="ltr">
-                {money(l.lineTotalMinor)}
-              </td>
+      <TableWrap>
+        <table className="w-full min-w-[26rem] text-sm">
+          <thead className="text-neutral-500">
+            <tr>
+              <th className="py-1 text-start font-medium">{t('invoices.line')}</th>
+              <th className="py-1 text-end font-medium">{t('invoices.qty')}</th>
+              <th className="py-1 text-end font-medium">{t('invoices.unit')}</th>
+              <th className="py-1 text-end font-medium">{t('invoices.vat')}</th>
+              <th className="py-1 text-end font-medium">{t('invoices.lineTotal')}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {d.lines.map((l) => (
+              <tr key={l.lineNo}>
+                <td className="py-1">{l.description}</td>
+                <td className="py-1 text-end">{l.quantity}</td>
+                <td className="py-1 text-end" dir="ltr">
+                  {money(l.unitPriceMinor)}
+                </td>
+                <td className="py-1 text-end" dir="ltr">
+                  {(l.taxRateBp / 100).toString()} % · {money(l.taxMinor)}
+                </td>
+                <td className="py-1 text-end" dir="ltr">
+                  {money(l.lineTotalMinor)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </TableWrap>
       <dl className="ms-auto grid grid-cols-[auto_auto] gap-x-6 text-sm">
         <dt>{t('invoices.subtotal')}</dt>
         <dd className="text-end" dir="ltr">
@@ -217,7 +219,7 @@ export function Invoices() {
     <div className="flex flex-col gap-4">
       <h1 className="text-2xl font-semibold">{t('nav.invoices')}</h1>
       {selected ? <Detail id={selected} onClose={() => setSelected(null)} /> : null}
-      <div className="flex flex-wrap gap-3">
+      <div className="grid gap-3 sm:grid-cols-3">
         <Field id="iq" label={t('common.search')}>
           <Input id="iq" value={f.q} placeholder={t('invoices.searchHint')} onChange={(e) => setF({ ...f, q: e.target.value })} />
         </Field>
@@ -243,37 +245,39 @@ export function Invoices() {
       {list.isError ? <Alert tone="danger">{errorText(t, list.error)}</Alert> : null}
       {list.isSuccess && !items.length ? <p className="text-neutral-500">{t('common.empty')}</p> : null}
       {items.length ? (
-        <table className="w-full text-sm">
-          <thead className="text-neutral-500">
-            <tr>
-              <th className="py-2 text-start font-medium">{t('invoices.number')}</th>
-              <th className="py-2 text-start font-medium">{t('subs.business')}</th>
-              <th className="py-2 text-start font-medium">{t('invoices.date')}</th>
-              <th className="py-2 text-end font-medium">{t('invoices.total')}</th>
-              <th className="py-2 text-start font-medium">{t('common.status')}</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-neutral-200 dark:divide-neutral-700">
-            {items.map((i) => (
-              <tr key={i.id}>
-                <td className="py-2 font-mono" dir="ltr">
-                  <button type="button" className="underline" onClick={() => setSelected(i.id)}>
-                    {i.number}
-                  </button>
-                </td>
-                <td className="py-2">{i.tenant.name}</td>
-                <td className="py-2">{date(i.issuedAt, i18n.language)}</td>
-                <td className="py-2 text-end" dir="ltr">
-                  {tnd(i.totalMinor, i18n.language, i.currency)}
-                </td>
-                <td className="py-2">
-                  <Badge tone={statusTone(i.status)}>{t(`invoiceStatus.${i.status}`)}</Badge>
-                  {i.documentType === 'credit_note' ? <span className="ms-1 text-xs">{t('invoices.typeCredit')}</span> : null}
-                </td>
+        <TableWrap>
+          <table className="w-full min-w-[34rem] text-sm">
+            <thead className="text-neutral-500">
+              <tr>
+                <th className="py-2 text-start font-medium">{t('invoices.number')}</th>
+                <th className="py-2 text-start font-medium">{t('subs.business')}</th>
+                <th className="py-2 text-start font-medium">{t('invoices.date')}</th>
+                <th className="py-2 text-end font-medium">{t('invoices.total')}</th>
+                <th className="py-2 text-start font-medium">{t('common.status')}</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-neutral-200 dark:divide-neutral-700">
+              {items.map((i) => (
+                <tr key={i.id}>
+                  <td className="py-2 font-mono" dir="ltr">
+                    <button type="button" className="underline" onClick={() => setSelected(i.id)}>
+                      {i.number}
+                    </button>
+                  </td>
+                  <td className="py-2">{i.tenant.name}</td>
+                  <td className="py-2">{date(i.issuedAt, i18n.language)}</td>
+                  <td className="py-2 text-end" dir="ltr">
+                    {tnd(i.totalMinor, i18n.language, i.currency)}
+                  </td>
+                  <td className="py-2">
+                    <Badge tone={statusTone(i.status)}>{t(`invoiceStatus.${i.status}`)}</Badge>
+                    {i.documentType === 'credit_note' ? <span className="ms-1 text-xs">{t('invoices.typeCredit')}</span> : null}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableWrap>
       ) : null}
       {list.hasNextPage ? (
         <Button variant="secondary" onClick={() => void list.fetchNextPage()}>

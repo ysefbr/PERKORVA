@@ -12,7 +12,7 @@ const fr = {
   app: { title: 'Console plateforme', noScreens: 'Aucun écran disponible pour votre rôle dans cette version.' },
   signIn: { email: 'E-mail', password: 'Mot de passe', totp: 'Code de l’application d’authentification', submit: 'Se connecter' },
   reauth: { title: 'Confirmez votre identité', body: 'Cette action exige votre mot de passe et un code d’authentification récent.' },
-  nav: { main: 'Navigation principale', signOut: 'Se déconnecter', subscriptions: 'Abonnements', payments: 'Paiements', invoices: 'Factures et avoirs', plans: 'Offres' },
+  nav: { main: 'Navigation principale', menu: 'Menu', signOut: 'Se déconnecter', subscriptions: 'Abonnements', payments: 'Paiements', invoices: 'Factures et avoirs', plans: 'Offres' },
   roles: { super_admin: 'Super admin', support: 'Support', billing_admin: 'Facturation' },
   errors: {
     generic: 'Une erreur est survenue. Réessayez.', NETWORK_ERROR: 'Connexion impossible.', INVALID_CREDENTIALS: 'Identifiants ou code incorrects.', FORBIDDEN: 'Action non autorisée pour votre rôle.',
@@ -78,7 +78,7 @@ const en: Messages = {
   app: { title: 'Platform console', noScreens: 'No screens for your role in this version.' },
   signIn: { email: 'Email', password: 'Password', totp: 'Authenticator app code', submit: 'Sign in' },
   reauth: { title: 'Confirm your identity', body: 'This action needs your password and a fresh authenticator code.' },
-  nav: { main: 'Main navigation', signOut: 'Sign out', subscriptions: 'Subscriptions', payments: 'Payments', invoices: 'Invoices and credit notes', plans: 'Plans' },
+  nav: { main: 'Main navigation', menu: 'Menu', signOut: 'Sign out', subscriptions: 'Subscriptions', payments: 'Payments', invoices: 'Invoices and credit notes', plans: 'Plans' },
   roles: { super_admin: 'Super admin', support: 'Support', billing_admin: 'Billing' },
   errors: {
     generic: 'Something went wrong. Try again.', NETWORK_ERROR: 'Cannot connect.', INVALID_CREDENTIALS: 'Incorrect credentials or code.', FORBIDDEN: 'Not allowed for your role.',
@@ -142,7 +142,7 @@ const ar: Messages = {
   app: { title: 'لوحة إدارة المنصة', noScreens: 'لا توجد شاشات لدورك في هذا الإصدار.' },
   signIn: { email: 'البريد الإلكتروني', password: 'كلمة المرور', totp: 'رمز تطبيق المصادقة', submit: 'تسجيل الدخول' },
   reauth: { title: 'أكّد هويتك', body: 'يتطلب هذا الإجراء كلمة المرور ورمز مصادقة حديثًا.' },
-  nav: { main: 'التنقل الرئيسي', signOut: 'تسجيل الخروج', subscriptions: 'الاشتراكات', payments: 'المدفوعات', invoices: 'الفواتير والمذكرات الدائنة', plans: 'الباقات' },
+  nav: { main: 'التنقل الرئيسي', menu: 'القائمة', signOut: 'تسجيل الخروج', subscriptions: 'الاشتراكات', payments: 'المدفوعات', invoices: 'الفواتير والمذكرات الدائنة', plans: 'الباقات' },
   roles: { super_admin: 'مدير عام', support: 'الدعم', billing_admin: 'الفوترة' },
   errors: {
     generic: 'حدث خطأ. أعد المحاولة.', NETWORK_ERROR: 'تعذّر الاتصال.', INVALID_CREDENTIALS: 'بيانات الدخول أو الرمز غير صحيحة.', FORBIDDEN: 'غير مسموح لدورك.',

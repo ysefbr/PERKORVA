@@ -1,3 +1,4 @@
+import { TableWrap } from '@lp/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -84,7 +85,8 @@ export function VisitsChart({ series, title, unit }: { series: SeriesPoint[]; ti
       </div>
       <details className="text-sm">
         <summary className="cursor-pointer text-neutral-600 dark:text-neutral-400">{t('dashboard.tableView')}</summary>
-        <table className="mt-2 w-full text-start">
+        <TableWrap className="mt-2">
+          <table className="w-full text-start">
           <thead>
             <tr className="text-neutral-500">
               <th className="text-start font-medium">{t('dashboard.day')}</th>
@@ -102,6 +104,7 @@ export function VisitsChart({ series, title, unit }: { series: SeriesPoint[]; ti
             ))}
           </tbody>
         </table>
+        </TableWrap>
       </details>
     </figure>
   );

@@ -1,4 +1,4 @@
-import { Alert, Badge, Button, Card, CategoryIcon, Field, Input, Select, Skeleton, Tabs } from '@lp/ui';
+import { Alert, Badge, Button, Card, CategoryIcon, Field, Input, Select, Skeleton, TableWrap, Tabs } from '@lp/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -272,7 +272,8 @@ function WalletTab({ w }: { w: WalletDetail }) {
   return (
     <div className="flex flex-col gap-3 text-sm">
       <Card>
-        <table className="w-full">
+        <TableWrap>
+          <table className="w-full min-w-[28rem]">
           <thead>
             <tr className="text-neutral-500">
               {(['provider', 'active', 'revoked', 'undelivered', 'devices'] as const).map((k) => (
@@ -294,6 +295,7 @@ function WalletTab({ w }: { w: WalletDetail }) {
             ))}
           </tbody>
         </table>
+        </TableWrap>
       </Card>
       {w.googleClass ? <p>{t('wallet.googleClass', { status: w.googleClass.review_status ?? '—', date: dateTime(w.googleClass.last_synced_at, i18n.language) })}</p> : null}
       {w.recentErrors.length ? (
@@ -408,13 +410,15 @@ export function TenantDetail() {
         </Card>
       ) : null}
       {tab === 'capabilities' ? (
-        <table className="w-full text-sm">
-          <tbody className="divide-y divide-neutral-200 dark:divide-neutral-700">
-            {d.capabilities.available.map((c) => (
-              <CapabilityRow key={c} d={d} capability={c} />
-            ))}
-          </tbody>
-        </table>
+        <TableWrap>
+          <table className="w-full min-w-[32rem] text-sm">
+            <tbody className="divide-y divide-neutral-200 dark:divide-neutral-700">
+              {d.capabilities.available.map((c) => (
+                <CapabilityRow key={c} d={d} capability={c} />
+              ))}
+            </tbody>
+          </table>
+        </TableWrap>
       ) : null}
       {tab === 'history' ? (
         <div className="grid gap-4 md:grid-cols-2">

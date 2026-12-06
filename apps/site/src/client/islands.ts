@@ -10,10 +10,13 @@ interface TurnstileApi {
 // Mobile menu
 for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-island="menu"]')) {
   const nav = document.getElementById(btn.getAttribute('aria-controls') ?? '');
-  btn.addEventListener('click', () => {
-    const open = btn.getAttribute('aria-expanded') !== 'true';
+  const setOpen = (open: boolean) => {
     btn.setAttribute('aria-expanded', String(open));
     nav?.classList.toggle('hidden', !open);
+  };
+  btn.addEventListener('click', () => setOpen(btn.getAttribute('aria-expanded') !== 'true'));
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && btn.getAttribute('aria-expanded') === 'true') setOpen(false);
   });
 }
 

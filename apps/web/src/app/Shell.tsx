@@ -1,12 +1,11 @@
-import { Alert, CategoryIcon, LanguageSwitcher, PerkorvaMark, Spinner, ThemeToggle } from '@lp/ui';
-import { LegalLinks } from '@lp/ui';
+import { Alert, CategoryIcon, LanguageSwitcher, LegalLinks, MobileBottomNav, MobileDrawer, PerkorvaMark, Spinner, ThemeToggle, type MobileLinkRenderer } from '@lp/ui';
 import i18next from 'i18next';
 
 /** Public website (P15) for the legal links; unset until DEC-02. */
 const SITE_URL = import.meta.env.VITE_SITE_URL as string | undefined;
 const i18nLocale = () => i18next.language;
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router';
 import { api, isApiError, setCsrfToken } from '../lib/api.js';
@@ -22,8 +21,10 @@ export function Shell() {
   const location = useLocation();
   const me = useMe();
   const tenant = useTenant(slug);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => forgetOtherTenants(qc, slug), [qc, slug]);
+  useEffect(() => setMenuOpen(false), [location.pathname, slug]);
 
   const logout = useMutation({
     mutationFn: () => api('/auth/logout', { method: 'POST' }),
@@ -59,12 +60,12 @@ export function Shell() {
   ].filter((n) => n.show && !inOnboarding);
 
   const brandBlock = (
-    <div className="flex items-center gap-3">
+    <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
       {d.tenant.branding.logoUrl ? (
-        <img src={d.tenant.branding.logoUrl} alt={d.tenant.name} className="size-10 shrink-0 rounded-xl border border-charcoal/10 bg-offwhite object-cover dark:border-white/15 dark:bg-white/10" />
+        <img src={d.tenant.branding.logoUrl} alt={d.tenant.name} className="size-9 shrink-0 rounded-xl border border-charcoal/10 bg-offwhite object-cover sm:size-10 dark:border-white/15 dark:bg-white/10" />
       ) : (
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:bg-white/10 dark:text-accent-cyan">
-          <PerkorvaMark className="size-6" />
+        <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 sm:size-10 dark:bg-white/10 dark:text-accent-cyan">
+          <PerkorvaMark className="size-5 sm:size-6" />
         </div>
       )}
       <div className="min-w-0">
@@ -75,6 +76,18 @@ export function Shell() {
         <p className="truncate text-xs text-neutral-500 dark:text-white/65">{d.category.name}</p>
       </div>
     </div>
+  );
+
+  const renderMobileLink: MobileLinkRenderer = ({ item, activeClass, inactiveClass, children, onSelect }) => (
+    <NavLink
+      key={item.to}
+      to={item.to}
+      end={item.end ?? false}
+      onClick={onSelect}
+      className={({ isActive }) => (isActive ? activeClass : inactiveClass)}
+    >
+      {children}
+    </NavLink>
   );
 
   return (
@@ -124,13 +137,28 @@ export function Shell() {
       ) : null}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Top bar (mobile brand + desktop utilities) */}
-        <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-charcoal/10 bg-white/95 px-4 py-3 text-charcoal backdrop-blur lg:px-6 dark:border-white/10 dark:bg-charcoal-soft/95 dark:text-offwhite">
-          <div className="lg:hidden">{brandBlock}</div>
+        {/* Top bar (mobile drawer trigger + brand + utilities) */}
+        <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-charcoal/10 bg-white/95 px-3 py-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] text-charcoal backdrop-blur sm:px-4 lg:px-6 dark:border-white/10 dark:bg-charcoal-soft/95 dark:text-offwhite">
+          <div className="flex min-w-0 flex-1 items-center gap-2 lg:hidden">
+            {nav.length > 1 ? (
+              <button
+                type="button"
+                aria-label={t('nav.menu')}
+                aria-expanded={menuOpen}
+                onClick={() => setMenuOpen(true)}
+                className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-charcoal/10 transition hover:bg-charcoal/5 dark:border-white/10 dark:hover:bg-white/10"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="size-5" aria-hidden="true">
+                  <path d="M4 7h16M4 12h16M4 17h16" />
+                </svg>
+              </button>
+            ) : null}
+            {brandBlock}
+          </div>
           <div className="hidden items-center gap-2 lg:flex">
             {nav.length <= 1 ? brandBlock : <span className="text-xs font-semibold uppercase tracking-widest text-neutral-500 dark:text-neutral-400">PERKORVA · {d.tenant.slug}</span>}
           </div>
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-2">
             {can(d, 'qr:resolve') && !inOnboarding ? (
               <NavLink
                 to={`/t/${slug}/scan`}
@@ -139,56 +167,80 @@ export function Shell() {
                 {t('nav.scan')}
               </NavLink>
             ) : null}
-            {(me.data?.memberships.length ?? 0) > 1 ? (
-              <select
-                aria-label={t('nav.switchBusiness')}
-                className="min-h-12 rounded-xl border border-current/20 bg-transparent px-2.5 text-sm lg:hidden"
-                value={slug}
-                onChange={(e) => void navigate(`/t/${e.target.value}`)}
-              >
-                {me.data!.memberships.map((m) => (
-                  <option key={m.slug} value={m.slug}>
-                    {m.tenantName}
-                  </option>
-                ))}
-              </select>
-            ) : null}
             <LanguageSwitcher />
             <ThemeToggle />
-            <button type="button" className="min-h-12 rounded-xl px-3 text-sm font-medium opacity-80 transition hover:bg-current/10 hover:opacity-100" onClick={() => logout.mutate()}>
+            <button
+              type="button"
+              className={`${nav.length > 1 ? 'hidden lg:inline-flex' : 'inline-flex'} min-h-11 items-center rounded-xl px-3 text-sm font-medium opacity-80 transition hover:bg-current/10 hover:opacity-100`}
+              onClick={() => logout.mutate()}
+            >
               {t('nav.signOut')}
             </button>
           </div>
         </header>
 
-        {/* Mobile horizontal nav */}
         {nav.length > 1 ? (
-          <nav aria-label={t('nav.main')} className="flex gap-1 overflow-x-auto border-b border-charcoal/10 bg-white px-3 py-1.5 lg:hidden dark:border-white/10 dark:bg-charcoal-soft">
-            {nav.map((n) => (
-              <NavLink
-                key={n.to}
-                to={n.to}
-                end={n.end}
-                className={({ isActive }) =>
-                  `flex min-h-12 items-center whitespace-nowrap rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
-                    isActive
-                      ? 'bg-brand-50 text-brand-700 dark:bg-white/10 dark:text-accent-cyan'
-                      : 'text-neutral-600 hover:bg-charcoal/5 hover:text-charcoal dark:text-neutral-300 dark:hover:bg-white/5 dark:hover:text-white'
-                  }`
-                }
-              >
-                {n.label}
-              </NavLink>
-            ))}
-          </nav>
+          <MobileDrawer
+            open={menuOpen}
+            onClose={() => setMenuOpen(false)}
+            title={brandBlock}
+            closeLabel={t('common.close')}
+            navLabel={t('nav.main')}
+            items={nav}
+            renderLink={renderMobileLink}
+            footer={
+              <div className="flex flex-col gap-2">
+                {(me.data?.memberships.length ?? 0) > 1 ? (
+                  <select
+                    aria-label={t('nav.switchBusiness')}
+                    className="min-h-12 w-full rounded-xl border border-charcoal/15 bg-offwhite px-3 text-base text-charcoal dark:border-white/15 dark:bg-charcoal dark:text-offwhite"
+                    value={slug}
+                    onChange={(e) => {
+                      setMenuOpen(false);
+                      void navigate(`/t/${e.target.value}`);
+                    }}
+                  >
+                    {me.data!.memberships.map((m) => (
+                      <option key={m.slug} value={m.slug}>
+                        {m.tenantName}
+                      </option>
+                    ))}
+                  </select>
+                ) : null}
+                <button
+                  type="button"
+                  className="flex min-h-12 w-full cursor-pointer items-center justify-center rounded-xl border border-charcoal/15 px-3 text-base font-medium transition hover:bg-charcoal/5 dark:border-white/15 dark:hover:bg-white/10"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    logout.mutate();
+                  }}
+                >
+                  {t('nav.signOut')}
+                </button>
+              </div>
+            }
+          />
         ) : null}
 
         <OfflineBanner />
         <StatusBanner details={d} />
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:px-6 sm:py-6">
           <Outlet context={d} />
         </main>
-        <LegalLinks siteUrl={SITE_URL} locale={i18nLocale()} className="mx-auto px-4 pb-6" />
+        <LegalLinks
+          siteUrl={SITE_URL}
+          locale={i18nLocale()}
+          className={`mx-auto px-4 ${nav.length > 1 ? 'pb-24 lg:pb-6' : 'pb-6'}`}
+        />
+        {nav.length > 1 ? (
+          <MobileBottomNav
+            items={nav}
+            renderLink={renderMobileLink}
+            onMenuOpen={() => setMenuOpen(true)}
+            menuLabel={t('nav.menu')}
+            navLabel={t('nav.main')}
+          />
+        ) : null}
       </div>
     </div>
   );

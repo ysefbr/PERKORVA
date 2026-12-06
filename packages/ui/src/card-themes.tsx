@@ -290,7 +290,7 @@ export function ThemedProgress({
   return (
     <div className="flex flex-col gap-2">
       {required <= 20 ? (
-        <div className="flex flex-wrap items-center gap-2" aria-hidden="true">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2" aria-hidden="true">
           {Array.from({ length: required }, (_, i) => {
             const filled = i < earned;
             const ringOnly = theme.stampShape === 'ring' && filled;
@@ -348,12 +348,12 @@ export function ThemedCardHeader({
 
   return (
     <div
-      className={`relative overflow-hidden p-5 shadow-md ${radius}`}
+      className={`relative overflow-hidden p-4 shadow-md sm:p-5 ${radius}`}
       style={{ backgroundColor: theme.primaryColor, color: theme.foregroundColor }}
     >
       <ThemeArtwork theme={theme} />
       <div className="relative z-10 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3.5">
+        <div className="flex min-w-0 items-center gap-3 sm:gap-3.5">
           {logoUrl ? (
             <img
               src={logoUrl}
@@ -368,13 +368,13 @@ export function ThemedCardHeader({
               <CategoryIcon iconKey={iconKey} className="size-6" />
             </div>
           )}
-          <div>
+          <div className="min-w-0">
             {categoryName ? (
-              <p className="text-[11px] font-semibold uppercase tracking-widest" style={{ color: theme.labelColor }}>
+              <p className="truncate text-[11px] font-semibold uppercase tracking-widest" style={{ color: theme.labelColor }}>
                 {categoryName}
               </p>
             ) : null}
-            <h1 className={titleClass}>{name}</h1>
+            <h1 className={`truncate ${titleClass}`}>{name}</h1>
           </div>
         </div>
         {badge ? (
@@ -443,10 +443,10 @@ export function LoyaltyCardShell({
         }`}
     >
       {/* Top textured header */}
-      <div className="relative overflow-hidden p-5" style={{ backgroundColor: theme.primaryColor, color: theme.foregroundColor }}>
+      <div className="relative overflow-hidden p-4 sm:p-5" style={{ backgroundColor: theme.primaryColor, color: theme.foregroundColor }}>
         <ThemeArtwork theme={theme} />
         <div className="relative z-10 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3.5">
+          <div className="flex min-w-0 items-center gap-3 sm:gap-3.5">
             {logoUrl ? (
               <img
                 src={logoUrl}
@@ -461,13 +461,13 @@ export function LoyaltyCardShell({
                 <CategoryIcon iconKey={iconKey} className="size-6" />
               </div>
             )}
-            <div>
+            <div className="min-w-0">
               {categoryName ? (
-                <p className="text-[11px] font-semibold uppercase tracking-widest" style={{ color: theme.labelColor }}>
+                <p className="truncate text-[11px] font-semibold uppercase tracking-widest" style={{ color: theme.labelColor }}>
                   {categoryName}
                 </p>
               ) : null}
-              <p className={theme.id === 'midnight-gold' ? 'font-serif text-xl font-bold tracking-wide' : theme.id === 'arctic-minimal' ? 'font-mono text-xl font-bold uppercase' : 'text-xl font-bold tracking-tight'}>
+              <p className={`truncate ${theme.id === 'midnight-gold' ? 'font-serif text-lg font-bold tracking-wide sm:text-xl' : theme.id === 'arctic-minimal' ? 'font-mono text-lg font-bold uppercase sm:text-xl' : 'text-lg font-bold tracking-tight sm:text-xl'}`}>
                 {businessName}
               </p>
             </div>
@@ -487,7 +487,7 @@ export function LoyaltyCardShell({
       )}
 
       {/* Lower card body: greeting, QR stage, member code, progress */}
-      <div className={`relative flex flex-col gap-4 p-5 ${bodySurface}`} style={bodyBgStyle}>
+      <div className={`relative flex flex-col gap-3.5 p-4 sm:gap-4 sm:p-5 ${bodySurface}`} style={bodyBgStyle}>
         {greeting ? <p className="text-base font-medium">{greeting}</p> : null}
         {statusSlot}
         {qrSlot ? (

@@ -1,4 +1,4 @@
-import { Alert, Badge, Button, Card, CATEGORY_ICON_KEYS, CategoryIcon, Checkbox, Field, Input, Select, Skeleton, Tabs } from '@lp/ui';
+import { Alert, Badge, Button, Card, CATEGORY_ICON_KEYS, CategoryIcon, Checkbox, Field, Input, Select, Skeleton, TableWrap, Tabs } from '@lp/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -111,7 +111,8 @@ export function Categories() {
       {list.isPending ? <Skeleton className="h-40" /> : null}
       {list.isError ? <Alert tone="danger">{errorText(t, list.error)}</Alert> : null}
       {list.data ? (
-        <table className="w-full text-sm">
+        <TableWrap>
+          <table className="w-full min-w-[36rem] text-sm">
           <thead className="text-neutral-500">
             <tr>
               <th className="py-2 text-start font-medium">{t('p10.category')}</th>
@@ -144,6 +145,7 @@ export function Categories() {
             ))}
           </tbody>
         </table>
+        </TableWrap>
       ) : null}
     </div>
   );

@@ -36,8 +36,8 @@ function ManualSearch({ onPick }: { onPick: ((customerId: string) => void) | nul
           setQ(text.trim());
         }}
       >
-        <Input type="search" aria-label={t('customers.searchLabel')} placeholder={t('customers.searchPlaceholder')} value={text} onChange={(e) => setText(e.target.value)} />
-        <Button type="submit" disabled={!text.trim()}>
+        <Input type="search" aria-label={t('customers.searchLabel')} placeholder={t('customers.searchPlaceholder')} className="min-w-0 flex-1" value={text} onChange={(e) => setText(e.target.value)} />
+        <Button type="submit" className="shrink-0" disabled={!text.trim()}>
           {t('common.search')}
         </Button>
       </form>
@@ -55,12 +55,12 @@ function ManualSearch({ onPick }: { onPick: ((customerId: string) => void) | nul
       ) : null}
       <ul className="flex flex-col gap-2">
         {results.data?.items.map((c) => (
-          <li key={c.id} className="flex items-center gap-2">
-            <Link to={`/t/${slug}/customers/${c.id}`} className="flex min-h-12 flex-1 items-center justify-between rounded-lg border border-neutral-200 px-3 dark:border-neutral-700">
-              <span>{[c.firstName, c.lastName].filter(Boolean).join(' ')}</span>
-              <span className="font-mono text-sm">{c.memberCode}</span>
+          <li key={c.id} className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+            <Link to={`/t/${slug}/customers/${c.id}`} className="flex min-h-12 min-w-0 flex-1 items-center justify-between gap-2 rounded-lg border border-neutral-200 px-3 dark:border-neutral-700">
+              <span className="truncate">{[c.firstName, c.lastName].filter(Boolean).join(' ')}</span>
+              <span className="shrink-0 font-mono text-sm">{c.memberCode}</span>
             </Link>
-            {onPick && c.status === 'active' ? <Button onClick={() => onPick(c.id)}>{t('visit.record')}</Button> : null}
+            {onPick && c.status === 'active' ? <Button className="shrink-0" onClick={() => onPick(c.id)}>{t('visit.record')}</Button> : null}
           </li>
         ))}
       </ul>
@@ -124,7 +124,7 @@ export function Scanner() {
   const err = resolve.error;
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-4">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold">{t('scanner.title')}</h1>
         {branch.branches.length > 1 ? (
           <Select aria-label={t('visit.location')} className="w-auto" value={branch.branchId ?? ''} onChange={(e) => branch.choose(e.target.value)}>

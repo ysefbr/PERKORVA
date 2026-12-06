@@ -1,4 +1,4 @@
-import { Checkbox, Input, Select } from '@lp/ui';
+import { Checkbox, Input, Select, TableWrap } from '@lp/ui';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import type { ReactNode } from 'react';
@@ -43,7 +43,8 @@ export function EntitlementEditor({ value, onChange, partial = false, inherited 
     );
   };
   return (
-    <table className="w-full text-sm">
+    <TableWrap>
+      <table className="w-full min-w-[28rem] text-sm">
       {partial ? (
         <thead className="text-neutral-500">
           <tr>
@@ -84,6 +85,7 @@ export function EntitlementEditor({ value, onChange, partial = false, inherited 
         )}
       </tbody>
     </table>
+    </TableWrap>
   );
 }
 
