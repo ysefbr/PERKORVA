@@ -34,9 +34,24 @@ export function contrastRatio(a: string, b: string): number {
 }
 export const MIN_CONTRAST = 4.5;
 
+export const CARD_THEMES = [
+  { id: 'obsidian-cyan', name: 'Obsidian Cyan', primaryColor: '#0B0C10', foregroundColor: '#F5F5F5', labelColor: '#00F5D4' },
+  { id: 'emerald-lounge', name: 'Emerald Lounge', primaryColor: '#064E3B', foregroundColor: '#ECFDF5', labelColor: '#34D399' },
+  { id: 'midnight-gold', name: 'Midnight Gold', primaryColor: '#111827', foregroundColor: '#F9FAFB', labelColor: '#F59E0B' },
+  { id: 'espresso-leather', name: 'Espresso Leather', primaryColor: '#291D16', foregroundColor: '#FAF5F0', labelColor: '#E09F5A' },
+  { id: 'ocean-deep', name: 'Ocean Deep', primaryColor: '#0C2D48', foregroundColor: '#F0F9FF', labelColor: '#38BDF8' },
+  { id: 'crimson-velvet', name: 'Crimson Velvet', primaryColor: '#4C0519', foregroundColor: '#FFF1F2', labelColor: '#FB7185' },
+  { id: 'arctic-minimal', name: 'Arctic Minimal', primaryColor: '#F5F5F5', foregroundColor: '#0B0C10', labelColor: '#0F766E' },
+  { id: 'graphite-copper', name: 'Graphite Copper', primaryColor: '#1F242D', foregroundColor: '#F8FAFC', labelColor: '#F97316' },
+  { id: 'forest-sage', name: 'Forest Sage', primaryColor: '#14332B', foregroundColor: '#F3FAF7', labelColor: '#6EE7B7' },
+] as const;
+
+export type CardThemeId = (typeof CARD_THEMES)[number]['id'];
+
 /** Card/pass colours (plan §14.1 step 4). Text must stay readable: WCAG AA contrast ≥ 4.5. */
 export const BrandingColorsSchema = z
   .strictObject({
+    themeId: z.string().min(1).max(40).optional(),
     primaryColor: z.string().regex(HEX),
     foregroundColor: z.string().regex(HEX),
     labelColor: z.string().regex(HEX).optional(),

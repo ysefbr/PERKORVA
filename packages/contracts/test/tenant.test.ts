@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   BrandingColorsSchema,
+  CARD_THEMES,
   contrastRatio,
   DEFAULT_TENANT_SETTINGS,
   OpeningHoursSchema,
@@ -23,6 +24,15 @@ describe('tenant contracts', () => {
     expect(bad.success).toBe(false);
     expect(bad.error!.issues[0]!.path).toEqual(['labelColor']);
     expect(BrandingColorsSchema.safeParse({ primaryColor: 'red', foregroundColor: '#FFFFFF' }).success).toBe(false);
+  });
+
+  it('provides 9 distinct card themes that all pass WCAG AA contrast', () => {
+    expect(CARD_THEMES).toHaveLength(9);
+    const ids = new Set(CARD_THEMES.map((t) => t.id));
+    expect(ids.size).toBe(9);
+    for (const theme of CARD_THEMES) {
+      expect(BrandingColorsSchema.safeParse({ themeId: theme.id, primaryColor: theme.primaryColor, foregroundColor: theme.foregroundColor, labelColor: theme.labelColor }).success).toBe(true);
+    }
   });
 
   it('defaults satisfy settings V2; the patch schema forbids schemaVersion and unknown keys', () => {

@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { contrastRatio, MIN_CONTRAST } from '@lp/contracts';
+import { CARD_THEMES, contrastRatio, MIN_CONTRAST } from '@lp/contracts';
 import { Alert, Button, Card, CategoryIcon, Checkbox, Field, Input, Select } from '@lp/ui';
 import { useMutation } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
@@ -119,7 +119,7 @@ function ProfileSection() {
   );
 }
 
-type Colors = { primaryColor: string; foregroundColor: string };
+type Colors = { themeId?: string; primaryColor: string; foregroundColor: string; labelColor?: string };
 
 /** Branding (logo + colours with live contrast check and card preview). Locked without `custom_branding`. */
 function BrandingSection() {
@@ -128,9 +128,25 @@ function BrandingSection() {
   const invalidate = useInvalidateTenant(d.tenant.slug);
   const entitled = d.entitlements.values.custom_branding === true;
   const form = useForm<Colors>({
-    defaultValues: { primaryColor: d.tenant.branding.primaryColor ?? '#0B0C10', foregroundColor: d.tenant.branding.foregroundColor ?? '#FFFFFF' },
+    defaultValues: {
+      ...(d.tenant.branding.themeId ? { themeId: d.tenant.branding.themeId } : {}),
+      primaryColor: d.tenant.branding.primaryColor ?? '#0B0C10',
+      foregroundColor: d.tenant.branding.foregroundColor ?? '#F5F5F5',
+      labelColor: d.tenant.branding.labelColor ?? '#00F5D4',
+    },
   });
-  const save = useSectionSave(form, (v) => ({ branding: v }), 'branding.');
+  const save = useSectionSave(
+    form,
+    (v) => ({
+      branding: {
+        ...(v.themeId ? { themeId: v.themeId } : {}),
+        primaryColor: v.primaryColor,
+        foregroundColor: v.foregroundColor,
+        ...(v.labelColor ? { labelColor: v.labelColor } : {}),
+      },
+    }),
+    'branding.',
+  );
   const [logoError, setLogoError] = useState<string | null>(null);
   const uploadLogo = useMutation({
     mutationFn: (dataBase64: string) => api<{ logoUrl: string }>(`/t/${d.tenant.slug}/logo`, { method: 'PUT', body: { dataBase64 } }),
@@ -169,10 +185,18 @@ function BrandingSection() {
     reader.readAsDataURL(file);
   };
 
-  const { primaryColor, foregroundColor } = form.watch();
+  const { themeId, primaryColor, foregroundColor, labelColor } = form.watch();
   const ratio = contrastRatio(primaryColor, foregroundColor);
-  const readable = ratio >= MIN_CONTRAST;
+  const labelRatio = labelColor ? contrastRatio(primaryColor, labelColor) : MIN_CONTRAST;
+  const readable = ratio >= MIN_CONTRAST && labelRatio >= MIN_CONTRAST;
   const logoUrl = d.tenant.branding.logoUrl ?? null;
+
+  const applyTheme = (theme: (typeof CARD_THEMES)[number]) => {
+    form.setValue('themeId', theme.id, { shouldDirty: true });
+    form.setValue('primaryColor', theme.primaryColor, { shouldDirty: true });
+    form.setValue('foregroundColor', theme.foregroundColor, { shouldDirty: true });
+    form.setValue('labelColor', theme.labelColor, { shouldDirty: true });
+  };
   return (
     <Section title={t('settings.branding')} status={<SaveStatus m={save} />}>
       {!entitled ? <Alert tone="info">{t('settings.brandingLocked')}</Alert> : null}
@@ -205,24 +229,75 @@ function BrandingSection() {
         </div>
         {logoError ? <Alert tone="danger">{logoError}</Alert> : null}
       </div>
-      <form className="flex flex-col gap-4" onSubmit={form.handleSubmit((v) => save.mutate(v))}>
+      <form className="flex flex-col gap-5" onSubmit={form.handleSubmit((v) => save.mutate(v))}>
+        <div className="flex flex-col gap-2">
+          <p className="text-sm font-medium">{t('settings.themes')}</p>
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            {CARD_THEMES.map((theme) => {
+              const selected = themeId === theme.id || (primaryColor.toUpperCase() === theme.primaryColor && foregroundColor.toUpperCase() === theme.foregroundColor);
+              return (
+                <button
+                  key={theme.id}
+                  type="button"
+                  disabled={!entitled}
+                  onClick={() => applyTheme(theme)}
+                  aria-pressed={selected}
+                  className={`flex cursor-pointer flex-col gap-2 rounded-2xl p-3.5 text-start transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                    selected ? 'ring-2 ring-brand-600 ring-offset-2 dark:ring-accent-cyan dark:ring-offset-charcoal' : 'ring-1 ring-charcoal/10 hover:ring-brand-500 dark:ring-white/10'
+                  }`}
+                  style={{ backgroundColor: theme.primaryColor, color: theme.foregroundColor }}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold tracking-wide">{theme.name}</span>
+                    <span className="size-3 rounded-full" style={{ backgroundColor: theme.labelColor }} aria-hidden="true" />
+                  </div>
+                  <div className="flex gap-1" aria-hidden="true">
+                    {[0, 1, 2, 3].map((i) => (
+                      <span
+                        key={i}
+                        className="size-2.5 rounded-full"
+                        style={{ backgroundColor: i < 3 ? theme.labelColor : 'currentColor', opacity: i < 3 ? 1 : 0.25 }}
+                      />
+                    ))}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
         <div className="flex flex-wrap gap-6">
           <Field id="c-primary" label={t('settings.primaryColor')}>
-            <input id="c-primary" type="color" className="h-12 w-20" disabled={!entitled} {...form.register('primaryColor')} />
+            <input id="c-primary" type="color" className="h-12 w-20 cursor-pointer rounded-lg" disabled={!entitled} {...form.register('primaryColor', { onChange: () => form.setValue('themeId', undefined) })} />
           </Field>
           <Field id="c-fg" label={t('settings.textColor')}>
-            <input id="c-fg" type="color" className="h-12 w-20" disabled={!entitled} {...form.register('foregroundColor')} />
+            <input id="c-fg" type="color" className="h-12 w-20 cursor-pointer rounded-lg" disabled={!entitled} {...form.register('foregroundColor', { onChange: () => form.setValue('themeId', undefined) })} />
+          </Field>
+          <Field id="c-label" label={t('settings.accentColor')}>
+            <input id="c-label" type="color" className="h-12 w-20 cursor-pointer rounded-lg" disabled={!entitled} {...form.register('labelColor', { onChange: () => form.setValue('themeId', undefined) })} />
           </Field>
         </div>
-        <div aria-label={t('settings.preview')} className="max-w-sm rounded-2xl p-5 shadow" style={{ backgroundColor: primaryColor, color: foregroundColor }}>
+        <div
+          aria-label={t('settings.preview')}
+          className="relative max-w-sm overflow-hidden rounded-2xl p-5 shadow-md"
+          style={{ backgroundColor: primaryColor, color: foregroundColor }}
+        >
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-1" style={{ backgroundColor: labelColor ?? foregroundColor }} aria-hidden="true" />
           <div className="flex items-center gap-3">
-            {logoUrl ? <img src={logoUrl} alt="" className="size-10 shrink-0 rounded-xl bg-white/10 object-cover" /> : null}
+            {logoUrl ? (
+              <img src={logoUrl} alt="" className="size-11 shrink-0 rounded-xl bg-white/10 object-cover" />
+            ) : (
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white/10" style={{ color: labelColor ?? foregroundColor }}>
+                <CategoryIcon iconKey={d.category.iconKey} className="size-6" />
+              </div>
+            )}
             <div>
-              <p className="text-sm opacity-80">{d.category.name}</p>
-              <p className="text-xl font-semibold">{d.tenant.name}</p>
+              <p className="text-xs font-medium uppercase tracking-wider" style={{ color: labelColor ?? foregroundColor }}>
+                {d.category.name}
+              </p>
+              <p className="text-xl font-bold tracking-tight">{d.tenant.name}</p>
             </div>
           </div>
-          <p className="mt-6 text-sm">{t('settings.previewProgress', { unit: d.category.unitLabel.plural })}</p>
+          <p className="mt-6 text-sm opacity-90">{d.tenant.name} · {t('settings.previewProgress', { unit: d.category.unitLabel.plural })}</p>
         </div>
         <p className={`text-sm ${readable ? 'text-success-600' : 'text-danger-600'}`}>
           {t(readable ? 'settings.contrastOk' : 'settings.contrastLow', { ratio: ratio.toFixed(1), min: MIN_CONTRAST })}

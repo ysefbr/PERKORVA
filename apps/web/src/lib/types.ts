@@ -47,7 +47,7 @@ export interface Tenant {
   phone: string | null;
   websiteUrl: string | null;
   address: Address | null;
-  branding: { primaryColor?: string; foregroundColor?: string; labelColor?: string; logoUrl?: string | null };
+  branding: { themeId?: string; primaryColor?: string; foregroundColor?: string; labelColor?: string; logoUrl?: string | null };
   onboardingStep: string;
 }
 

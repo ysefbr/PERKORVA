@@ -44,19 +44,28 @@ export function BusinessHeader({
   logoUrl?: string | null;
 }) {
   const style = colors?.primaryColor ? { backgroundColor: colors.primaryColor, color: colors.foregroundColor ?? '#fff' } : undefined;
+  const accent = colors?.labelColor;
   const resolvedLogo = resolveApiUrl(logoUrl);
   return (
-    <div style={style} className={`flex items-center gap-3.5 rounded-2xl p-5 shadow-sm ${style ? '' : 'bg-charcoal text-offwhite'}`}>
+    <div style={style} className={`relative flex items-center gap-3.5 overflow-hidden rounded-2xl p-5 shadow-md ${style ? '' : 'bg-charcoal text-offwhite'}`}>
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-1" style={{ backgroundColor: accent ?? '#00F5D4' }} aria-hidden="true" />
       {resolvedLogo ? (
         <img src={resolvedLogo} alt={name} className="size-11 shrink-0 rounded-xl bg-white/10 object-cover" />
       ) : (
-        <div className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${style ? 'bg-white/15' : 'bg-white/10 text-accent-cyan'}`}>
+        <div
+          className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${style ? 'bg-white/10' : 'bg-white/10 text-accent-cyan'}`}
+          style={accent ? { color: accent } : undefined}
+        >
           <CategoryIcon iconKey={iconKey} className="size-6" />
         </div>
       )}
       <div>
         <h1 className="text-xl font-bold tracking-tight">{name}</h1>
-        {categoryName ? <p className="text-sm opacity-80">{categoryName}</p> : null}
+        {categoryName ? (
+          <p className="text-xs font-medium uppercase tracking-wider" style={accent ? { color: accent } : { opacity: 0.8 }}>
+            {categoryName}
+          </p>
+        ) : null}
       </div>
     </div>
   );
