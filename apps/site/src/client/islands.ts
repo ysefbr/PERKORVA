@@ -158,13 +158,30 @@ if (story) {
   if (phone) cycle.observe(phone);
 }
 
-// 3D hero: three.js is a separate chunk, loaded after the page is idle and only on large screens with
-// motion allowed and no data saver. The static card stays in place until the scene has drawn a frame.
+// Viewport scroll reveals (works on iOS Safari, Android Chrome, and inside horizontal overflow-x-auto carousels).
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (!reduceMotion && 'IntersectionObserver' in window) {
+  document.documentElement.dataset.anim = '1';
+  const revealObs = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        e.target.setAttribute('data-in', '');
+        revealObs.unobserve(e.target);
+      }
+    },
+    { threshold: 0.08, rootMargin: '0px 0px -4% 0px' },
+  );
+  for (const el of document.querySelectorAll('.reveal, .fan-scroll')) revealObs.observe(el);
+}
+
+// 3D hero: three.js is a separate lazy chunk loaded after load + idle whenever motion is allowed and
+// Save-Data is off, bringing the animated rubber stamp & flipping card to both mobile and desktop.
 const stage = document.querySelector<HTMLElement>('[data-island="hero3d"]');
 const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
-if (stage && !saveData && matchMedia('(min-width: 900px) and (prefers-reduced-motion: no-preference)').matches) {
+if (stage && !saveData && !reduceMotion) {
   const start = () => void import('./hero3d.js').then((m) => m.mountHero(stage)).catch(() => undefined);
-  const idle = (f: () => void) => (typeof window.requestIdleCallback === 'function' ? window.requestIdleCallback(f, { timeout: 2500 }) : setTimeout(f, 400));
+  const idle = (f: () => void) => (typeof window.requestIdleCallback === 'function' ? window.requestIdleCallback(f, { timeout: 1200 }) : setTimeout(f, 150));
   if (document.readyState === 'complete') idle(start);
   else window.addEventListener('load', () => idle(start), { once: true });
 }

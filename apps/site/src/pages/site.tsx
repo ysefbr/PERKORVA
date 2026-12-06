@@ -778,7 +778,7 @@ export function Home({ ctx }: { ctx: PageContext }) {
             </ul>
           </div>
           <div data-island="hero3d" data-copy={copy} className="hero-stage relative mx-auto grid aspect-[5/4] w-full min-w-0 max-w-[40rem] place-items-center lg:aspect-square">
-            <Seal id="seal-hero" className="absolute end-0 top-2 z-10 hidden size-32 text-ink lg:block dark:text-chalk" />
+            <Seal id="seal-hero" className="pointer-events-none absolute end-0 top-0 z-10 size-20 text-ink sm:size-28 lg:top-2 lg:size-32 dark:text-chalk" />
             <div className="table-card w-[min(88%,27rem)]">
               <PaperCard m={m} />
             </div>
