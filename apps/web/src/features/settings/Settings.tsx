@@ -12,6 +12,7 @@ import { api } from '../../lib/api.js';
 import { applyServerErrors, errorMessage } from '../../lib/forms.js';
 import { useTenantDetails } from '../../lib/outlet.js';
 import { useCategories, useInvalidateTenant } from '../../lib/queries.js';
+import { LogoAdjustDialog } from './LogoAdjustDialog.js';
 
 /** One PATCH /t/{slug} per section (B-17 "Save per section"). */
 function useSectionSave<T extends FieldValues>(form: UseFormReturn<T>, toBody: (v: T) => Record<string, unknown>, prefix = '') {
@@ -159,6 +160,7 @@ function BrandingSection() {
     'branding.',
   );
   const [logoError, setLogoError] = useState<string | null>(null);
+  const [logoFile, setLogoFile] = useState<File | null>(null);
   const uploadLogo = useMutation({
     mutationFn: (dataBase64: string) => api<{ logoUrl: string }>(`/t/${d.tenant.slug}/logo`, { method: 'PUT', body: { dataBase64 } }),
     onSuccess: async () => {
@@ -183,17 +185,12 @@ function BrandingSection() {
       setLogoError(t('settings.logoInvalidType'));
       return;
     }
-    if (file.size > 512 * 1024) {
+    // The adjust step shrinks the image to 512×512 before upload, so only absurd files are refused here.
+    if (file.size > 10 * 1024 * 1024) {
       setLogoError(t('settings.logoTooLarge'));
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const res = typeof reader.result === 'string' ? reader.result : '';
-      const b64 = res.split(',')[1];
-      if (b64) uploadLogo.mutate(b64);
-    };
-    reader.readAsDataURL(file);
+    setLogoFile(file);
   };
 
   const { themeId, primaryColor, foregroundColor, labelColor } = form.watch();
@@ -244,8 +241,25 @@ function BrandingSection() {
             ) : null}
           </div>
         </div>
-        {logoError ? <Alert tone="danger">{logoError}</Alert> : null}
+        {logoError && !logoFile ? <Alert tone="danger">{logoError}</Alert> : null}
       </div>
+      {logoFile ? (
+        <LogoAdjustDialog
+          file={logoFile}
+          cardColor={primaryColor}
+          saving={uploadLogo.isPending}
+          error={logoError}
+          onSave={(b64) => uploadLogo.mutate(b64, { onSuccess: () => setLogoFile(null) })}
+          onCancel={() => {
+            setLogoFile(null);
+            setLogoError(null);
+          }}
+          onUnreadable={() => {
+            setLogoFile(null);
+            setLogoError(t('settings.logoUnreadable'));
+          }}
+        />
+      ) : null}
       <form className="flex flex-col gap-5" onSubmit={form.handleSubmit((v) => save.mutate(v))}>
         <div className="flex flex-col gap-2">
           <p className="text-sm font-medium">{t('settings.themes')}</p>
