@@ -66,7 +66,10 @@ export type StampShape =
   | 'mirror'
   | 'polish-drop'
   | 'nail-tip'
-  | 'swatch';
+  | 'swatch'
+  | 'stone'
+  | 'leaf'
+  | 'droplet';
 
 export interface CardThemePreset {
   id: CardThemeId;
@@ -131,6 +134,15 @@ export const CARD_THEME_SPECS: readonly CardThemePreset[] = [
   { id: 'nails-gel', category: 'nail_studio', layout: 'deco-arch', motif: 'gel-lamp', name: 'Gel Lamp', tagline: 'Lilac arch and lamp rays', stampShape: 'polish-drop', primaryColor: '#3B2A5C', foregroundColor: '#F1E9FA', labelColor: '#C8B6E2' },
   { id: 'nails-press', category: 'nail_studio', layout: 'sticker', motif: 'press-on', name: 'Press-On', tagline: 'A die-cut set of tips', stampShape: 'nail-tip', primaryColor: '#F9D6DE', foregroundColor: '#3A1F2C', labelColor: '#A3264F' },
   { id: 'nails-lacquer', category: 'nail_studio', layout: 'terrazzo', motif: 'lacquer-drops', name: 'Lilac Lacquer', tagline: 'Lilac and nude lacquer drops', stampShape: 'polish-drop', primaryColor: '#E8DFF2', foregroundColor: '#2E2340', labelColor: '#6B4C9A' },
+  { id: 'hammam-dome', category: 'spa_wellness', layout: 'deco-arch', motif: 'hammam-dome', name: 'Hammam Dome', tagline: 'A dome pierced with star skylights', stampShape: 'droplet', primaryColor: '#1F4E52', foregroundColor: '#F7F7F4', labelColor: '#F2D9B8' },
+  { id: 'hammam-tassa', category: 'spa_wellness', layout: 'enamel', motif: 'copper-tassa', name: 'Copper Tassa', tagline: 'Hammered copper rim and bowl', stampShape: 'droplet', primaryColor: '#F7F7F4', foregroundColor: '#2A2420', labelColor: '#8E4F28' },
+  { id: 'hammam-savon', category: 'spa_wellness', layout: 'kraft', motif: 'savon-beldi', name: 'Savon Beldi', tagline: 'Olive soap and leaf stamps', stampShape: 'leaf', primaryColor: '#4F5A2A', foregroundColor: '#F7F5EA', labelColor: '#F2E3B0' },
+  { id: 'hammam-stones', category: 'spa_wellness', layout: 'terrazzo', motif: 'river-stones', name: 'River Stones', tagline: 'Smooth stones, stacked', stampShape: 'stone', primaryColor: '#D8D2C6', foregroundColor: '#2A2724', labelColor: '#1F5559' },
+  { id: 'hammam-eucalyptus', category: 'spa_wellness', layout: 'hang-tag', motif: 'eucalyptus', name: 'Eucalyptus', tagline: 'A sprig on a linen tag', stampShape: 'leaf', primaryColor: '#F4F1E8', foregroundColor: '#24332D', labelColor: '#3F6B5B' },
+  { id: 'hammam-steam', category: 'spa_wellness', layout: 'riso', motif: 'steam', name: 'Steam Room', tagline: 'Misty steam in two inks', stampShape: 'droplet', primaryColor: '#F7F7F4', foregroundColor: '#1F4E52', labelColor: '#8E4F28' },
+  { id: 'hammam-tile', category: 'spa_wellness', layout: 'tile-band', motif: 'hammam-tile', name: 'Bath Tile', tagline: 'Teal tiles and arched niches', stampShape: 'stone', primaryColor: '#2C6E73', foregroundColor: '#FFFFFF', labelColor: '#FFF3E0' },
+  { id: 'hammam-towel', category: 'spa_wellness', layout: 'ticket', motif: 'towel-stack', name: 'Folded Towel', tagline: 'Striped towels on a ticket', stampShape: 'leaf', primaryColor: '#EEF2EF', foregroundColor: '#24332D', labelColor: '#2C6E73' },
+  { id: 'hammam-clay', category: 'spa_wellness', layout: 'sticker', motif: 'ghassoul', name: 'Clay Mask', tagline: 'Ghassoul clay sticker', stampShape: 'droplet', primaryColor: '#C9A38A', foregroundColor: '#2E1E16', labelColor: '#5A2E1E' },
 ];
 
 /** Ids saved before the redesign → closest current theme (mirrors LEGACY_CARD_THEME_IDS in contracts). */
