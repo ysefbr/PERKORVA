@@ -7,12 +7,14 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { z } from 'zod';
-import { api } from '../lib/api.js';
+import { api, isApiError } from '../lib/api.js';
 import { applyServerErrors, errorMessage } from '../lib/forms.js';
 import { useTenantDetails } from '../lib/outlet.js';
 import { useInvalidateTenant, useOnboarding, usePlans, useProgram } from '../lib/queries.js';
 import { describeRules } from '../features/loyalty/LoyaltySettings.js';
 import { Stepper } from './Stepper.js';
+import { AbandonBusiness } from './AbandonBusiness.js';
+import { nextStep } from './flow.js';
 import { clearSignupHint, signupHint } from '../lib/signup-hints.js';
 
 /** `/t/:slug/onboarding`: resume at the first unfinished step (B-02 "resume at onboarding_step"). */
@@ -22,20 +24,7 @@ export function OnboardingResume() {
   const status = useOnboarding(slug);
   if (status.isPending) return <Spinner label={t('common.loading')} />;
   if (status.isError) return <Alert tone="danger">{errorMessage(t, status.error)}</Alert>;
-  const done = (key: string) => status.data.checklist.find((c) => c.key === key)?.done;
-  const pending = status.data.status === 'pending';
-  const next = !done('business_details')
-    ? 'details'
-    : !done('services') && pending
-      ? 'services'
-      : !done('plan')
-        ? 'plan'
-        : !done('loyalty')
-          ? 'loyalty'
-          : !done('team') && !done('activate')
-            ? 'team'
-            : 'finish';
-  return <Navigate to={`/t/${slug}/onboarding/${next}`} replace />;
+  return <Navigate to={`/t/${slug}/onboarding/${nextStep(status.data)}`} replace />;
 }
 
 const DetailsSchema = z.object({
@@ -82,7 +71,7 @@ export function DetailsStep() {
   const { errors } = form.formState;
   return (
     <>
-      <Stepper current="details" />
+      <Stepper current="details" slug={d.tenant.slug} status={d.tenant.status} />
       <h1 className="mb-4 text-2xl font-semibold">{t('onboarding.details.title')}</h1>
       <form className="flex flex-col gap-4" noValidate onSubmit={form.handleSubmit((v) => save.mutate(v))}>
         {save.isError && !Object.keys(errors).length ? <Alert tone="danger">{errorMessage(t, save.error)}</Alert> : null}
@@ -113,6 +102,7 @@ export function DetailsStep() {
           </Link>
         </div>
       </form>
+      {d.tenant.status === 'pending' ? <AbandonBusiness slug={d.tenant.slug} name={d.tenant.name} /> : null}
     </>
   );
 }
@@ -136,6 +126,7 @@ export function PlanStep() {
   const d = useTenantDetails();
   const navigate = useNavigate();
   const plans = usePlans();
+  const status = useOnboarding(d.tenant.slug);
   const invalidate = useInvalidateTenant(d.tenant.slug);
   const [interval, setInterval] = useState<'month' | 'year'>('month');
   // P15.3: the plan chosen on the website is highlighted when it exists (a hint, never a choice made for the owner).
@@ -147,13 +138,36 @@ export function PlanStep() {
       await invalidate();
       void navigate(`/t/${d.tenant.slug}/onboarding/loyalty`, { replace: true });
     },
+    // Another business used the trial meanwhile: refresh so the cards switch to "Subscribe".
+    onError: (e) => {
+      if (isApiError(e, 'TRIAL_ALREADY_USED')) void status.refetch();
+    },
   });
   if (d.tenant.status !== 'pending') return <Navigate to={`/t/${d.tenant.slug}/onboarding/loyalty`} replace />;
+  if (status.isPending) return <Spinner label={t('common.loading')} />;
+  const trialAvailable = status.data?.trialAvailable !== false;
+  const billing = `/t/${d.tenant.slug}/billing`;
+  // First purchase without a trial: the Billing page takes the payment (gateway or bank transfer).
+  const subscribe = (planCode: string) => void navigate(`${billing}?plan=${encodeURIComponent(planCode)}&interval=${interval}`);
+  if (status.data?.paymentPending) {
+    return (
+      <>
+        <Stepper current="plan" slug={d.tenant.slug} status={d.tenant.status} />
+        <h1 className="mb-4 text-2xl font-semibold">{t('onboarding.plan.title')}</h1>
+        <Alert tone="info">
+          {t('onboarding.plan.paymentPending')}{' '}
+          <Link className="underline" to={billing}>
+            {t('onboarding.plan.seePayment')}
+          </Link>
+        </Alert>
+      </>
+    );
+  }
   return (
     <>
-      <Stepper current="plan" />
+      <Stepper current="plan" slug={d.tenant.slug} status={d.tenant.status} />
       <h1 className="mb-2 text-2xl font-semibold">{t('onboarding.plan.title')}</h1>
-      <p className="mb-4 text-neutral-600">{t('onboarding.plan.subtitle')}</p>
+      {trialAvailable ? <p className="mb-4 text-neutral-600">{t('onboarding.plan.subtitle')}</p> : <div className="mb-4"><Alert tone="info">{t('onboarding.plan.trialUsed')}</Alert></div>}
       <div role="radiogroup" aria-label={t('onboarding.plan.interval')} className="mb-4 inline-flex rounded-lg border border-neutral-300 p-1">
         {(['month', 'year'] as const).map((i) => (
           <button
@@ -186,13 +200,20 @@ export function PlanStep() {
                 <li key={k}>✓ {t(`entitlements.${k}`)}</li>
               ))}
             </ul>
-            <Button className="mt-auto" disabled={start.isPending} onClick={() => start.mutate(p.code)}>
-              {t('onboarding.plan.startTrial', { days: p.trialDays })}
-            </Button>
+            {trialAvailable && p.trialDays > 0 ? (
+              <Button className="mt-auto" disabled={start.isPending} onClick={() => start.mutate(p.code)}>
+                {t('onboarding.plan.startTrial', { days: p.trialDays })}
+              </Button>
+            ) : (
+              <Button className="mt-auto" onClick={() => subscribe(p.code)}>
+                {t('onboarding.plan.subscribe')}
+              </Button>
+            )}
           </Card>
           </div>
         ))}
       </div>
+      <AbandonBusiness slug={d.tenant.slug} name={d.tenant.name} />
     </>
   );
 }
@@ -212,7 +233,7 @@ export function FinishStep() {
   const live = program.data?.status === 'active' && d.tenant.onboardingStep === 'done';
   return (
     <>
-      <Stepper current="finish" />
+      <Stepper current="finish" slug={d.tenant.slug} status={d.tenant.status} />
       <h1 className="mb-4 text-2xl font-semibold">{live ? t('onboarding.finish.title') : t('onboarding.finish.activateTitle')}</h1>
       <Card className="flex flex-col gap-2">
         <p>

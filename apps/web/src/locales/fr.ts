@@ -1,6 +1,7 @@
 /** French (default). Generic wording only — business, visit, service, staff member (plan §21.1). */
 export const fr = {
   common: {
+    back: 'Retour',
     language: 'Langue',
     loading: 'Chargement…',
     home: 'Accueil',
@@ -220,6 +221,7 @@ export const fr = {
   onboarding: {
     progress: 'Progression',
     steps: { category: 'Activité', business: 'Entreprise', details: 'Coordonnées', services: 'Services', plan: 'Offre', loyalty: 'Fidélité', team: 'Équipe', finish: 'Activation' },
+    abandon: { action: 'Supprimer cette entreprise', title: 'Supprimer {{name}} ?', body: 'Sa configuration n’est pas terminée et aucun paiement n’a été fait : aucun client n’est concerné. Elle disparaîtra de vos entreprises.', confirm: 'Supprimer l’entreprise' },
     category: { title: 'Quelle est votre activité ?' },
     business: {
       title: 'Votre entreprise',
@@ -229,6 +231,8 @@ export const fr = {
       slugHint: '3 à 40 caractères : lettres minuscules, chiffres et tirets.',
       phoneHint: 'Numéro local ou international.',
       submit: 'Créer l’entreprise',
+      pendingLimit: 'Vous avez déjà {{limit}} entreprises en cours de configuration. Terminez-en une ou supprimez-la d’abord.',
+      seeBusinesses: 'Voir mes entreprises',
     },
     details: {
       title: 'Coordonnées',
@@ -244,6 +248,10 @@ export const fr = {
       per_month: 'mois',
       per_year: 'an',
       startTrial: 'Essai gratuit de {{days}} jours',
+      trialUsed: 'L’essai gratuit a déjà été utilisé pour ce compte ou ce numéro. Vous pouvez quand même vous abonner à une offre.',
+      subscribe: 'S’abonner',
+      paymentPending: 'Votre paiement est en cours de traitement. La configuration reprend dès qu’il est confirmé.',
+      seePayment: 'Voir le paiement',
     },
     services: {
       title: 'Vos services',
@@ -1132,6 +1140,7 @@ export const fr = {
     },
   },
   billing: {
+    backToSetup: 'Retour à la configuration',
     title: 'Abonnement et factures',
     noPlan: 'Aucune offre',
     current: 'actuelle',

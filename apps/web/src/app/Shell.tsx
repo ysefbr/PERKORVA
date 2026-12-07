@@ -34,7 +34,8 @@ export function Shell() {
     return <Alert tone="danger">{t('errors.generic')}</Alert>;
   }
   const d = tenant.data;
-  const inOnboarding = location.pathname.startsWith(`/t/${slug}/onboarding`);
+  // A pending business belongs in setup; billing stays reachable for a first purchase without a trial.
+  const inOnboarding = location.pathname.startsWith(`/t/${slug}/onboarding`) || location.pathname.startsWith(`/t/${slug}/billing`);
   if (d.tenant.status === 'pending' && d.membership.role === 'owner' && !inOnboarding) return <Navigate to={`/t/${slug}/onboarding`} replace />;
 
   const nav = [

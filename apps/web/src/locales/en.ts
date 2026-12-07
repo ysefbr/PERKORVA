@@ -2,6 +2,7 @@ import type { Messages } from './fr.js';
 
 export const en: Messages = {
   common: {
+    back: 'Back',
     language: 'Language',
     loading: 'Loading…',
     home: 'Home',
@@ -221,6 +222,7 @@ export const en: Messages = {
   onboarding: {
     progress: 'Progress',
     steps: { category: 'Category', business: 'Business', details: 'Details', services: 'Services', plan: 'Plan', loyalty: 'Loyalty', team: 'Team', finish: 'Activate' },
+    abandon: { action: 'Delete this business', title: 'Delete {{name}}?', body: 'Its setup isn’t finished and no payment was made, so no customers are affected. It will be removed from your businesses.', confirm: 'Delete business' },
     category: { title: 'What kind of business do you run?' },
     business: {
       title: 'Your business',
@@ -229,6 +231,8 @@ export const en: Messages = {
       slugHint: '3–40 characters: lowercase letters, digits and hyphens.',
       phoneHint: 'Local or international number.',
       submit: 'Create the business',
+      pendingLimit: 'You already have {{limit}} businesses waiting to be set up. Finish or delete one of them first.',
+      seeBusinesses: 'See my businesses',
     },
     details: {
       title: 'Contact details',
@@ -244,6 +248,10 @@ export const en: Messages = {
       per_month: 'month',
       per_year: 'year',
       startTrial: '{{days}}-day free trial',
+      trialUsed: 'The free trial was already used for this account or phone number. You can still subscribe to a plan.',
+      subscribe: 'Subscribe',
+      paymentPending: 'Your payment is being processed. Setup continues as soon as it is confirmed.',
+      seePayment: 'See the payment',
     },
     services: {
       title: 'Your services',
@@ -1132,6 +1140,7 @@ export const en: Messages = {
     },
   },
   billing: {
+    backToSetup: 'Back to setup',
     title: 'Subscription and invoices',
     noPlan: 'No plan',
     current: 'current',

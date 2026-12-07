@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { SLUG } from '@lp/contracts';
 import { Alert, Button, CategoryIcon, Field, Input, LanguageSwitcher, Select, Spinner, ThemeToggle } from '@lp/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
@@ -41,11 +41,14 @@ export function CategoryStep() {
   const [query, setQuery] = useState('');
   const items = (categories.data?.items ?? []).filter((c) => c.name.toLowerCase().includes(query.trim().toLowerCase()));
   // P15.3: a category chosen on the website is preselected when it is active (unknown ones are ignored).
+  // The hint is cleared by the business step (on "Change", Back or creation), never during render:
+  // React may render twice, and clearing here made the second render forget it.
   const hinted = signupHint('category');
-  if (hinted && categories.data) {
-    clearSignupHint('category');
-    if (categories.data.items.some((c) => c.code === hinted)) return <Navigate to={`/onboarding/business?category=${encodeURIComponent(hinted)}`} replace />;
-  }
+  const hintValid = !!hinted && !!categories.data?.items.some((c) => c.code === hinted);
+  useEffect(() => {
+    if (hinted && categories.data && !hintValid) clearSignupHint('category');
+  }, [hinted, hintValid, categories.data]);
+  if (hintValid) return <Navigate to={`/onboarding/business?category=${encodeURIComponent(hinted)}`} replace />;
   return (
     <Frame>
       <Stepper current="category" />
@@ -96,6 +99,7 @@ export function BusinessStep() {
     defaultValues: { name: '', slug: '', phone: '', city: '', locale: (i18n.language as Values['locale']) ?? 'fr' },
   });
   const [slugEdited, setSlugEdited] = useState(false);
+  const [pendingLimit, setPendingLimit] = useState<number | null>(null);
   const slug = form.watch('slug');
   const availability = useQuery({
     queryKey: ['slug-availability', slug],
@@ -107,11 +111,14 @@ export function BusinessStep() {
   const create = useMutation({
     mutationFn: (v: Values) => api<{ tenant: Tenant }>('/onboarding/tenants', { method: 'POST', body: { ...v, categoryCode } }),
     onSuccess: async ({ tenant }) => {
+      clearSignupHint('category');
       await qc.invalidateQueries({ queryKey: keys.me });
       void navigate(`/t/${tenant.slug}/onboarding/details`, { replace: true });
     },
     onError: (e) => {
+      setPendingLimit(null);
       if (isApiError(e, 'SLUG_TAKEN')) form.setError('slug', { type: 'server', message: t('errors.SLUG_TAKEN') });
+      else if (isApiError(e, 'FORBIDDEN') && e.body.reason === 'pending_tenant_limit') setPendingLimit(Number(e.body.limit) || 3);
       else applyServerErrors(e, form.setError, t);
     },
   });
@@ -122,19 +129,28 @@ export function BusinessStep() {
   const slugField = form.register('slug');
   return (
     <Frame>
-      <Stepper current="business" />
+      <Stepper current="business" onBack={() => clearSignupHint('category')} />
       <h1 className="text-2xl font-semibold">{t('onboarding.business.title')}</h1>
       <Alert tone="info">{t('onboarding.business.scope')}</Alert>
       {category ? (
         <p className="flex items-center gap-2 text-neutral-600">
           <CategoryIcon iconKey={category.iconKey} className="size-5" /> {category.name} ·{' '}
-          <Link to="/onboarding" className="underline">
+          <Link to="/onboarding" className="underline" onClick={() => clearSignupHint('category')}>
             {t('common.change')}
           </Link>
         </p>
       ) : null}
       <form className="flex flex-col gap-4" noValidate onSubmit={form.handleSubmit((v) => create.mutate(v))}>
-        {create.isError && !Object.keys(errors).length ? <Alert tone="danger">{errorMessage(t, create.error)}</Alert> : null}
+        {pendingLimit !== null ? (
+          <Alert tone="warning">
+            {t('onboarding.business.pendingLimit', { limit: pendingLimit })}{' '}
+            <Link to="/businesses" className="underline">
+              {t('onboarding.business.seeBusinesses')}
+            </Link>
+          </Alert>
+        ) : create.isError && !Object.keys(errors).length ? (
+          <Alert tone="danger">{errorMessage(t, create.error)}</Alert>
+        ) : null}
         <Field id="name" label={t('fields.businessName')} error={errors.name && t('validation.required')}>
           <Input
             id="name"

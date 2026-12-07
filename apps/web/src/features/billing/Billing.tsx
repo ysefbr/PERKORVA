@@ -3,7 +3,7 @@ import { formatMillimes } from '@lp/contracts/money';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import type { TFunction } from 'i18next';
 import { api, API_BASE, ApiError, isApiError, newIdempotencyKey } from '../../lib/api.js';
 import { errorMessage } from '../../lib/forms.js';
@@ -58,14 +58,14 @@ function UsageBar({ label, current, limit }: { label: string; current: number; l
 }
 
 /** Pay an open invoice, or subscribe (trial, first purchase, reactivation): gateway or bank transfer. */
-function PayDialog({ view, invoiceId, onClose }: { view: BillingView; invoiceId: string | null; onClose: () => void }) {
+function PayDialog({ view, invoiceId, onClose, initial }: { view: BillingView; invoiceId: string | null; onClose: () => void; initial?: { planCode: string; interval: Interval } | undefined }) {
   const { t, i18n } = useTranslation();
   const d = useTenantDetails();
   const plans = usePlans();
   const qc = useQueryClient();
   const key = useRef(newIdempotencyKey());
-  const [planCode, setPlanCode] = useState(view.plan?.code ?? 'starter');
-  const [interval, setInterval] = useState<Interval>(view.subscription?.interval ?? 'month');
+  const [planCode, setPlanCode] = useState(initial?.planCode ?? view.plan?.code ?? 'starter');
+  const [interval, setInterval] = useState<Interval>(initial?.interval ?? view.subscription?.interval ?? 'month');
   const [transfer, setTransfer] = useState<TransferInstructions | null>(null);
   const pay = useMutation({
     mutationFn: (method: 'gateway' | 'manual_transfer') =>
@@ -400,6 +400,10 @@ export function Billing() {
   const view = useBilling(d.tenant.slug);
   const manage = can(d, 'billing:manage');
   const [dialog, setDialog] = useState<{ kind: 'pay'; invoiceId: string | null } | { kind: 'change' } | null>(null);
+  // From the setup plan step (no trial available): `?plan=…&interval=…` opens the subscribe dialog once.
+  const [params, setParams] = useSearchParams();
+  const askedPlan = params.get('plan');
+  const asked = askedPlan ? { planCode: askedPlan, interval: (params.get('interval') === 'year' ? 'year' : 'month') as Interval } : undefined;
 
   if (view.isPending) return <Skeleton className="h-64" />;
   if (view.isError) {
@@ -415,6 +419,11 @@ export function Billing() {
   const v = view.data;
   const sub = v.subscription;
   const subscribable = !sub || sub.status === 'trialing' || sub.status === 'incomplete' || sub.status === 'cancelled' || sub.status === 'expired';
+  const openAsked = asked !== undefined && manage && subscribable && !v.openInvoices.length && dialog === null;
+  const closeDialog = () => {
+    setDialog(null);
+    if (asked) setParams({}, { replace: true });
+  };
   const periodLine = sub
     ? sub.status === 'trialing'
       ? t('billing.trialUntil', { date: formatDate(sub.trialEndsAt, i18n.language) })
@@ -427,6 +436,11 @@ export function Billing() {
 
   return (
     <div className="flex flex-col gap-6">
+      {d.tenant.status === 'pending' ? (
+        <Link to={`/t/${d.tenant.slug}/onboarding`} className="w-fit text-sm underline">
+          {t('billing.backToSetup')}
+        </Link>
+      ) : null}
       <h1 className="text-2xl font-semibold">{t('billing.title')}</h1>
       {v.invoicesBlocked ? <Alert tone="info">{t('billing.blocked')}</Alert> : null}
       {v.tenantStatus === 'past_due' || v.tenantStatus === 'suspended' ? (
@@ -485,7 +499,7 @@ export function Billing() {
       <InvoicesTable />
       <PaymentsTable />
 
-      {dialog?.kind === 'pay' ? <PayDialog view={v} invoiceId={dialog.invoiceId} onClose={() => setDialog(null)} /> : null}
+      {dialog?.kind === 'pay' || openAsked ? <PayDialog view={v} invoiceId={dialog?.kind === 'pay' ? dialog.invoiceId : null} initial={asked} onClose={closeDialog} /> : null}
       {dialog?.kind === 'change' ? <ChangePlanDialog view={v} onClose={() => setDialog(null)} /> : null}
     </div>
   );

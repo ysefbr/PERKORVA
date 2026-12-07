@@ -3,6 +3,7 @@ import type { Messages } from './fr.js';
 /** Arabic (RTL). Modern Standard Arabic, neutral business wording. */
 export const ar: Messages = {
   common: {
+    back: 'رجوع',
     language: 'اللغة',
     loading: 'جارٍ التحميل…',
     home: 'الرئيسية',
@@ -222,6 +223,7 @@ export const ar: Messages = {
   onboarding: {
     progress: 'التقدّم',
     steps: { category: 'النشاط', business: 'المؤسسة', details: 'البيانات', services: 'الخدمات', plan: 'الباقة', loyalty: 'الولاء', team: 'الفريق', finish: 'التفعيل' },
+    abandon: { action: 'حذف هذا النشاط التجاري', title: 'حذف {{name}}؟', body: 'لم يكتمل إعداده ولم يتم أي دفع، لذلك لا يتأثر أي عميل. سيُزال من قائمة أنشطتك التجارية.', confirm: 'حذف النشاط التجاري' },
     category: { title: 'ما نوع نشاطك التجاري؟' },
     business: {
       title: 'نشاطك التجاري',
@@ -230,6 +232,8 @@ export const ar: Messages = {
       slugHint: 'من 3 إلى 40 حرفًا: أحرف لاتينية صغيرة وأرقام وشرطات.',
       phoneHint: 'رقم محلي أو دولي.',
       submit: 'إنشاء النشاط التجاري',
+      pendingLimit: 'لديك بالفعل {{limit}} أنشطة تجارية قيد الإعداد. أكمل أحدها أو احذفه أولًا.',
+      seeBusinesses: 'عرض أنشطتي التجارية',
     },
     details: {
       title: 'بيانات التواصل',
@@ -245,6 +249,10 @@ export const ar: Messages = {
       per_month: 'شهر',
       per_year: 'سنة',
       startTrial: 'تجربة مجانية لمدة {{days}} يومًا',
+      trialUsed: 'تم استخدام التجربة المجانية لهذا الحساب أو رقم الهاتف. لا يزال بإمكانك الاشتراك في باقة.',
+      subscribe: 'اشترك',
+      paymentPending: 'دفعتك قيد المعالجة. يستمر الإعداد فور تأكيدها.',
+      seePayment: 'عرض الدفعة',
     },
     services: {
       title: 'خدماتك',
@@ -1133,6 +1141,7 @@ export const ar: Messages = {
     },
   },
   billing: {
+    backToSetup: 'العودة إلى الإعداد',
     title: 'الاشتراك والفواتير',
     noPlan: 'لا توجد باقة',
     current: 'الحالية',

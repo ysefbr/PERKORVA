@@ -13,6 +13,7 @@ import { useCategoryTemplates, useInvalidateTenant, useLoyaltyTemplates, useOnbo
 import { RulesForm } from '../features/loyalty/RulesForm.js';
 import type { AttributeDefinition, PriceType, ProgramRules } from '../lib/types.js';
 import { Stepper } from './Stepper.js';
+import { AbandonBusiness } from './AbandonBusiness.js';
 
 const PRICE_TYPES: PriceType[] = ['fixed', 'from', 'variable', 'free'];
 
@@ -136,9 +137,9 @@ export function ServicesStep() {
 
   return (
     <>
-      <Stepper current="services" />
+      <Stepper current="services" slug={d.tenant.slug} status={d.tenant.status} />
       <h1 className="mb-2 text-2xl font-semibold">{t('onboarding.services.title')}</h1>
-      <p className="mb-4 text-neutral-600 dark:text-neutral-400">{t('onboarding.services.subtitle')}</p>
+      {alreadyDone ? null : <p className="mb-4 text-neutral-600 dark:text-neutral-400">{t('onboarding.services.subtitle')}</p>}
       {alreadyDone ? (
         <Alert tone="success">
           {t('onboarding.services.alreadyDone')}{' '}
@@ -147,34 +148,40 @@ export function ServicesStep() {
           </Link>
         </Alert>
       ) : null}
-      {save.isError ? (
-        <Alert tone="danger">
-          {isApiError(save.error, 'PLAN_LIMIT_REACHED') ? t('onboarding.services.limit', { limit: save.error.body.limit }) : errorMessage(t, save.error)}
-        </Alert>
-      ) : null}
-      <ul className="my-4 flex flex-col gap-3">
-        {rows.map((r) => (
-          <li key={r.key}>
-            <Card className="flex flex-col gap-2">
-              <Checkbox label={r.templateId ? r.name || t('services.name') : t('onboarding.services.custom')} checked={r.include} onChange={(e) => update(r.key, { include: e.target.checked })} />
-              {r.include ? <RowEditor row={r} defs={defs} onChange={(patch) => update(r.key, patch)} /> : null}
-            </Card>
-          </li>
-        ))}
-      </ul>
-      <div className="flex flex-wrap gap-3">
-        <Button
-          variant="secondary"
-          onClick={() =>
-            setRows([...rows, { key: crypto.randomUUID(), templateId: null, include: true, name: '', priceType: 'fixed', price: '', duration: '', attrs: toInputs(defs) }])
-          }
-        >
-          {t('onboarding.services.addOwn')}
-        </Button>
-        <Button disabled={included === 0 || save.isPending} onClick={submit}>
-          {t('onboarding.services.submit', { count: included })}
-        </Button>
-      </div>
+      {/* Saved already: only the way forward (the API refuses a second submit, which would duplicate them). */}
+      {alreadyDone ? null : (
+        <>
+        {save.isError ? (
+          <Alert tone="danger">
+            {isApiError(save.error, 'PLAN_LIMIT_REACHED') ? t('onboarding.services.limit', { limit: save.error.body.limit }) : errorMessage(t, save.error)}
+          </Alert>
+        ) : null}
+        <ul className="my-4 flex flex-col gap-3">
+          {rows.map((r) => (
+            <li key={r.key}>
+              <Card className="flex flex-col gap-2">
+                <Checkbox label={r.templateId ? r.name || t('services.name') : t('onboarding.services.custom')} checked={r.include} onChange={(e) => update(r.key, { include: e.target.checked })} />
+                {r.include ? <RowEditor row={r} defs={defs} onChange={(patch) => update(r.key, patch)} /> : null}
+              </Card>
+            </li>
+          ))}
+        </ul>
+        <div className="flex flex-wrap gap-3">
+          <Button
+            variant="secondary"
+            onClick={() =>
+              setRows([...rows, { key: crypto.randomUUID(), templateId: null, include: true, name: '', priceType: 'fixed', price: '', duration: '', attrs: toInputs(defs) }])
+            }
+          >
+            {t('onboarding.services.addOwn')}
+          </Button>
+          <Button disabled={included === 0 || save.isPending} onClick={submit}>
+            {t('onboarding.services.submit', { count: included })}
+          </Button>
+        </div>
+        </>
+      )}
+      <AbandonBusiness slug={d.tenant.slug} name={d.tenant.name} />
     </>
   );
 }
@@ -189,7 +196,7 @@ export function TeamStep() {
   const finish = `/t/${d.tenant.slug}/onboarding/finish`;
   return (
     <>
-      <Stepper current="team" />
+      <Stepper current="team" slug={d.tenant.slug} status={d.tenant.status} />
       <h1 className="mb-2 text-2xl font-semibold">{t('onboarding.team.title')}</h1>
       <p className="mb-4 text-neutral-600 dark:text-neutral-400">{t('onboarding.team.subtitle')}</p>
       <div className="flex flex-col gap-4">
@@ -246,7 +253,7 @@ export function LoyaltyStep() {
   const existing = program.data?.version ?? null;
   return (
     <>
-      <Stepper current="loyalty" />
+      <Stepper current="loyalty" slug={d.tenant.slug} status={d.tenant.status} />
       <h1 className="mb-2 text-2xl font-semibold">{t('onboarding.loyalty.title')}</h1>
       <p className="mb-4 text-neutral-600 dark:text-neutral-400">{t('loyalty.thresholdExplained')}</p>
       {existing && !chosen ? (

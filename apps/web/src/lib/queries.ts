@@ -75,7 +75,7 @@ export function useTenant(slug: string) {
 }
 
 export const useOnboarding = (slug: string) =>
-  useQuery({ queryKey: keys.onboarding(slug), queryFn: () => api<{ step: string; status: string; checklist: ChecklistItem[] }>(`/t/${slug}/onboarding`) });
+  useQuery({ queryKey: keys.onboarding(slug), queryFn: () => api<{ step: string; status: string; trialAvailable: boolean; paymentPending: boolean; checklist: ChecklistItem[] }>(`/t/${slug}/onboarding`) });
 
 export const useBranches = (slug: string) =>
   useQuery({ queryKey: keys.branches(slug), queryFn: () => api<{ items: Branch[] }>(`/t/${slug}/branches`) });
