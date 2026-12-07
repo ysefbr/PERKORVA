@@ -9,3 +9,4 @@ export * from './legal-links.js';
 export * from './brand.js';
 export * from './card-themes.js';
 export * from './navigation.js';
+export * from './logo-crop.js';
