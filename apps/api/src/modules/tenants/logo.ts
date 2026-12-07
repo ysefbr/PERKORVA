@@ -123,11 +123,10 @@ export function publicLogoRouter(store: ObjectStore, db?: Kysely<Database>): Rou
     const { tenantId } = parseWith(TenantIdParam, req.params);
     if (db) {
       await enforceRateLimit(db, RULES.publicLogoPerIp, clientIp(req) ?? 'unknown');
-      const tenant = await db
-        .selectFrom('tenants')
-        .select(['status', 'purged_at', 'branding'])
-        .where('id', '=', tenantId)
-        .executeTakeFirst();
+      // tenants is under forced RLS: without the tenant context the row is invisible and every logo 404s.
+      const tenant = await withTenantTx(db, { tenantId, userId: null, actorType: 'customer' }, (tx) =>
+        tx.selectFrom('tenants').select(['status', 'purged_at', 'branding']).where('id', '=', tenantId).executeTakeFirst(),
+      );
       if (!tenant || tenant.purged_at !== null || tenant.status === 'archived' || tenant.status === 'cancelled' || !tenant.branding.logoKey) {
         res.setHeader('Cache-Control', 'public, max-age=60');
         res.status(404).end();
