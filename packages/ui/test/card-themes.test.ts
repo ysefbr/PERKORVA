@@ -86,6 +86,13 @@ describe('card themes', () => {
     expect(html.match(/data-tally-group/g)).toHaveLength(2);
   });
 
+  it('marks the saved theme’s thumbnail as current', () => {
+    const theme = CARD_THEME_SPECS[0]!;
+    const html = renderToStaticMarkup(createElement(ThemePreviewThumb, { theme, selected: false, onClick: () => {}, currentLabel: 'Current' }));
+    expect(html).toContain('Current');
+    expect(renderToStaticMarkup(createElement(ThemePreviewThumb, { theme, selected: false, onClick: () => {} }))).not.toContain('Current');
+  });
+
   it('renders a preview thumbnail for every theme', () => {
     for (const theme of CARD_THEME_SPECS) {
       const html = renderToStaticMarkup(createElement(ThemePreviewThumb, { theme, selected: false, onClick: () => {} }));

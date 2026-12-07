@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { canonicalCardThemeId, CARD_THEMES, contrastRatio, DEFAULT_CARD_THEME_ID, MIN_CONTRAST } from '@lp/contracts';
+import { canonicalCardThemeId, CARD_THEMES, contrastRatio, DEFAULT_CARD_THEME_ID, MIN_CONTRAST, themesForCategory } from '@lp/contracts';
 import { Alert, Button, Card, CategoryIcon, Checkbox, Field, Input, LoyaltyCardShell, Select, ThemePreviewThumb, ThemedCardHeader } from '@lp/ui';
 import { useMutation } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
@@ -11,7 +11,7 @@ import { z } from 'zod';
 import { api } from '../../lib/api.js';
 import { applyServerErrors, errorMessage } from '../../lib/forms.js';
 import { useTenantDetails } from '../../lib/outlet.js';
-import { useInvalidateTenant } from '../../lib/queries.js';
+import { useCategories, useInvalidateTenant } from '../../lib/queries.js';
 
 /** One PATCH /t/{slug} per section (B-17 "Save per section"). */
 function useSectionSave<T extends FieldValues>(form: UseFormReturn<T>, toBody: (v: T) => Record<string, unknown>, prefix = '') {
@@ -132,6 +132,12 @@ function BrandingSection() {
   const [previewFull, setPreviewFull] = useState(false);
   // Theme ids saved before the card-theme redesign (ADR 0020) open on their replacement theme.
   const savedThemeId = canonicalCardThemeId(d.tenant.branding.themeId);
+  // Theme groups in picker order: own category, then General, then the rest (only groups that have themes).
+  const orderedThemes = themesForCategory(d.category.code);
+  const themeGroups = [...new Set(orderedThemes.map((x) => x.category))];
+  const [themeGroup, setThemeGroup] = useState(themeGroups[0]);
+  const categoryNames = useCategories().data?.items;
+  const groupLabel = (code: string) => (code === 'general' ? t('settings.themeGroupGeneral') : (categoryNames?.find((c) => c.code === code)?.name ?? code));
   const form = useForm<Colors>({
     defaultValues: {
       ...(savedThemeId ? { themeId: savedThemeId } : !d.tenant.branding.primaryColor ? { themeId: DEFAULT_CARD_THEME.id } : {}),
@@ -243,8 +249,27 @@ function BrandingSection() {
       <form className="flex flex-col gap-5" onSubmit={form.handleSubmit((v) => save.mutate(v))}>
         <div className="flex flex-col gap-2">
           <p className="text-sm font-medium">{t('settings.themes')}</p>
+          {themeGroups.length > 1 ? (
+            <div role="group" aria-label={t('settings.themes')} className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+              {themeGroups.map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  aria-pressed={themeGroup === g}
+                  onClick={() => setThemeGroup(g)}
+                  className={`min-h-9 shrink-0 cursor-pointer rounded-full border px-3.5 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 ${
+                    themeGroup === g
+                      ? 'border-charcoal bg-charcoal text-white dark:border-white dark:bg-white dark:text-charcoal'
+                      : 'border-charcoal/15 hover:border-charcoal/40 dark:border-white/15 dark:hover:border-white/40'
+                  }`}
+                >
+                  {groupLabel(g)}
+                </button>
+              ))}
+            </div>
+          ) : null}
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-            {CARD_THEMES.map((theme) => {
+            {orderedThemes.filter((x) => x.category === themeGroup).map((theme) => {
               const selected = themeId === theme.id || (!themeId && primaryColor.toUpperCase() === theme.primaryColor && foregroundColor.toUpperCase() === theme.foregroundColor);
               return (
                 <ThemePreviewThumb
@@ -254,6 +279,7 @@ function BrandingSection() {
                   disabled={!entitled}
                   displayName={t(`settings.themeNames.${theme.id}`, { defaultValue: theme.name })}
                   displayTagline={t(`settings.themeTaglines.${theme.id}`, { defaultValue: theme.tagline })}
+                  currentLabel={theme.id === savedThemeId ? t('settings.themeCurrent') : undefined}
                   onClick={() => applyTheme(theme)}
                 />
               );

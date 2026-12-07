@@ -43,6 +43,11 @@ describe('tenant contracts', () => {
     expect(themesForCategory('barbershop')).toHaveLength(CARD_THEMES.length);
   });
 
+  it('a theme saved under a previous category is still found', () => {
+    expect(themesForCategory('fitness_studio').some((t) => t.id === 'receipt')).toBe(true);
+    expect(canonicalCardThemeId('receipt')).toBe('receipt');
+  });
+
   it('maps theme ids saved before the redesign onto a current theme', () => {
     const current = new Set<string>(CARD_THEMES.map((t) => t.id));
     for (const legacy of ['obsidian-cyan', 'emerald-lounge', 'midnight-gold', 'espresso-leather', 'ocean-deep', 'crimson-velvet', 'arctic-minimal', 'graphite-copper', 'forest-sage']) {

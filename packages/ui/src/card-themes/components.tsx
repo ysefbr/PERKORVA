@@ -110,6 +110,7 @@ export function ThemePreviewThumb({
   onClick,
   displayName,
   displayTagline,
+  currentLabel,
 }: {
   theme: CardThemePreset;
   selected: boolean;
@@ -117,6 +118,8 @@ export function ThemePreviewThumb({
   onClick: () => void;
   displayName?: string | undefined;
   displayTagline?: string | undefined;
+  /** Shown on the business's saved theme (e.g. "Current"), whichever category is being browsed. */
+  currentLabel?: string | undefined;
 }) {
   const resolved = resolveCardTheme(theme);
   const look = LAYOUTS[theme.layout];
@@ -149,7 +152,10 @@ export function ThemePreviewThumb({
           )}
         </div>
       </CardFrame>
-      <span className="mt-2 truncate px-1 text-xs text-neutral-600 dark:text-neutral-300">{displayTagline ?? theme.tagline}</span>
+      <span className="mt-2 flex min-w-0 items-center gap-1.5 px-1 text-xs text-neutral-600 dark:text-neutral-300">
+        <span className="truncate">{displayTagline ?? theme.tagline}</span>
+        {currentLabel ? <span className="shrink-0 rounded-full bg-brand-600 px-1.5 py-px text-[10px] font-semibold text-white dark:bg-accent-cyan dark:text-charcoal">{currentLabel}</span> : null}
+      </span>
     </button>
   );
 }

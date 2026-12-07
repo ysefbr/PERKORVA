@@ -321,6 +321,8 @@ export const en: Messages = {
     branding: 'Card appearance',
     brandingLocked: 'Custom colours, themes and logo are included in the Pro and Business plans.',
     themes: 'Card themes',
+    themeGroupGeneral: 'General',
+    themeCurrent: 'Current',
     themeNames: {
       'kraft-punch': 'Kraft Punch',
       'zellige': 'Zellige',

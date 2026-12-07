@@ -321,6 +321,8 @@ export const fr = {
     branding: 'Apparence de la carte',
     brandingLocked: 'Les couleurs, thèmes et le logo personnalisés sont inclus dans les offres Pro et Business.',
     themes: 'Thèmes de la carte',
+    themeGroupGeneral: 'Général',
+    themeCurrent: 'Actuel',
     themeNames: {
       'kraft-punch': 'Carte kraft',
       'zellige': 'Zellige',

@@ -71,7 +71,8 @@ export const CARD_THEMES = [
   { id: 'terrazzo', category: 'general', layout: 'terrazzo', motif: 'none', name: 'Terrazzo', tagline: 'Speckled stone and pebble stamps', stampShape: 'pebble', primaryColor: '#E6E2DC', foregroundColor: '#2A2724', labelColor: '#2F6656' },
 ] as const satisfies readonly CardThemeSpec[];
 
-export type CardThemeId = (typeof CARD_THEMES)[number]['id'];
+export type CardTheme = (typeof CARD_THEMES)[number];
+export type CardThemeId = CardTheme['id'];
 export const DEFAULT_CARD_THEME_ID: CardThemeId = 'receipt';
 
 /** Theme ids saved by businesses before the redesign, mapped to the closest current theme. */
@@ -98,7 +99,7 @@ export function canonicalCardThemeId(id: string | null | undefined): CardThemeId
  * Themes in picker order: the business's own category, then General, then the other categories.
  * An unknown category code (e.g. one created later by an admin) starts with General.
  */
-export function themesForCategory(code: string | null | undefined): readonly CardThemeSpec[] {
+export function themesForCategory(code: string | null | undefined): readonly CardTheme[] {
   const own = CATEGORY_ORDER.includes(code as ThemeCategory) && code !== 'general' ? (code as ThemeCategory) : undefined;
   const order: ThemeCategory[] = [...(own ? [own] : []), 'general', ...CATEGORY_ORDER.filter((c) => c !== own && c !== 'general')];
   return order.flatMap((c) => CARD_THEMES.filter((t) => t.category === c));

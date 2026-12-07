@@ -322,6 +322,8 @@ export const ar: Messages = {
     branding: 'مظهر البطاقة',
     brandingLocked: 'الألوان والثيمات والشعار المخصّص متاحة في باقتَي Pro وBusiness.',
     themes: 'ثيمات البطاقة',
+    themeGroupGeneral: 'عام',
+    themeCurrent: 'الحالي',
     themeNames: {
       'kraft-punch': 'بطاقة كرافت',
       'zellige': 'زليج',
