@@ -2,6 +2,7 @@ import type { FC } from 'react';
 import { BARBERSHOP_MOTIFS } from './barbershop.js';
 import { COFFEE_MOTIFS } from './coffee.js';
 import { SALON_MOTIFS } from './salon.js';
+import { NAILS_MOTIFS } from './nails.js';
 import type { MotifId, ResolvedCardTheme } from '../specs.js';
 
 /** Props every motif slot receives; art must derive its colours from `theme` and render no text. */
@@ -25,6 +26,7 @@ export const MOTIFS: Readonly<Record<MotifId, Motif>> = {
   ...BARBERSHOP_MOTIFS,
   ...COFFEE_MOTIFS,
   ...SALON_MOTIFS,
+  ...NAILS_MOTIFS,
 };
 
 export const motifOf = (theme: ResolvedCardTheme): Motif | undefined => (theme.motif === 'none' ? undefined : MOTIFS[theme.motif]);

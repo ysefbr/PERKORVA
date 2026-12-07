@@ -96,6 +96,15 @@ export const CARD_THEMES = [
   { id: 'salon-compact', category: 'hair_beauty_salon', layout: 'sticker', motif: 'powder-compact', name: 'Powder Compact', tagline: 'Compact sticker with puff texture', stampShape: 'sparkle', primaryColor: '#F3D3D8', foregroundColor: '#4A2040', labelColor: '#8E2A4F' },
   { id: 'salon-blowout', category: 'hair_beauty_salon', layout: 'awning', motif: 'blowout', name: 'Blowout', tagline: 'Plum stripes and warm air', stampShape: 'curl', primaryColor: '#6B2D5C', foregroundColor: '#F7DDE2', labelColor: '#FFFFFF' },
   { id: 'salon-sign', category: 'hair_beauty_salon', layout: 'enamel', motif: 'salon-comb', name: 'Salon Sign', tagline: 'Rose rim and a wide comb', stampShape: 'mirror', primaryColor: '#FFFFFF', foregroundColor: '#4A2040', labelColor: '#B0306A' },
+  { id: 'nails-swatch', category: 'nail_studio', layout: 'bauhaus', motif: 'swatch-wheel', name: 'Swatch Wheel', tagline: 'A half wheel of shades', stampShape: 'swatch', primaryColor: '#F2E3DA', foregroundColor: '#1A1A1F', labelColor: '#B3261E' },
+  { id: 'nails-polish', category: 'nail_studio', layout: 'label', motif: 'polish-drip', name: 'Polish Bottle', tagline: 'Bottle label and polish drips', stampShape: 'polish-drop', primaryColor: '#1A1A1F', foregroundColor: '#F5E9E2', labelColor: '#E8A0B4' },
+  { id: 'nails-french', category: 'nail_studio', layout: 'receipt', motif: 'french-tip', name: 'French Tip', tagline: 'White tips on a till roll', stampShape: 'nail-tip', primaryColor: '#FFFFFF', foregroundColor: '#2A2226', labelColor: '#A3264F' },
+  { id: 'nails-glitter', category: 'nail_studio', layout: 'riso', motif: 'glitter', name: 'Glitter Top Coat', tagline: 'Two-ink glitter specks', stampShape: 'sparkle', primaryColor: '#F4EEF8', foregroundColor: '#3B2A5C', labelColor: '#B0306A' },
+  { id: 'nails-chrome', category: 'nail_studio', layout: 'enamel', motif: 'chrome-powder', name: 'Chrome Powder', tagline: 'Chrome rim and a mirror sheen', stampShape: 'nail-tip', primaryColor: '#E6E8EC', foregroundColor: '#23262B', labelColor: '#4A4F59' },
+  { id: 'nails-chart', category: 'nail_studio', layout: 'tile-band', motif: 'nail-chart', name: 'Nail Chart', tagline: 'A row of graded tips', stampShape: 'swatch', primaryColor: '#E9CDBE', foregroundColor: '#3A2A26', labelColor: '#8E2A4F' },
+  { id: 'nails-gel', category: 'nail_studio', layout: 'deco-arch', motif: 'gel-lamp', name: 'Gel Lamp', tagline: 'Lilac arch and lamp rays', stampShape: 'polish-drop', primaryColor: '#3B2A5C', foregroundColor: '#F1E9FA', labelColor: '#C8B6E2' },
+  { id: 'nails-press', category: 'nail_studio', layout: 'sticker', motif: 'press-on', name: 'Press-On', tagline: 'A die-cut set of tips', stampShape: 'nail-tip', primaryColor: '#F9D6DE', foregroundColor: '#3A1F2C', labelColor: '#A3264F' },
+  { id: 'nails-lacquer', category: 'nail_studio', layout: 'terrazzo', motif: 'lacquer-drops', name: 'Lilac Lacquer', tagline: 'Lilac and nude lacquer drops', stampShape: 'polish-drop', primaryColor: '#E8DFF2', foregroundColor: '#2E2340', labelColor: '#6B4C9A' },
 ] as const satisfies readonly CardThemeSpec[];
 
 export type CardTheme = (typeof CARD_THEMES)[number];
