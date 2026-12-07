@@ -425,27 +425,38 @@ export interface ManualPaymentBody {
   receivedAt: string;
 }
 
+/**
+ * Records a manual payment and settles it, inside the caller's tenant transaction (shared by
+ * POST /platform/payments/manual and confirming a payment report, ADR 0022). Refusals happen before any write.
+ */
+export async function recordManualPaymentTx(
+  tx: Tx,
+  deps: Pick<BillingDeps, 'jobs' | 'logger'>,
+  input: { userId: string; tenantId: string; currency: string; body: ManualPaymentBody; now: Date },
+): Promise<Outcome<{ paymentId: string; result: SettleResult }>> {
+  const { userId, tenantId, body, now } = input;
+  const reference = body.reference.trim();
+  const dup = await tx.selectFrom('payments').select('id').where('tenant_id', '=', tenantId).where('method', '=', body.method).where('manual_reference', '=', reference).executeTakeFirst();
+  if (dup) return rejected(409, 'PAYMENT_REFERENCE_EXISTS', { paymentId: dup.id });
+  const inv = await tx.selectFrom('invoices').select(['status']).where('tenant_id', '=', tenantId).where('id', '=', body.invoiceId).executeTakeFirstOrThrow();
+  if (!['issued', 'uncollectible'].includes(inv.status)) return rejected(409, 'INVOICE_NOT_OPEN', { status: inv.status });
+  const paymentId = uuidv7();
+  const receivedAt = new Date(body.receivedAt);
+  await tx
+    .insertInto('payments')
+    .values({ id: paymentId, tenant_id: tenantId, invoice_id: body.invoiceId, method: body.method, manual_reference: reference, amount_minor: body.amountMinor, currency: input.currency, received_at: receivedAt, recorded_by_user_id: userId })
+    .execute();
+  await recordAudit(tx, { tenantId, actorType: 'platform', actorUserId: userId, action: 'billing.manual_payment_recorded', targetType: 'payment', targetId: paymentId, metadata: { method: body.method, reference, amountMinor: body.amountMinor, receivedAt: body.receivedAt } });
+  const result = await settlePayment(tx, deps, { tenantId, paymentId, observed: { amountMinor: body.amountMinor, currency: input.currency, paidAt: receivedAt }, now, actor: { type: 'platform', userId } });
+  return ok({ paymentId, result }, 201);
+}
+
 /** POST /platform/payments/manual (§15.7): the same activation transaction as a verified gateway payment. */
 export async function recordManualPayment(deps: Pick<BillingDeps, 'db' | 'jobs' | 'logger'>, userId: string, body: ManualPaymentBody): Promise<Outcome<{ paymentId: string; result: SettleResult }>> {
   const head = await deps.db.selectFrom('invoices').select(['tenant_id', 'document_type', 'currency']).where('id', '=', body.invoiceId).executeTakeFirst();
   if (!head || head.document_type !== 'invoice') return rejected(404, 'INVOICE_NOT_FOUND');
-  const reference = body.reference.trim();
   try {
-    return await withTenantTx(deps.db, pctx(head.tenant_id, userId), async (tx, now) => {
-      const dup = await tx.selectFrom('payments').select('id').where('tenant_id', '=', head.tenant_id).where('method', '=', body.method).where('manual_reference', '=', reference).executeTakeFirst();
-      if (dup) return rejected(409, 'PAYMENT_REFERENCE_EXISTS', { paymentId: dup.id });
-      const inv = await tx.selectFrom('invoices').select(['status']).where('id', '=', body.invoiceId).executeTakeFirstOrThrow();
-      if (!['issued', 'uncollectible'].includes(inv.status)) return rejected(409, 'INVOICE_NOT_OPEN', { status: inv.status });
-      const paymentId = uuidv7();
-      const receivedAt = new Date(body.receivedAt);
-      await tx
-        .insertInto('payments')
-        .values({ id: paymentId, tenant_id: head.tenant_id, invoice_id: body.invoiceId, method: body.method, manual_reference: reference, amount_minor: body.amountMinor, currency: head.currency, received_at: receivedAt, recorded_by_user_id: userId })
-        .execute();
-      await recordAudit(tx, { tenantId: head.tenant_id, actorType: 'platform', actorUserId: userId, action: 'billing.manual_payment_recorded', targetType: 'payment', targetId: paymentId, metadata: { method: body.method, reference, amountMinor: body.amountMinor, receivedAt: body.receivedAt } });
-      const result = await settlePayment(tx, deps, { tenantId: head.tenant_id, paymentId, observed: { amountMinor: body.amountMinor, currency: head.currency, paidAt: receivedAt }, now, actor: { type: 'platform', userId } });
-      return ok({ paymentId, result }, 201);
-    });
+    return await withTenantTx(deps.db, pctx(head.tenant_id, userId), (tx, now) => recordManualPaymentTx(tx, deps, { userId, tenantId: head.tenant_id, currency: head.currency, body, now }));
   } catch (err) {
     if (uniqueViolation(err) === 'payments_manual_ref') return rejected(409, 'PAYMENT_REFERENCE_EXISTS');
     throw err;

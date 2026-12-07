@@ -12,6 +12,7 @@ import type { TenantContext } from '../../core/tenancy/index.js';
 import type { BillingDeps } from './activation.js';
 import { issuanceBlockers, issuanceRejection, issueDocument, openInvoices, snapshotOf, voidInvoice, type PlanSnapshot } from './documents.js';
 import { renderInvoicePdf } from './invoice-pdf.js';
+import { latestReports } from './report-views.js';
 import { addDays, addInterval, billingSettings, tunisDate } from './settings.js';
 import { checkDowngrade, currentUsage, earningModelInUse, LIMIT_KEYS, planEntitlements } from './usage.js';
 
@@ -100,6 +101,7 @@ export async function getSubscription(deps: BillingDeps, t: TenantContext, userI
       .limit(5)
       .execute();
     const settings = await billingSettings(tx);
+    const reports = await latestReports(tx, t.tenantId, open.map((i) => i.id));
     return ok({
       tenantStatus: tenant.status,
       graceEndsAt: tenant.grace_ends_at,
@@ -131,6 +133,7 @@ export async function getSubscription(deps: BillingDeps, t: TenantContext, userI
         currency: i.currency,
         dueAt: i.due_at,
         issuedAt: i.issued_at,
+        report: reports.get(i.id) ?? null,
       })),
       recentPayments: payments.map((p) => ({
         id: p.id,

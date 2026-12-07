@@ -350,10 +350,10 @@ export async function renderInvoiceJob(deps: Pick<BillingDeps, 'db' | 'store'>, 
   if (r.kind === 'rejected') throw new Error(`invoice ${data.invoiceId} not found`);
 }
 
-export type NotifyKind = 'invoice_issued' | 'payment_received' | 'payment_failed' | 'trial_ending' | 'past_due';
+export type NotifyKind = 'invoice_issued' | 'payment_received' | 'payment_failed' | 'trial_ending' | 'past_due' | 'payment_report_rejected';
 
 /** Emails the owners (and the billing email) of a business about billing (§16; provider DEC-13). */
-export async function notifyOwners(deps: Pick<BillingDeps, 'db' | 'appUrl'>, email: EmailSender, data: { tenantId: string; kind: NotifyKind; invoiceId?: string }): Promise<number> {
+export async function notifyOwners(deps: Pick<BillingDeps, 'db' | 'appUrl'>, email: EmailSender, data: { tenantId: string; kind: NotifyKind; invoiceId?: string; reason?: string }): Promise<number> {
   const target = await withTenantTx(deps.db, sys(data.tenantId), async (tx) => {
     const t = await tx.selectFrom('tenants').select(['slug', 'name', 'billing_email', 'locale']).where('id', '=', data.tenantId).executeTakeFirstOrThrow();
     const owners = await tx.selectFrom('v_member_profiles').select('email').where('tenant_id', '=', data.tenantId).where('role', '=', 'owner').where('status', '=', 'active').execute();
@@ -367,7 +367,7 @@ export async function notifyOwners(deps: Pick<BillingDeps, 'db' | 'appUrl'>, ema
       template: `billing_${data.kind}`,
       locale: target.t.locale,
       link,
-      params: { business: target.t.name, ...(target.inv?.number ? { invoiceNumber: target.inv.number, totalMinor: String(target.inv.total_minor), currency: target.inv.currency } : {}) },
+      params: { business: target.t.name, ...(data.reason ? { reason: data.reason } : {}), ...(target.inv?.number ? { invoiceNumber: target.inv.number, totalMinor: String(target.inv.total_minor), currency: target.inv.currency } : {}) },
     });
   }
   return target.recipients.length;
