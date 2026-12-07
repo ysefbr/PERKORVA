@@ -34,6 +34,10 @@ export function tenantOnboardingRouter(db: Kysely<Database>): Router {
     sendOutcome(res, await service.onboardingStatus(db, tenantOf(req), req.session!.userId));
   });
 
+  r.delete('/', requireStatus('onboarding'), async (req, res) => {
+    sendOutcome(res, await service.abandonBusiness(db, tenantOf(req), req.session!.userId, meta(req)));
+  });
+
   r.post('/start-trial', requireStatus('onboarding'), async (req, res) => {
     sendOutcome(res, await service.startTrial(db, tenantOf(req), req.session!.userId, parseWith(StartTrialBody, req.body), meta(req)));
   });

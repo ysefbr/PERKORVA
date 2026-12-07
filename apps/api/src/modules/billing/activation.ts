@@ -137,6 +137,10 @@ export async function settlePayment(
   if ((LIVE_TO_ACTIVE as readonly string[]).includes(tenant.status)) {
     const t = await transitionTenant(tx, { tenantId, to: 'active', reason: 'payment verified', now, actor: { type: input.actor.type, userId: input.actor.userId ?? null } });
     if (t.kind === 'rejected') throw new Error(`settlePayment: tenant transition refused (${t.code})`);
+    // First purchase without a trial: setup continues at the loyalty step, as after starting a trial.
+    if (tenant.status === 'pending') {
+      await tx.updateTable('tenants').set({ onboarding_step: 'loyalty' }).where('id', '=', tenantId).where('onboarding_step', '<>', 'done').execute();
+    }
   }
 
   await recordAudit(tx, {

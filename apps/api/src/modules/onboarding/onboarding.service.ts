@@ -134,20 +134,67 @@ export async function onboardingStatus(db: Kysely<Database>, t: TenantContext, u
     const invited = await tx.selectFrom('invitations').select(sql<number>`count(*)::int`.as('n')).where('tenant_id', '=', t.tenantId).executeTakeFirstOrThrow();
     const address = (tenant.address ?? {}) as { line1?: string };
     const program = await tx.selectFrom('loyalty_programs').select('current_version_id').where('tenant_id', '=', t.tenantId).executeTakeFirst();
+    // One trial per owner email and per business phone (startTrial): say so before the owner picks a plan.
+    const ownerHash = emailHash(await ownerEmail(tx, userId));
+    const used = await tx
+      .selectFrom('trial_grants')
+      .select('id')
+      .where((eb) => {
+        const byEmail = eb('email_hash', '=', ownerHash);
+        return tenant.phone_e164 ? eb.or([byEmail, eb('phone_hash', '=', phoneHash(tenant.phone_e164))]) : byEmail;
+      })
+      .executeTakeFirst();
+    const pending = tenant.status === 'pending';
     return ok({
       step: tenant.onboarding_step,
       status: tenant.status,
+      trialAvailable: used === undefined,
+      // A checkout was started from pending (first purchase without trial): the business waits for the payment.
+      paymentPending: pending && sub !== undefined,
       checklist: [
         { key: 'category', done: true, optional: false },
         { key: 'business', done: true, optional: false },
-        { key: 'business_details', done: Boolean(address.line1), optional: false },
+        { key: 'business_details', done: Boolean(address.line1), optional: true },
         { key: 'services', done: services.n > 0, optional: false },
-        { key: 'plan', done: sub !== undefined, optional: false },
+        // Done once the business left pending (trial started or first payment verified), not when a checkout merely began.
+        { key: 'plan', done: !pending, optional: false },
         { key: 'loyalty', done: program?.current_version_id != null, optional: false },
         { key: 'team', done: members.n > 1 || roster.n > 0 || invited.n > 0, optional: true },
         { key: 'activate', done: tenant.onboarding_step === 'done', optional: false },
       ],
     });
+  });
+}
+
+/**
+ * DELETE /t/{slug}/onboarding: the owner gives up on a business that never started (still pending, no
+ * checkout begun). It is archived, which hides it and frees one of the MAX_PENDING_TENANTS slots.
+ */
+export async function abandonBusiness(db: Kysely<Database>, t: TenantContext, userId: string, meta: RequestMeta) {
+  return withTenantTx(db, { tenantId: t.tenantId, userId, actorType: 'user' }, async (tx, now) => {
+    const locked = await lockTenant(tx, t.tenantId, 'onboarding', 'update');
+    if (isOutcome(locked)) return locked;
+    const sub = await tx.selectFrom('subscriptions').select('id').where('tenant_id', '=', t.tenantId).executeTakeFirst();
+    if (sub) return rejected(409, 'INVALID_TRANSITION', { reason: 'payment_started' });
+    const moved = await transitionTenant(tx, {
+      tenantId: t.tenantId,
+      to: 'archived',
+      reason: 'abandoned during setup',
+      now,
+      actor: { type: 'user', userId, membershipId: t.membershipId },
+    });
+    if (moved.kind === 'rejected') return moved;
+    await recordAudit(tx, {
+      tenantId: t.tenantId,
+      actorType: 'user',
+      actorUserId: userId,
+      actorMembershipId: t.membershipId,
+      action: 'tenant.abandoned',
+      targetType: 'tenant',
+      targetId: t.tenantId,
+      ...meta,
+    });
+    return ok({ archived: true as const });
   });
 }
 

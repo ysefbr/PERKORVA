@@ -404,8 +404,11 @@ async function onboardingServicesAllowance(tx: Tx): Promise<number | null> {
 export async function createOnboardingServices(db: Kysely<Database>, t: TenantContext, userId: string, body: OnboardingServicesBody, meta: RequestMeta) {
   return mapNameRace(() =>
     withTenantTx(db, ctxOf(t, userId), async (tx): Promise<Outcome<{ services: ServiceView[] }>> => {
-      const locked = await lockTenant(tx, t.tenantId, 'onboarding');
+      // FOR UPDATE: two submits of the setup step are serialized, so the check below cannot be raced.
+      const locked = await lockTenant(tx, t.tenantId, 'onboarding', 'update');
       if (isOutcome(locked)) return locked;
+      // The setup step runs once; later services are added from the Services page (a re-submit would duplicate them).
+      if ((await countActiveServices(tx, t.tenantId)()) > 0) return rejected(409, 'INVALID_TRANSITION', { reason: 'services_exist' });
       const facts = await tenantFacts(tx, t.tenantId);
 
       const templateIds = [...new Set(body.fromTemplates.map((f) => f.templateId))];
