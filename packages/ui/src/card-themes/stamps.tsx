@@ -169,7 +169,7 @@ export function StampIcon({
   }
 }
 
-type TradeGlyph = 'scissors' | 'razor' | 'towel' | 'foam' | 'cup' | 'bean' | 'heart' | 'curl' | 'sparkle' | 'mirror' | 'polish-drop' | 'nail-tip' | 'swatch' | 'stone' | 'leaf' | 'droplet' | 'palm' | 'bubble' | 'tyre';
+type TradeGlyph = 'scissors' | 'razor' | 'towel' | 'foam' | 'cup' | 'bean' | 'heart' | 'curl' | 'sparkle' | 'mirror' | 'polish-drop' | 'nail-tip' | 'swatch' | 'stone' | 'leaf' | 'droplet' | 'palm' | 'bubble' | 'tyre' | 'plate' | 'dumbbell' | 'check';
 const isTradeGlyph = (shape: StampShape): shape is TradeGlyph => Object.hasOwn(TRADE_GLYPHS, shape);
 
 /** Line glyphs drawn inside a round token (category packs, ADR 0021). */
@@ -286,6 +286,22 @@ const TRADE_GLYPHS: Record<TradeGlyph, ReactNode> = {
       <path d="M12 5.6v2.4M12 16v2.4M5.6 12H8M16 12h2.4" />
     </>
   ),
+  plate: (
+    <>
+      <circle cx="12" cy="12" r="6.6" />
+      <circle cx="12" cy="12" r="3.6" />
+      <circle cx="12" cy="12" r="1.1" />
+    </>
+  ),
+  dumbbell: (
+    <>
+      <path d="M8.2 12h7.6" />
+      <rect x="5.4" y="8.2" width="2.8" height="7.6" rx="1" />
+      <rect x="15.8" y="8.2" width="2.8" height="7.6" rx="1" />
+      <path d="M4 10.4v3.2M20 10.4v3.2" />
+    </>
+  ),
+  check: <path d="M7.2 12.4l3.3 3.3 6.3-7.2" />,
 };
 
 /** Chalk tallies: four strokes and a slash per group of five. */
