@@ -1187,7 +1187,6 @@ export const en: Messages = {
       amount: 'Amount due:',
       online: 'Pay online',
       transfer: 'Pay by bank transfer',
-      onlineSoon: 'Online payment is coming soon.',
     },
     transfer: {
       intro: 'Make a transfer with these details. Include the reference so we can match your payment.',

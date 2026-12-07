@@ -1187,7 +1187,6 @@ export const fr = {
       amount: 'Montant à payer :',
       online: 'Payer en ligne',
       transfer: 'Payer par virement',
-      onlineSoon: 'Le paiement en ligne sera bientôt disponible.',
     },
     transfer: {
       intro: 'Faites un virement avec ces informations. Indiquez la référence pour que nous reconnaissions votre paiement.',

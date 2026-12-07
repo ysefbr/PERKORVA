@@ -16,6 +16,7 @@ import {
   platformApp,
   post,
   reauth,
+  setGatewayFlag,
   STRONG_PASSWORD,
   tenantApp,
   trialBusiness,
@@ -30,8 +31,10 @@ let p: TestApp;
 beforeAll(async () => {
   t = tenantApp();
   p = platformApp();
+  await setGatewayFlag(true);
 });
 afterAll(async () => {
+  await setGatewayFlag(false);
   await t.handle.close();
   await p.handle.close();
 });
@@ -86,6 +89,24 @@ async function platformLogin(role: 'super_admin' | 'billing_admin' | 'support' =
 function admin(s: Session, method: 'get' | 'post' | 'patch' | 'put', path: string) {
   return request(p.app)[method](`/api/v1/platform${path}`).set('Origin', ADMIN_ORIGIN).set('Cookie', s.cookie).set('X-CSRF-Token', s.csrf);
 }
+
+describe('online payment switch (ADR 0022)', () => {
+  afterEach(() => setGatewayFlag(true));
+  it('hides online payment until the platform enables it', async () => {
+    await setGatewayFlag(false);
+    const biz = await trialBusiness(t, 'pro');
+    const view = () => call(t.app, 'get', `/api/v1/t/${biz.slug}/billing/subscription`, biz.u);
+    const off = await view();
+    expect(off.status).toBe(200);
+    expect(off.body.gatewayAvailable).toBe(false);
+    const gw = await call(t.app, 'post', `/api/v1/t/${biz.slug}/billing/checkout`, biz.u).set('Idempotency-Key', idemKey()).send({ method: 'gateway', planCode: 'pro', interval: 'month' });
+    expect(gw.status).toBe(503);
+    expect(gw.body.code).toBe('GATEWAY_UNAVAILABLE');
+    expect((await tenantState(biz.tenantId)).invoices).toHaveLength(0);
+    await setGatewayFlag(true);
+    expect((await view()).body.gatewayAvailable).toBe(true);
+  });
+});
 
 describe('checkout and webhook verification (§15.6, §26.9)', () => {
   it('activates a trial on a verified gateway payment, once, never from the redirect', async () => {

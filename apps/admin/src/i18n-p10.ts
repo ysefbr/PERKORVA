@@ -79,7 +79,7 @@ const fr = {
       billing_tax_rules: 'TVA, timbre, arrondi, mentions (datées)', billing_seller: 'Identité du vendeur sur les factures', billing_bank_details: 'Coordonnées pour les virements', billing_grace_days: 'Délai de grâce (jours)',
       billing_trial_notice_days: 'Facture avant la fin de l’essai (jours)', billing_renewal_notice_days: 'Facture avant le renouvellement (jours)', billing_checkout_due_days: 'Échéance des factures (jours)', billing_gateway_pending_fail_hours: 'Paiement en ligne en attente → échec (heures)',
       lifecycle_suspended_to_cancelled_days: 'Suspendue → résiliée (jours)', lifecycle_cancelled_readonly_days: 'Résiliée → archivée (jours)', lifecycle_archive_to_purge_days: 'Archivée → purge possible (jours)', lifecycle_pending_timeout_days: 'Création abandonnée → archivée (jours)',
-      trial_default_days: 'Durée d’essai par défaut des nouvelles offres', wallet_apple_enabled: 'Apple Wallet', wallet_google_enabled: 'Google Wallet', loyalty_per_amount_enabled: 'Règle « par montant »', platform_maintenance_banner: 'Bandeau de maintenance (fr, ar, en) ou null',
+      trial_default_days: 'Durée d’essai par défaut des nouvelles offres', billing_gateway_enabled: 'Paiement en ligne proposé aux entreprises (désactivé : virement uniquement)', wallet_apple_enabled: 'Apple Wallet', wallet_google_enabled: 'Google Wallet', loyalty_per_amount_enabled: 'Règle « par montant »', platform_maintenance_banner: 'Bandeau de maintenance (fr, ar, en) ou null',
     },
   },
 };
@@ -166,7 +166,7 @@ const en: M = {
       billing_tax_rules: 'VAT, stamp duty, rounding, mentions (dated)', billing_seller: 'Seller identity on invoices', billing_bank_details: 'Details for bank transfers', billing_grace_days: 'Grace period (days)',
       billing_trial_notice_days: 'Invoice before the trial ends (days)', billing_renewal_notice_days: 'Invoice before renewal (days)', billing_checkout_due_days: 'Invoice due period (days)', billing_gateway_pending_fail_hours: 'Pending online payment → failed (hours)',
       lifecycle_suspended_to_cancelled_days: 'Suspended → cancelled (days)', lifecycle_cancelled_readonly_days: 'Cancelled → archived (days)', lifecycle_archive_to_purge_days: 'Archived → purge allowed (days)', lifecycle_pending_timeout_days: 'Abandoned setup → archived (days)',
-      trial_default_days: 'Default trial length for new plans', wallet_apple_enabled: 'Apple Wallet', wallet_google_enabled: 'Google Wallet', loyalty_per_amount_enabled: '“Per amount” rule', platform_maintenance_banner: 'Maintenance banner (fr, ar, en) or null',
+      trial_default_days: 'Default trial length for new plans', billing_gateway_enabled: 'Online payment offered to businesses (off: bank transfer only)', wallet_apple_enabled: 'Apple Wallet', wallet_google_enabled: 'Google Wallet', loyalty_per_amount_enabled: '“Per amount” rule', platform_maintenance_banner: 'Maintenance banner (fr, ar, en) or null',
     },
   },
 };
@@ -251,7 +251,7 @@ const ar: M = {
       billing_tax_rules: 'الأداء على القيمة المضافة، الطابع، التقريب، البيانات (مؤرخة)', billing_seller: 'هوية البائع على الفواتير', billing_bank_details: 'معطيات التحويل البنكي', billing_grace_days: 'مهلة السماح (أيام)',
       billing_trial_notice_days: 'الفاتورة قبل نهاية التجربة (أيام)', billing_renewal_notice_days: 'الفاتورة قبل التجديد (أيام)', billing_checkout_due_days: 'أجل الفواتير (أيام)', billing_gateway_pending_fail_hours: 'دفعة إلكترونية معلّقة ← فاشلة (ساعات)',
       lifecycle_suspended_to_cancelled_days: 'معلّقة ← ملغاة (أيام)', lifecycle_cancelled_readonly_days: 'ملغاة ← مؤرشفة (أيام)', lifecycle_archive_to_purge_days: 'مؤرشفة ← الحذف ممكن (أيام)', lifecycle_pending_timeout_days: 'إنشاء متروك ← مؤرشفة (أيام)',
-      trial_default_days: 'مدة التجربة الافتراضية للباقات الجديدة', wallet_apple_enabled: 'Apple Wallet', wallet_google_enabled: 'Google Wallet', loyalty_per_amount_enabled: 'قاعدة «حسب المبلغ»', platform_maintenance_banner: 'شريط الصيانة (fr، ar، en) أو null',
+      trial_default_days: 'مدة التجربة الافتراضية للباقات الجديدة', billing_gateway_enabled: 'الدفع عبر الإنترنت متاح للمؤسسات (عند التعطيل: تحويل بنكي فقط)', wallet_apple_enabled: 'Apple Wallet', wallet_google_enabled: 'Google Wallet', loyalty_per_amount_enabled: 'قاعدة «حسب المبلغ»', platform_maintenance_banner: 'شريط الصيانة (fr، ar، en) أو null',
     },
   },
 };

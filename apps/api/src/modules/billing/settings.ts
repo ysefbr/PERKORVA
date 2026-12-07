@@ -36,6 +36,8 @@ export interface BillingSettings {
   suspendedToCancelledDays: number;
   cancelledReadonlyDays: number;
   pendingTimeoutDays: number;
+  /** Online payment shown and accepted (ADR 0022); off until a gateway is chosen (DEC-12). */
+  gatewayEnabled: boolean;
 }
 
 const KEYS = {
@@ -50,6 +52,7 @@ const KEYS = {
   suspendedToCancelledDays: ['lifecycle.suspended_to_cancelled_days', days],
   cancelledReadonlyDays: ['lifecycle.cancelled_readonly_days', days],
   pendingTimeoutDays: ['lifecycle.pending_timeout_days', days],
+  gatewayEnabled: ['billing.gateway_enabled', z.boolean()],
 } as const satisfies Record<keyof BillingSettings, readonly [string, z.ZodType]>;
 
 /** Reads every billing setting; a missing or malformed value is a configuration error (fail loudly). */

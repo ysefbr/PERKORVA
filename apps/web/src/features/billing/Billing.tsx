@@ -167,7 +167,6 @@ function PayDialog({ view, invoiceId, onClose, initial }: { view: BillingView; i
               {t('common.cancel')}
             </Button>
           </div>
-          {!view.gatewayAvailable ? <p className="text-sm text-neutral-500">{t('billing.pay.onlineSoon')}</p> : null}
         </div>
       )}
     </Dialog>

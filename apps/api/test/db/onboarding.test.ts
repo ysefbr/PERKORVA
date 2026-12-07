@@ -1,15 +1,17 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { withTenantTx } from '../../src/core/db/tenant-tx.js';
 import { processPaymentEvent } from '../../src/modules/billing/index.js';
-import { call, createBusiness, idemKey, signedInUser, tenantApp, trialBusiness, type TestApp } from './helpers.js';
+import { call, createBusiness, idemKey, setGatewayFlag, signedInUser, tenantApp, trialBusiness, type TestApp } from './helpers.js';
 import request from 'supertest';
 
 /** Onboarding fixes (2026-12-08): trial availability, paid path from pending, delete, no double services. */
 let t: TestApp;
-beforeAll(() => {
+beforeAll(async () => {
   t = tenantApp();
+  await setGatewayFlag(true);
 });
 afterAll(async () => {
+  await setGatewayFlag(false);
   await t.handle.close();
 });
 
