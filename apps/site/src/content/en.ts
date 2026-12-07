@@ -76,7 +76,7 @@ export const en: Content = {
   },
   features: {
     title: 'Features — {PRODUCT}',
-    description: 'Digital card, QR scanner, rewards, review of declared amounts, statistics and team roles.',
+    description: 'A digital loyalty card with no app, a QR scanner, rewards at the threshold you choose, review of declared amounts, statistics and team roles.',
     heading: 'Everything you need to reward loyalty',
     items: [
       { title: 'Digital customer card', text: 'Opens from a link, works offline, shows progress and rewards.' },
@@ -92,7 +92,7 @@ export const en: Content = {
   },
   how: {
     title: 'How it works — {PRODUCT}',
-    description: 'Set up your loyalty program in under 15 minutes.',
+    description: 'Set up your digital loyalty program in under 15 minutes, step by step, and keep the booking and payment tools you already use.',
     heading: 'Up and running in under 15 minutes',
     intro: 'Everything is guided, step by step. You can change everything later.',
     steps: [
@@ -105,9 +105,9 @@ export const en: Content = {
     keepText: 'Your booking calendar, your till and your payment tools stay the same. {PRODUCT} only adds loyalty.',
   },
   business: {
-    title: '{category} — {PRODUCT}',
-    description: 'A digital loyalty card for {category}: reward your regular customers.',
-    heading: 'A loyalty card for {category}',
+    title: '{category}: digital loyalty card — {PRODUCT}',
+    description: 'A digital loyalty card for your business ({category}): reward your regular customers after the visits you choose, with no app to install.',
+    heading: '{category}: a digital loyalty card',
     intro: 'Suggested services and a ready-made loyalty program to start in minutes. Everything stays editable.',
     exampleTitle: 'An example program',
     exampleText: 'A reward after a number of visits you choose, valid for a period you set.',
@@ -117,7 +117,7 @@ export const en: Content = {
   },
   pricing: {
     title: 'Pricing — {PRODUCT}',
-    description: 'Plans and prices in Tunisian dinars, with a free trial.',
+    description: 'Simple plans in Tunisian dinars with a free trial: compare customers, users and features, then choose monthly or yearly billing.',
     heading: 'Simple plans, a free trial',
     intro: 'Prices per business. No payment method needed to start your trial.',
     monthly: 'Monthly',
@@ -150,7 +150,7 @@ export const en: Content = {
   },
   customers: {
     title: 'For customers — {PRODUCT}',
-    description: 'You received a link to a loyalty card: here is how it works.',
+    description: 'You received a link to a loyalty card? Open it with no app, add it to your home screen, show the QR code and follow your rewards.',
     heading: 'You received a loyalty card',
     sections: [
       { title: 'What is this card?', text: 'A business you visit rewards your visits. Your card shows your progress and your rewards.' },
@@ -161,7 +161,7 @@ export const en: Content = {
   },
   contact: {
     title: 'Contact — {PRODUCT}',
-    description: 'A question, a demonstration? Write to us.',
+    description: 'A question or a demonstration? Write to the {PRODUCT} team in French, Arabic or English and we will get back to you quickly.',
     heading: 'Contact us',
     intro: 'A question or a demonstration? We will answer within one working day.',
     fields: {
@@ -189,7 +189,7 @@ export const en: Content = {
     privacy: 'Privacy policy',
     dpa: 'Data processing agreement',
     imprint: 'Legal notice',
-    description: 'Legal information about {PRODUCT}.',
+    description: '{doc} of {PRODUCT}, the digital loyalty card for service businesses in Tunisia.',
     pending: 'This text will be published after legal review.',
     declaredAmounts: 'Amounts recorded in {PRODUCT} are declared by each business. {PRODUCT} is not a point-of-sale or payment system.',
   },

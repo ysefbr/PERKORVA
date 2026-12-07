@@ -76,7 +76,7 @@ export const fr: Content = {
   },
   features: {
     title: 'Fonctionnalités — {PRODUCT}',
-    description: 'Carte digitale, scanner QR, récompenses, contrôle des montants déclarés, statistiques et rôles de l’équipe.',
+    description: 'Une carte de fidélité digitale sans application, un scanner QR, des récompenses au seuil choisi, le contrôle des montants déclarés et des statistiques.',
     heading: 'Tout pour récompenser la fidélité',
     items: [
       { title: 'Carte client digitale', text: 'S’ouvre depuis un lien, fonctionne hors ligne, affiche la progression et les récompenses.' },
@@ -92,7 +92,7 @@ export const fr: Content = {
   },
   how: {
     title: 'Comment ça marche — {PRODUCT}',
-    description: 'Mettez en place votre programme de fidélité en moins de 15 minutes.',
+    description: 'Lancez votre programme de fidélité digitale en moins de 15 minutes, étape par étape, en gardant vos outils de réservation et de paiement.',
     heading: 'Opérationnel en moins de 15 minutes',
     intro: 'Tout est guidé, étape par étape. Vous pourrez tout modifier ensuite.',
     steps: [
@@ -105,9 +105,9 @@ export const fr: Content = {
     keepText: 'Votre agenda de réservation, votre caisse et vos moyens de paiement ne changent pas. {PRODUCT} ajoute seulement la fidélité.',
   },
   business: {
-    title: '{category} — {PRODUCT}',
-    description: 'Une carte de fidélité digitale pour {category} : récompensez vos clients réguliers.',
-    heading: 'Une carte de fidélité pour {category}',
+    title: '{category} : carte de fidélité digitale — {PRODUCT}',
+    description: 'Une carte de fidélité digitale pour votre activité ({category}) : récompensez vos clients réguliers, sans application à installer.',
+    heading: '{category} : une carte de fidélité digitale',
     intro: 'Des prestations suggérées et un programme de fidélité prêt à l’emploi pour démarrer en quelques minutes. Tout reste modifiable.',
     exampleTitle: 'Un exemple de programme',
     exampleText: 'Une récompense après le nombre de passages de votre choix, valable pendant la durée que vous fixez.',
@@ -117,7 +117,7 @@ export const fr: Content = {
   },
   pricing: {
     title: 'Tarifs — {PRODUCT}',
-    description: 'Offres et prix en dinars tunisiens, avec essai gratuit.',
+    description: 'Des offres simples en dinars tunisiens avec essai gratuit : comparez clients, utilisateurs et fonctionnalités, au mois ou à l’année.',
     heading: 'Des offres simples, un essai gratuit',
     intro: 'Prix par entreprise. Aucun moyen de paiement pour commencer l’essai.',
     monthly: 'Mensuel',
@@ -150,7 +150,7 @@ export const fr: Content = {
   },
   customers: {
     title: 'Pour les clients — {PRODUCT}',
-    description: 'Vous avez reçu le lien d’une carte de fidélité : voici comment elle fonctionne.',
+    description: 'Vous avez reçu le lien d’une carte de fidélité ? Ouvrez-la sans application, ajoutez-la à l’écran d’accueil et suivez vos récompenses.',
     heading: 'Vous avez reçu une carte de fidélité',
     sections: [
       { title: 'Qu’est-ce que cette carte ?', text: 'Une entreprise que vous fréquentez récompense vos passages. Votre carte montre votre progression et vos récompenses.' },
@@ -161,7 +161,7 @@ export const fr: Content = {
   },
   contact: {
     title: 'Contact — {PRODUCT}',
-    description: 'Une question, une démonstration ? Écrivez-nous.',
+    description: 'Une question ou une démonstration ? Écrivez à l’équipe {PRODUCT} en français, en arabe ou en anglais : nous vous répondons rapidement.',
     heading: 'Nous contacter',
     intro: 'Une question ou une démonstration ? Nous répondons sous un jour ouvré.',
     fields: {
@@ -189,7 +189,7 @@ export const fr: Content = {
     privacy: 'Politique de confidentialité',
     dpa: 'Accord de traitement des données',
     imprint: 'Mentions légales',
-    description: 'Informations légales sur {PRODUCT}.',
+    description: '{doc} de {PRODUCT}, la carte de fidélité digitale des entreprises de services en Tunisie.',
     pending: 'Ce texte sera publié après la revue juridique.',
     declaredAmounts: 'Les montants enregistrés dans {PRODUCT} sont déclarés par chaque entreprise. {PRODUCT} n’est ni une caisse ni un moyen de paiement.',
   },

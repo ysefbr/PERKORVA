@@ -10,7 +10,8 @@ import { headersForPath, SITE_THEME_SCRIPT } from '../../../scripts/security-hea
  * from the other apps, every page has lang/dir, canonical and hreflang, JSON-LD parses, nothing sets a
  * cookie. CI runs it after `npm run build` (REQUIRE_DIST=1); without a build it is skipped locally.
  */
-const dist = join(import.meta.dirname, '..', 'dist');
+// SITE_DIST: check a build copied elsewhere (e.g. while `npm run dev` keeps rebuilding dist/).
+const dist = process.env.SITE_DIST ?? join(import.meta.dirname, '..', 'dist');
 const built = existsSync(join(dist, 'fr', 'index.html'));
 if (process.env.REQUIRE_DIST && !built) throw new Error('site not built');
 const d = built ? describe : describe.skip;
@@ -80,5 +81,43 @@ d('built site', () => {
     const home = readFileSync(join(dist, 'en', 'index.html'), 'utf8');
     for (const t of ['Organization', 'SoftwareApplication', 'FAQPage']) expect(home).toContain(`"@type":"${t}"`);
     expect(readFileSync(join(dist, 'sitemap.xml'), 'utf8')).toContain('hreflang="x-default"');
+  });
+
+  it('404 and pending legal pages are noindex and left out of the sitemap; every other page is in it', () => {
+    const sitemap = readFileSync(join(dist, 'sitemap.xml'), 'utf8');
+    const locs = new Set([...sitemap.matchAll(/<loc>[^<]*?\/((?:fr|ar|en)\/[^<]*)<\/loc>/g)].map((m) => m[1]!));
+    for (const f of all.filter((x) => /^(fr|ar|en)[\\/]/.test(relative(dist, x)))) {
+      const rel = relative(dist, f).replace(/\\/g, '/').replace(/index\.html$/, '');
+      const html = readFileSync(f, 'utf8');
+      const hidden = /^(fr|ar|en)\/(404|legal)\//.test(rel);
+      if (hidden) expect(html, rel).toMatch(/<meta name="robots" content="noindex/);
+      // Only production builds are indexable; staging marks everything noindex, nofollow.
+      if (html.includes('data-env="production"')) expect(locs.has(rel), rel).toBe(!hidden);
+    }
+  });
+
+  it('every page has a share image per locale (P15.6) and the logo exists', () => {
+    expect(existsSync(join(dist, 'logo.png'))).toBe(true);
+    for (const f of all.filter((x) => relative(dist, x) !== 'index.html')) {
+      const html = readFileSync(f, 'utf8');
+      const m = html.match(/<meta property="og:image" content="https?:\/\/[^/]+(\/og\/(fr|ar|en)\.png)"/);
+      expect(m, relative(dist, f)).not.toBeNull();
+      expect(existsSync(join(dist, m![1]!)), m![1]).toBe(true);
+      expect(html).toContain('name="twitter:card" content="summary_large_image"');
+    }
+  });
+
+  it('category pages are not near-duplicates of each other', () => {
+    const dir = join(dist, 'en', 'businesses');
+    const text = (slug: string) => readFileSync(join(dir, slug, 'index.html'), 'utf8').split('<main')[1]!.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean);
+    const slugs = readdirSync(dir);
+    const shingles = (w: string[]) => new Set(w.slice(0, -4).map((_, i) => w.slice(i, i + 5).join(' ')));
+    for (const a of slugs)
+      for (const b of slugs) {
+        if (a >= b) continue;
+        const [x, y] = [shingles(text(a)), shingles(text(b))];
+        const shared = [...x].filter((s) => y.has(s)).length / Math.min(x.size, y.size);
+        expect(shared, `${a} vs ${b}`).toBeLessThan(0.8);
+      }
   });
 });

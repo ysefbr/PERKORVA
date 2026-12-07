@@ -274,15 +274,30 @@ if (!reduceMotion && 'IntersectionObserver' in window) {
   for (const el of document.querySelectorAll('.reveal, .fan-scroll')) revealObs.observe(el);
 }
 
-// 3D hero: three.js is a separate lazy chunk loaded after load + idle whenever motion is allowed and
-// Save-Data is off, bringing the animated rubber stamp & flipping card to both mobile and desktop.
+// 3D hero: three.js is a separate lazy chunk (~145 KB gzip, seconds of main-thread work on a mid-range
+// phone), loaded only when motion is allowed and Save-Data is off. From 900 px wide it loads after
+// load + idle. On phones it waits for the visitor's first interaction (scroll, touch, key), so it never
+// competes with the first paint or the first tap (TBT/INP); the static CSS card is shown until then.
 const stage = document.querySelector<HTMLElement>('[data-island="hero3d"]');
 const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
 if (stage && !saveData && !reduceMotion) {
-  const start = () => void import('./hero3d.js').then((m) => m.mountHero(stage)).catch(() => undefined);
+  let started = false;
+  const start = () => {
+    if (started) return;
+    started = true;
+    void import('./hero3d.js').then((m) => m.mountHero(stage)).catch(() => undefined);
+  };
   const idle = (f: () => void) => (typeof window.requestIdleCallback === 'function' ? window.requestIdleCallback(f, { timeout: 1200 }) : setTimeout(f, 150));
-  if (document.readyState === 'complete') idle(start);
-  else window.addEventListener('load', () => idle(start), { once: true });
+  const afterLoad = (f: () => void) => (document.readyState === 'complete' ? f() : window.addEventListener('load', f, { once: true }));
+  if (window.matchMedia('(min-width: 900px)').matches) afterLoad(() => idle(start));
+  else {
+    const events = ['scroll', 'pointerdown', 'touchstart', 'keydown'] as const;
+    const onFirst = () => {
+      for (const e of events) window.removeEventListener(e, onFirst);
+      afterLoad(() => idle(start));
+    };
+    for (const e of events) window.addEventListener(e, onFirst, { once: true, passive: true });
+  }
 }
 
 // Error tracking, only when configured (§27.4); the SDK is a separate chunk.

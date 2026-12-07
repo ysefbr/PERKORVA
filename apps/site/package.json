@@ -12,7 +12,8 @@
     "preview": "node --import tsx scripts/serve.ts",
     "test": "vitest run",
     "test:dist": "vitest run test/dist.test.ts",
-    "lighthouse": "node --import tsx scripts/lighthouse.ts"
+    "lighthouse": "node --import tsx scripts/lighthouse.ts",
+    "og-images": "node --import tsx scripts/og-images.ts"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.0",

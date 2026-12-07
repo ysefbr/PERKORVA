@@ -18,6 +18,21 @@ const dist = join(root, 'dist');
 const snapshot = JSON.parse(readFileSync(join(root, 'src', 'snapshot', 'snapshot.json'), 'utf8')) as Snapshot;
 if (snapshot.source !== 'api' && SITE.env === 'production') throw new Error('prerender: a production build needs the API snapshot');
 
+// Launch guard (P15.6): an indexable build deployed by Vercel must not ship the staging vercel.json
+// (X-Robots-Tag: noindex on every path) nor a placeholder origin in canonicals, hreflang and the sitemap.
+// Regenerate it with `node scripts/security-headers.mjs --domain <domain>` (no --prefix) before launch.
+if (INDEXABLE) {
+  const problems: string[] = [];
+  if (/\.(invalid|example)$/.test(new URL(SITE.url).hostname)) problems.push(`SITE_URL is a placeholder (${SITE.url})`);
+  const vercel = readFileSync(join(root, 'vercel.json'), 'utf8');
+  if (/X-Robots-Tag/i.test(vercel) && /noindex/i.test(vercel)) problems.push('apps/site/vercel.json sends X-Robots-Tag: noindex (staging config)');
+  if (problems.length) {
+    const msg = `prerender: production build is not indexable: ${problems.join('; ')}`;
+    if (process.env.VERCEL) throw new Error(msg);
+    console.warn(`warning: ${msg} (fatal on Vercel)`);
+  }
+}
+
 const manifest = JSON.parse(readFileSync(join(dist, '.vite', 'manifest.json'), 'utf8')) as Record<string, { file: string; css?: string[] }>;
 // The main font file of each script is preloaded (the Arabic one on Arabic pages): it is on the LCP path.
 const font = (prefix: string) => `assets/${readdirSync(join(dist, 'assets')).find((f) => f.startsWith(prefix) && f.endsWith('.woff2'))!}`;
@@ -38,6 +53,8 @@ const finish = (html: string) =>
 interface Route {
   path: string;
   page: (ctx: PageContext) => ReactElement;
+  /** false: rendered with noindex by its template, and left out of sitemap.xml. */
+  index?: false;
 }
 const routes: Route[] = [
   { path: '', page: (ctx) => <Home ctx={ctx} /> },
@@ -46,7 +63,8 @@ const routes: Route[] = [
   { path: 'pricing', page: (ctx) => <Pricing ctx={ctx} /> },
   { path: 'customers', page: (ctx) => <Customers ctx={ctx} /> },
   { path: 'contact', page: (ctx) => <Contact ctx={ctx} /> },
-  ...(['terms', 'privacy', 'dpa', 'imprint'] as const).map((doc) => ({ path: `legal/${doc}`, page: (ctx: PageContext) => <Legal ctx={ctx} doc={doc} /> })),
+  // Legal texts are noindex until EXT-06 delivers them (see Legal in site.tsx).
+  ...(['terms', 'privacy', 'dpa', 'imprint'] as const).map((doc) => ({ path: `legal/${doc}`, page: (ctx: PageContext) => <Legal ctx={ctx} doc={doc} />, index: false as const })),
   // One page per active category, from the data (an admin-created category gets one on the next build).
   ...snapshot.categories.fr.map((cat) => ({
     path: `businesses/${slugOf(cat.code)}`,
@@ -65,7 +83,7 @@ for (const locale of LOCALES) {
   for (const r of routes) {
     const ctx: PageContext = { locale, path: r.path, snapshot, assets };
     write(join(locale, r.path, 'index.html'), finish(renderToStaticMarkup(r.page(ctx))));
-    urls.push(r.path);
+    if (r.index !== false) urls.push(r.path);
   }
   write(join(locale, '404', 'index.html'), finish(renderToStaticMarkup(<NotFound ctx={{ locale, path: '404', snapshot, assets }} />)));
 }
@@ -94,4 +112,4 @@ const sitemap = [
 ].join('\n');
 write('sitemap.xml', sitemap + '\n');
 write('robots.txt', INDEXABLE ? `User-agent: *\nAllow: /\nSitemap: ${SITE.url}/sitemap.xml\n` : 'User-agent: *\nDisallow: /\n');
-console.log(`prerender: ${unique.length} routes × ${LOCALES.length} locales (${snapshot.source} snapshot, ${INDEXABLE ? 'indexable' : 'noindex'})`);
+console.log(`prerender: ${routes.length} routes (${unique.length} in the sitemap) × ${LOCALES.length} locales (${snapshot.source} snapshot, ${INDEXABLE ? 'indexable' : 'noindex'})`);

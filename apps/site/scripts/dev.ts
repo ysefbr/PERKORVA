@@ -29,7 +29,8 @@ const server = spawn('node --import tsx scripts/serve.ts', { cwd: root, shell: t
 
 let timer: NodeJS.Timeout | undefined;
 const onChange = (_: string, file: string | null) => {
-  if (file && /(^|[\\/])(dist|\.vite)[\\/]/.test(file)) return;
+  // Ignore build outputs, including the snapshot the build itself writes (else every build triggers the next).
+  if (file && (/(^|[\\/])(dist|\.vite)[\\/]/.test(file) || /snapshot[\\/]snapshot\.json$/.test(file))) return;
   clearTimeout(timer);
   timer = setTimeout(() => {
     if (building) {

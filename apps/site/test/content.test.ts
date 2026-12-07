@@ -1,5 +1,8 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { formatMillimes } from '@lp/contracts/money';
 import { describe, expect, it } from 'vitest';
+import { CATEGORY_COPY } from '../src/content/categories.js';
 import { CONTENT } from '../src/content/index.js';
 import { LOCALES } from '../src/content/schema.js';
 import { planLines, price, signupUrl } from '../src/pages/site.js';
@@ -35,6 +38,28 @@ describe('site content', () => {
     expect(hits(INDUSTRY)).toEqual([]);
     expect(hits(DEFERRED)).toEqual([]);
     expect(hits(INTERNAL)).toEqual([]);
+  });
+
+  it('per-category copy: every locale covers the same categories; industry terms allowed, the other wording rules apply', () => {
+    const codes = (l: (typeof LOCALES)[number]) => Object.keys(CATEGORY_COPY[l]).sort();
+    for (const l of LOCALES) expect(codes(l), l).toEqual(codes('fr'));
+    // Every category of the committed fixture has copy (a category added later falls back to the generic text).
+    const fixture = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'scripts', 'fixture-snapshot.json'), 'utf8')) as { categories: { fr: { code: string }[] } };
+    expect(fixture.categories.fr.map((c) => c.code).filter((c) => !CATEGORY_COPY.fr[c])).toEqual([]);
+    const all = LOCALES.flatMap((l) => strings(CATEGORY_COPY[l], `categories.${l}`));
+    const hits = (ps: RegExp[]) => all.filter(([, s]) => ps.some((p) => p.test(s))).map(([k, s]) => `${k}: ${s}`);
+    expect(hits(THRESHOLD_ONLY)).toEqual([]);
+    expect(hits(DEFERRED)).toEqual([]);
+    expect(hits(INTERNAL)).toEqual([]);
+  });
+
+  it('meta descriptions are long enough to sell the page (SEO), and short enough not to be cut', () => {
+    const descriptions = LOCALES.flatMap((l) => [
+      ...['home', 'features', 'how', 'pricing', 'customers', 'contact'].map((k) => [`${l}.${k}`, (CONTENT[l] as unknown as Record<string, { description: string }>)[k]!.description] as const),
+      ...Object.entries(CATEGORY_COPY[l]).map(([code, c]) => [`${l}.category.${code}`, c.description] as const),
+    ]);
+    const bad = descriptions.filter(([, d]) => d.replace('{PRODUCT}', 'PERKORVA').length < 70 || d.replace('{PRODUCT}', 'PERKORVA').length > 165);
+    expect(bad).toEqual([]);
   });
 
   it('the scope sentence says what the product is not (P15.3 Home, §29)', () => {
