@@ -78,8 +78,36 @@ const walletRules = (e: Record<string, unknown> & { APP_ENV: string; WALLET_PROV
   }
 };
 
-const noFileEmailInProduction = (e: { APP_ENV: string; EMAIL_MODE?: string }, ctx: z.RefinementCtx) => {
-  if ((e.APP_ENV === 'production' || e.APP_ENV === 'staging') && e.EMAIL_MODE === 'file') ctx.addIssue({ code: 'custom', path: ['EMAIL_MODE'], message: 'the file outbox is for development and tests only' });
+const extractEmailAddress = (raw: string): string => {
+  const match = /^[^<>\r\n]*<([^<>\r\n]+)>$/.exec(raw.trim());
+  return (match ? match[1]! : raw).trim();
+};
+
+const emailConfig = {
+  /** `log` (dev), `capture` (tests), `file` (dev/e2e outbox, refused in staging/prod), or `resend` (live delivery). */
+  EMAIL_MODE: z.enum(['log', 'capture', 'file', 'resend']).default('log'),
+  EMAIL_OUTBOX_DIR: z.string().min(1).default('.data/outbox'),
+  RESEND_API_KEY: z.string().min(1).optional(),
+  EMAIL_FROM: z
+    .string()
+    .trim()
+    .min(3)
+    .refine((s) => !/[\r\n]/.test(s) && z.email().safeParse(extractEmailAddress(s)).success, 'must be an email or "Name <email@domain>"')
+    .optional(),
+  RESEND_API_ORIGIN: z.string().url().default('https://api.resend.com'),
+};
+
+const emailRules = (
+  e: { APP_ENV: string; EMAIL_MODE: string; RESEND_API_KEY?: string | undefined; EMAIL_FROM?: string | undefined },
+  ctx: z.RefinementCtx,
+) => {
+  if ((e.APP_ENV === 'production' || e.APP_ENV === 'staging') && e.EMAIL_MODE === 'file') {
+    ctx.addIssue({ code: 'custom', path: ['EMAIL_MODE'], message: 'the file outbox is for development and tests only' });
+  }
+  if (e.EMAIL_MODE === 'resend') {
+    if (!e.RESEND_API_KEY) ctx.addIssue({ code: 'custom', path: ['RESEND_API_KEY'], message: 'required when EMAIL_MODE=resend' });
+    if (!e.EMAIL_FROM) ctx.addIssue({ code: 'custom', path: ['EMAIL_FROM'], message: 'required when EMAIL_MODE=resend' });
+  }
 };
 
 /** Private object storage (plan §13.7, §19.4): `local` for dev/tests, `r2` (Cloudflare R2) for production. */
@@ -120,9 +148,7 @@ const schemas = {
     CSRF_SECRET: key32,
     /** Versioned keys (`_V1`, `_V2`, … and optional `_CURRENT`) are read as key rings, see loadEnv. */
     MFA_ENCRYPTION_KEY_V1: key32.optional(),
-    /** `file` (development and tests only): messages appended as JSON lines to EMAIL_OUTBOX_DIR/outbox.jsonl. */
-    EMAIL_MODE: z.enum(['log', 'capture', 'file']).default('log'),
-    EMAIL_OUTBOX_DIR: z.string().min(1).default('.data/outbox'),
+    ...emailConfig,
     /** §12.2: keyed hashes of customer tokens; QR token derivation. 32 random bytes each, base64. */
     TOKEN_PEPPER_V1: key32.optional(),
     QR_DERIVATION_KEY_V1: key32.optional(),
@@ -146,7 +172,7 @@ const schemas = {
     }
     if (e.APPLE_PASS_TYPE_ID && !e.WALLET_TICKET_KEY) ctx.addIssue({ code: 'custom', path: ['WALLET_TICKET_KEY'], message: 'required with Apple Wallet' });
     noFakeInProduction(e, ctx);
-    noFileEmailInProduction(e, ctx);
+    emailRules(e, ctx);
     objectStoreRules(e, ctx);
     walletRules(e, ctx);
   }),
@@ -157,12 +183,14 @@ const schemas = {
     ADMIN_ORIGIN: origin,
     CSRF_SECRET: key32,
     MFA_ENCRYPTION_KEY_V1: key32.optional(),
+    ...emailConfig,
     ...objectStore,
     /** Staff app base URL, for links in support emails (resent invitations). */
     PUBLIC_APP_URL: z.string().url().default('http://localhost:5173'),
     ...payments,
   }).superRefine((e, ctx) => {
     noFakeInProduction(e, ctx);
+    emailRules(e, ctx);
     objectStoreRules(e, ctx);
   }),
   worker: common.extend({
@@ -171,9 +199,7 @@ const schemas = {
     /** Staff app base URL for links in billing emails. */
     PUBLIC_APP_URL: z.string().url().default('http://localhost:5173'),
     PUBLIC_API_URL: z.string().url().default('http://localhost:3000'),
-    /** `file` (development and tests only): messages appended as JSON lines to EMAIL_OUTBOX_DIR/outbox.jsonl. */
-    EMAIL_MODE: z.enum(['log', 'capture', 'file']).default('log'),
-    EMAIL_OUTBOX_DIR: z.string().min(1).default('.data/outbox'),
+    ...emailConfig,
     /** Wallet jobs rebuild pass content: QR derivation (§12.1) and Apple token hashes need these. */
     TOKEN_PEPPER_V1: key32.optional(),
     QR_DERIVATION_KEY_V1: key32.optional(),
@@ -184,7 +210,7 @@ const schemas = {
     ...wallet,
   }).superRefine((e, ctx) => {
     noFakeInProduction(e, ctx);
-    noFileEmailInProduction(e, ctx);
+    emailRules(e, ctx);
     objectStoreRules(e, ctx);
     walletRules(e, ctx);
   }),

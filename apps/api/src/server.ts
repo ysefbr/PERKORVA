@@ -7,7 +7,7 @@ import { TURNSTILE_TEST_SECRET, turnstileVerifier } from './core/captcha/turnsti
 import { createDb } from './core/db/pool.js';
 import { createBoss, pgBossQueue } from './core/jobs/boss.js';
 import { objectStoreFromEnv } from './core/storage/object-store.js';
-import { CaptureEmailSender, FileEmailSender, LogEmailSender } from './core/email/email.js';
+import { emailSenderFromEnv } from './core/email/email.js';
 import { setLegalSiteUrl } from './core/email/templates.js';
 import { createLogger } from './core/logging/logger.js';
 import { providerFromEnv } from './modules/billing/index.js';
@@ -46,7 +46,7 @@ function boot() {
     const platform = { appUrl: env.PUBLIC_APP_URL, jobs: billing.jobs };
     // Status changes (suspend, cancel, archive) update or revoke wallet passes (§18.5).
     setWalletSignalQueue(billing.jobs);
-    return { env, logger, handle, auth: { db: handle.db, config, email: new LogEmailSender(logger) }, billing, platform };
+    return { env, logger, handle, auth: { db: handle.db, config, email: emailSenderFromEnv(env, logger) }, billing, platform };
   }
   const env = loadEnv('api-tenant');
   const logger = createLogger(env.LOG_LEVEL, { service: 'api', env: env.APP_ENV });
@@ -57,7 +57,7 @@ function boot() {
     mfaRing: env.keyRings.MFA_ENCRYPTION_KEY!,
     publicAppUrl: env.PUBLIC_APP_URL,
   });
-  const email = env.EMAIL_MODE === 'capture' ? new CaptureEmailSender() : env.EMAIL_MODE === 'file' ? new FileEmailSender(env.EMAIL_OUTBOX_DIR) : new LogEmailSender(logger);
+  const email = emailSenderFromEnv(env, logger);
   const boss = createBoss(env.DATABASE_URL_APP, { migrate: false, supervise: false, schedule: false });
   boss.on('error', (err) => logger.error({ err }, 'pg-boss error'));
   const customers = {

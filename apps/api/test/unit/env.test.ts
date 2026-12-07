@@ -82,6 +82,27 @@ describe('loadEnv — credential separation (plan §3.1, §5.9, §27.3)', () => 
       /CSRF_SECRET/,
     );
   });
+
+  it('validates EMAIL_MODE=resend across tenant, platform, and worker processes', () => {
+    expect(() => loadEnv('api-tenant', { ...tenantEnv, EMAIL_MODE: 'resend' })).toThrow(/RESEND_API_KEY/);
+    expect(() => loadEnv('api-platform', { ...platformEnv, EMAIL_MODE: 'resend', RESEND_API_KEY: 're_123' })).toThrow(/EMAIL_FROM/);
+    expect(() =>
+      loadEnv('worker', { DATABASE_URL_APP: APP, EMAIL_MODE: 'resend', RESEND_API_KEY: 're_123', EMAIL_FROM: 'not-an-email' }),
+    ).toThrow(/EMAIL_FROM/);
+    expect(() => loadEnv('api-platform', { ...platformEnv, APP_ENV: 'production', EMAIL_MODE: 'file' })).toThrow(/EMAIL_MODE/);
+
+    const ok = loadEnv('api-tenant', {
+      ...tenantEnv,
+      APP_ENV: 'production',
+      TURNSTILE_SECRET_KEY: 'secret',
+      EMAIL_MODE: 'resend',
+      RESEND_API_KEY: 're_live_key',
+      EMAIL_FROM: 'PERKORVA <noreply@perkorva.com>',
+    });
+    expect(ok.EMAIL_MODE).toBe('resend');
+    expect(ok.EMAIL_FROM).toBe('PERKORVA <noreply@perkorva.com>');
+    expect(ok.RESEND_API_ORIGIN).toBe('https://api.resend.com');
+  });
 });
 
 describe('key rings (§12.4 rotation)', () => {
