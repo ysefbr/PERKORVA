@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+import { BARBERSHOP_MOTIFS } from './barbershop.js';
 import type { MotifId, ResolvedCardTheme } from '../specs.js';
 
 /** Props every motif slot receives; art must derive its colours from `theme` and render no text. */
@@ -18,6 +19,8 @@ export interface Motif {
 }
 
 /** Registry of motif packs, merged per category as packs are added. */
-export const MOTIFS: Readonly<Record<MotifId, Motif>> = {};
+export const MOTIFS: Readonly<Record<MotifId, Motif>> = {
+  ...BARBERSHOP_MOTIFS,
+};
 
 export const motifOf = (theme: ResolvedCardTheme): Motif | undefined => (theme.motif === 'none' ? undefined : MOTIFS[theme.motif]);

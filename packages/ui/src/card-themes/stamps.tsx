@@ -114,6 +114,53 @@ export function StampIcon({
         </svg>
       );
 
+    case 'scissors':
+    case 'razor':
+    case 'towel':
+    case 'foam':
+      return (
+        <svg viewBox="0 0 24 24" className={sizeClass} aria-hidden="true">
+          <circle cx="12" cy="12" r="10.5" fill={filled ? accent : emptyFill} stroke={stroke} strokeWidth="1.3" strokeDasharray={filled ? undefined : '2.5 2'} />
+          <g fill="none" stroke={filled ? fgOnAccent : emptyStroke} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            {TRADE_GLYPHS[shape]}
+          </g>
+        </svg>
+      );
+
+    case 'pole':
+      return (
+        <svg viewBox="0 0 24 24" className={sizeClass} aria-hidden="true">
+          <defs>
+            <clipPath id={`pl-${uid}`}>
+              <rect x="7.5" y="2" width="9" height="20" rx="4.5" />
+            </clipPath>
+          </defs>
+          {filled ? (
+            <g clipPath={`url(#pl-${uid})`}>
+              <rect x="7.5" y="2" width="9" height="20" fill={fgOnAccent} />
+              {[0, 1, 2, 3, 4, 5].map((k) => (
+                <rect key={k} x="-4" y={k * 6 - 6} width="32" height="3" fill={accent} transform="rotate(-32 12 12)" />
+              ))}
+            </g>
+          ) : null}
+          <rect x="7.5" y="2" width="9" height="20" rx="4.5" fill="none" stroke={stroke} strokeWidth="1.5" strokeDasharray={filled ? undefined : '2.5 2'} />
+        </svg>
+      );
+
+    case 'stud':
+      return (
+        <svg viewBox="0 0 24 24" className={sizeClass} aria-hidden="true">
+          {filled ? (
+            <>
+              <circle cx="12" cy="12" r="8.5" fill={accent} stroke={`color-mix(in srgb, ${accent} 70%, #000000)`} strokeWidth="1.2" />
+              <circle cx="9.5" cy="9.5" r="2.6" fill="#FFFFFF" opacity="0.45" />
+            </>
+          ) : (
+            <circle cx="12" cy="12" r="8.5" fill={emptyFill} stroke={emptyStroke} strokeWidth="1.3" strokeDasharray="2.5 2" />
+          )}
+        </svg>
+      );
+
     case 'pebble':
       return (
         <svg viewBox="0 0 24 24" className={sizeClass} style={{ transform: `rotate(${(index * 61) % 360}deg)` }} aria-hidden="true">
@@ -123,6 +170,36 @@ export function StampIcon({
       );
   }
 }
+
+/** Line glyphs drawn inside a round token (barbershop pack, ADR 0021). */
+const TRADE_GLYPHS: Record<'scissors' | 'razor' | 'towel' | 'foam', ReactNode> = {
+  scissors: (
+    <>
+      <circle cx="8.6" cy="16" r="2.3" />
+      <circle cx="15.4" cy="16" r="2.3" />
+      <path d="M10.2 14.3 16 6.5M13.8 14.3 8 6.5" />
+    </>
+  ),
+  razor: (
+    <>
+      <path d="M6.5 13.8 13.8 6.5l2.4 2.4-7.3 7.3Z" />
+      <path d="M13 13.2l4.3 4.3" />
+    </>
+  ),
+  towel: (
+    <>
+      <circle cx="12" cy="12" r="5.2" />
+      <path d="M12 9.6a2.4 2.4 0 1 1-2.4 2.4" />
+    </>
+  ),
+  foam: (
+    <>
+      <circle cx="9.4" cy="13.6" r="2.7" />
+      <circle cx="14.6" cy="10.6" r="3.1" />
+      <circle cx="13.6" cy="16.4" r="1.6" />
+    </>
+  ),
+};
 
 /** Chalk tallies: four strokes and a slash per group of five. */
 export function TallyGroups({ earned, required, accent }: { earned: number; required: number; accent: string }) {

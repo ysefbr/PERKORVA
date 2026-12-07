@@ -37,6 +37,28 @@ describe('tenant contracts', () => {
     }
   });
 
+  const byCategory = (c: string) => CARD_THEMES.filter((t) => t.category === c);
+
+  it('every category with themes has exactly nine', () => {
+    for (const c of new Set(CARD_THEMES.map((t) => t.category))) expect(byCategory(c), c).toHaveLength(9);
+    expect(byCategory('barbershop')).toHaveLength(9);
+  });
+
+  it('themes in one category are not colour swaps', () => {
+    for (const c of new Set(CARD_THEMES.map((t) => t.category))) {
+      const themes = byCategory(c);
+      expect(new Set(themes.map((t) => t.layout)).size, c).toBeGreaterThanOrEqual(7);
+      expect(new Set(themes.map((t) => `${t.layout}|${t.motif}`)).size, c).toBe(9);
+      expect(new Set(themes.map((t) => t.stampShape)).size, c).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it('theme ids are unique and at most 40 characters', () => {
+    const ids = CARD_THEMES.map((t) => t.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of ids) expect(id.length, id).toBeLessThanOrEqual(40);
+  });
+
   it('themesForCategory lists own category, then General, then the rest', () => {
     expect(themesForCategory('pet_grooming')[0]!.category).toBe('general');
     expect(themesForCategory(undefined)[0]!.category).toBe('general');

@@ -91,3 +91,33 @@ html[data-theme="dark"] body {
   -webkit-mask-image: linear-gradient(to left, transparent 12%, #000 58%);
   mask-image: linear-gradient(to left, transparent 12%, #000 58%);
 }
+/* Ticket layout: half-circle notches cut through the card at the tear line. */
+.lp-ticket-notch {
+  -webkit-mask:
+    radial-gradient(circle at 0 50%, transparent 9px, #000 9.5px) 0 0 / 51% 100% no-repeat,
+    radial-gradient(circle at 100% 50%, transparent 9px, #000 9.5px) 100% 0 / 51% 100% no-repeat;
+  mask:
+    radial-gradient(circle at 0 50%, transparent 9px, #000 9.5px) 0 0 / 51% 100% no-repeat,
+    radial-gradient(circle at 100% 50%, transparent 9px, #000 9.5px) 100% 0 / 51% 100% no-repeat;
+}
+/* Stencil layout: a bridge cut through the letters. */
+.lp-stencil {
+  -webkit-mask-image: linear-gradient(180deg, #000 0 50%, transparent 50% 58%, #000 58%);
+  mask-image: linear-gradient(180deg, #000 0 50%, transparent 50% 58%, #000 58%);
+}
+/* Arabic letters join along the baseline: a stencil cut through them reads as a strikethrough. */
+[dir='rtl'] .lp-stencil,
+.lp-stencil:lang(ar) {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+/* Sticker layout: the peeled bottom corner at the inline end. */
+.lp-peel {
+  background: linear-gradient(315deg, transparent 50%, #ececec 50%, #ffffff 72%);
+  border-start-start-radius: 0.75rem;
+  box-shadow: -2px -2px 4px rgb(0 0 0 / 0.12);
+}
+[dir="rtl"] .lp-peel {
+  background: linear-gradient(45deg, transparent 50%, #ececec 50%, #ffffff 72%);
+  box-shadow: 2px -2px 4px rgb(0 0 0 / 0.12);
+}

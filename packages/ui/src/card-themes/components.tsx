@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { CardDivider, CardFrame, CardIdentity, CHALK, headerStyle, HeaderArt, LAYOUTS, layoutOf, MemberCode, QrDock, SERIF, cardBodyColors } from './layouts.js';
+import { bodyStyle, CardDivider, CardFrame, CardIdentity, CHALK, headerStyle, HeaderArt, LAYOUTS, layoutOf, MemberCode, QrDock, SERIF, cardBodyColors } from './layouts.js';
 import { StampIcon, TallyGroups, ThemedProgress } from './stamps.js';
 import { resolveCardTheme, type CardThemeColors, type CardThemePreset, type StampShape } from './specs.js';
 
@@ -76,7 +76,7 @@ export function LoyaltyCardShell({
 
       <CardDivider theme={theme} body={body} />
 
-      <div className={`relative z-10 flex flex-col gap-3.5 p-4 sm:gap-4 sm:p-5 ${centered ? 'text-center' : ''}`}>
+      <div className={`relative z-10 flex flex-col gap-3.5 p-4 sm:gap-4 sm:p-5 ${centered ? 'text-center' : ''}`} style={bodyStyle(theme)}>
         {greeting ? <p className={`text-base font-medium ${id === 'chalkboard' ? `${CHALK} text-lg` : id === 'deco-arch' ? SERIF : ''}`}>{greeting}</p> : null}
         {statusSlot}
         {qrSlot ? (
@@ -144,7 +144,7 @@ export function ThemePreviewThumb({
           </p>
         </div>
         <CardDivider theme={resolved} body={body} compact />
-        <div className={`relative z-10 flex items-center gap-1 px-3 pb-3 pt-2.5 ${centered ? 'justify-center' : ''}`}>
+        <div className={`relative z-10 flex items-center gap-1 px-3 pb-3 pt-2.5 ${centered ? 'justify-center' : ''}`} style={bodyStyle(resolved)}>
           {theme.stampShape === 'tally' ? (
             <TallyGroups earned={3} required={5} accent={body.accent} />
           ) : (

@@ -31,6 +31,8 @@ export interface Layout {
   stampSize: string;
   code: MemberCodeStyle;
   bar: string;
+  /** Header, divider and body paint their own backgrounds so the divider can cut real notches (ticket). */
+  detached?: boolean;
 }
 
 export const CHALK = 'lp-font-chalk';
@@ -139,6 +141,59 @@ export const LAYOUTS: Record<LayoutId, Layout> = {
     code: 'pill',
     bar: 'rounded-full',
   },
+  ticket: {
+    frame: 'rounded-2xl',
+    detached: true,
+    align: 'start',
+    title: 'text-xl font-bold tracking-tight',
+    logo: 'rounded-full border-2 border-dashed',
+    logoStyle: (t) => ({ borderColor: `color-mix(in srgb, ${t.foregroundColor} 45%, transparent)`, color: t.labelColor }),
+    stampSize: 'size-7',
+    code: 'leader',
+    bar: 'rounded-full',
+  },
+  label: {
+    frame: 'rounded-lg',
+    align: 'center',
+    title: `${SERIF} max-w-full rounded-[999px] border-[1.5px] px-5 py-1 text-lg font-bold`,
+    logo: 'rounded-full border',
+    logoStyle: (t) => ({ borderColor: t.labelColor, color: t.labelColor }),
+    stampSize: 'size-7',
+    code: 'rule',
+    bar: 'rounded-full',
+  },
+  enamel: {
+    frame: 'rounded-[1.25rem] border-[6px]',
+    frameStyle: (t) => ({ borderColor: t.labelColor, boxShadow: `inset 0 0 0 2px color-mix(in srgb, ${t.foregroundColor} 14%, transparent)` }),
+    align: 'start',
+    title: 'text-2xl font-extrabold leading-tight tracking-tight',
+    logo: 'rounded-full',
+    logoStyle: (t) => ({ backgroundColor: t.labelColor, color: t.primaryColor }),
+    stampSize: 'size-7',
+    code: 'pill',
+    bar: 'rounded-full',
+  },
+  stencil: {
+    frame: 'rounded-sm',
+    align: 'start',
+    title: 'lp-stencil text-2xl font-black uppercase tracking-[0.1em] rtl:normal-case rtl:tracking-normal',
+    logo: 'rounded-none border-2',
+    logoStyle: (t) => ({ borderColor: t.labelColor, color: t.labelColor }),
+    stampSize: 'size-7',
+    code: 'block',
+    bar: 'rounded-none',
+  },
+  sticker: {
+    frame: 'rounded-[2rem]',
+    frameStyle: () => ({ boxShadow: '0 0 0 5px #FFFFFF' }),
+    align: 'start',
+    title: 'text-xl font-extrabold tracking-tight',
+    logo: 'rounded-full ring-4 ring-white',
+    logoStyle: (t) => ({ backgroundColor: t.labelColor, color: t.primaryColor }),
+    stampSize: 'size-8',
+    code: 'pill',
+    bar: 'rounded-full',
+  },
 };
 
 export const layoutOf = (theme: ResolvedCardTheme): LayoutId => theme.layout;
@@ -190,6 +245,37 @@ function LayoutSurface({ theme }: { theme: ResolvedCardTheme }) {
           aria-hidden="true"
         />
       );
+    case 'label':
+      return (
+        <>
+          <div className="pointer-events-none absolute inset-2 rounded-md border-2 opacity-70" style={{ borderColor: theme.foregroundColor }} aria-hidden="true" />
+          <div className="pointer-events-none absolute inset-[13px] rounded-sm border opacity-40" style={{ borderColor: theme.foregroundColor }} aria-hidden="true" />
+        </>
+      );
+    case 'enamel':
+      return (
+        <>
+          <div className="pointer-events-none absolute inset-0" style={{ backgroundImage: 'linear-gradient(180deg, rgb(255 255 255 / 0.14), transparent 38%)' }} aria-hidden="true" />
+          {['start-2 top-2', 'end-2 top-2', 'start-2 bottom-2', 'end-2 bottom-2'].map((pos) => (
+            <span
+              key={pos}
+              className={`pointer-events-none absolute size-2 rounded-full ${pos}`}
+              style={{ backgroundColor: `color-mix(in srgb, ${theme.foregroundColor} 35%, ${theme.primaryColor})`, boxShadow: 'inset -1px -1px 0 rgb(0 0 0 / 0.25)' }}
+              aria-hidden="true"
+            />
+          ))}
+        </>
+      );
+    case 'stencil':
+      return (
+        <div
+          className="pointer-events-none absolute inset-0 opacity-[0.06]"
+          style={{ backgroundImage: `repeating-linear-gradient(0deg, ${theme.foregroundColor} 0 1px, transparent 1px 4px)` }}
+          aria-hidden="true"
+        />
+      );
+    case 'sticker':
+      return <span className="lp-peel pointer-events-none absolute bottom-0 end-0 size-12" aria-hidden="true" />;
     default:
       return null;
   }
@@ -475,6 +561,39 @@ function LayoutDivider({ theme, body, compact = false }: { theme: ResolvedCardTh
 
     case 'terrazzo':
       return <div className="relative z-10 mx-5 h-px" style={{ backgroundColor: `color-mix(in srgb, ${ink} 18%, transparent)` }} aria-hidden="true" />;
+
+    case 'ticket':
+      return (
+        <div className="lp-ticket-notch relative z-10 h-5" style={{ backgroundColor: body.background }} aria-hidden="true">
+          <div className="absolute inset-x-5 top-1/2 border-t-2 border-dashed" style={{ borderColor: `color-mix(in srgb, ${body.ink} 30%, transparent)` }} />
+        </div>
+      );
+
+    case 'label':
+      return (
+        <div className="relative z-10 flex items-center gap-2 px-7" aria-hidden="true">
+          <div className="h-px flex-1 opacity-50" style={{ backgroundColor: ink }} />
+          <svg viewBox="0 0 16 16" className="size-2.5" aria-hidden="true">
+            <polygon points="8,1 15,8 8,15 1,8" fill={accent} />
+          </svg>
+          <div className="h-px flex-1 opacity-50" style={{ backgroundColor: ink }} />
+        </div>
+      );
+
+    case 'enamel':
+      return <div className="relative z-10 mx-4 h-1.5 rounded-full" style={{ backgroundColor: accent }} aria-hidden="true" />;
+
+    case 'stencil':
+      return (
+        <div
+          className="relative z-10 h-3"
+          style={{ backgroundImage: `repeating-linear-gradient(-45deg, ${accent} 0 8px, ${base} 8px 16px)` }}
+          aria-hidden="true"
+        />
+      );
+
+    case 'sticker':
+      return <div className="relative z-10 mx-5 border-t-[3px] border-dotted" style={{ borderColor: `color-mix(in srgb, ${ink} 35%, transparent)` }} aria-hidden="true" />;
   }
 }
 
@@ -520,6 +639,25 @@ export function QrDock({ theme, body, children }: { theme: ResolvedCardTheme; bo
       break;
     case 'terrazzo':
       frame = 'rounded-[1.25rem] shadow-sm';
+      break;
+    case 'ticket':
+      frame = 'rounded-lg border-2 border-dashed';
+      style = { borderColor: `color-mix(in srgb, ${ink} 30%, transparent)` };
+      break;
+    case 'label':
+      frame = 'rounded-md border-[1.5px]';
+      style = { borderColor: ink, outline: `1px solid color-mix(in srgb, ${ink} 45%, transparent)`, outlineOffset: '3px' };
+      break;
+    case 'enamel':
+      frame = 'rounded-2xl border-4';
+      style = { borderColor: accent };
+      break;
+    case 'stencil':
+      frame = 'rounded-none border-2';
+      style = { borderColor: ink };
+      break;
+    case 'sticker':
+      frame = 'rounded-[1.6rem] bg-white shadow-sm';
       break;
   }
   const inner = id === 'deco-arch' ? 'rounded-md' : frame.includes('rounded-none') ? 'rounded-none' : 'rounded-lg';
@@ -614,7 +752,7 @@ export function CardFrame({ theme, compact = false, className = '', children }: 
   const look = LAYOUTS[id];
   const body = cardBodyColors(theme);
   const card = (
-    <div data-card-theme={theme.id} className={`relative overflow-hidden ${look.frame} ${look.bodyFont ?? ''} ${className}`} style={{ backgroundColor: body.background, color: body.ink, ...look.frameStyle?.(theme) }}>
+    <div data-card-theme={theme.id} className={`relative overflow-hidden ${look.frame} ${look.bodyFont ?? ''} ${className}`} style={{ backgroundColor: look.detached ? 'transparent' : body.background, color: body.ink, ...look.frameStyle?.(theme) }}>
       <CardSurface theme={theme} compact={compact} />
       {children}
     </div>
@@ -631,7 +769,9 @@ export function CardFrame({ theme, compact = false, className = '', children }: 
 export function headerStyle(theme: ResolvedCardTheme): CSSProperties {
   const body = cardBodyColors(theme);
   // Base-coloured bodies share the frame colour, so the header stays transparent over the surface texture.
-  return LAYOUTS[layoutOf(theme)].paper ? { backgroundColor: theme.primaryColor, color: theme.foregroundColor } : { color: body.ink };
+  const look = LAYOUTS[layoutOf(theme)];
+  if (look.paper || look.detached) return { backgroundColor: theme.primaryColor, color: look.paper ? theme.foregroundColor : body.ink };
+  return { color: body.ink };
 }
 
 /* ------------------------------------------------------------------ motif slots */
@@ -657,4 +797,9 @@ export function HeaderArt({ theme, compact = false }: { theme: ResolvedCardTheme
 export function CardDivider({ theme, body, compact = false }: { theme: ResolvedCardTheme; body: CardBodyColors; compact?: boolean }) {
   const Band = motifOf(theme)?.band;
   return Band ? <Band theme={theme} compact={compact} /> : <LayoutDivider theme={theme} body={body} compact={compact} />;
+}
+
+/** Background for the card body: only detached layouts (ticket) paint it themselves. */
+export function bodyStyle(theme: ResolvedCardTheme): CSSProperties | undefined {
+  return LAYOUTS[layoutOf(theme)].detached ? { backgroundColor: cardBodyColors(theme).background } : undefined;
 }

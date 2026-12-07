@@ -21,12 +21,42 @@ export type ThemeCategory =
   | 'coffee_shop';
 
 /** Card structures implemented in layouts.tsx; grows as the kit grows (ADR 0021). */
-export type LayoutId = 'kraft' | 'tile-band' | 'awning' | 'chalkboard' | 'bauhaus' | 'riso' | 'receipt' | 'deco-arch' | 'terrazzo';
+export type LayoutId =
+  | 'kraft'
+  | 'tile-band'
+  | 'awning'
+  | 'chalkboard'
+  | 'bauhaus'
+  | 'riso'
+  | 'receipt'
+  | 'deco-arch'
+  | 'terrazzo'
+  | 'ticket'
+  | 'label'
+  | 'enamel'
+  | 'stencil'
+  | 'sticker';
 
 /** Key into MOTIFS (motifs/index.ts); `none` = the layout's own artwork. */
 export type MotifId = string;
 
-export type StampShape = 'ink' | 'star' | 'rosette' | 'tally' | 'geometric' | 'halftone' | 'box' | 'fan' | 'pebble';
+export type StampShape =
+  | 'ink'
+  | 'star'
+  | 'rosette'
+  | 'tally'
+  | 'geometric'
+  | 'halftone'
+  | 'box'
+  | 'fan'
+  | 'pebble'
+  // Trade glyphs (ADR 0021)
+  | 'scissors'
+  | 'razor'
+  | 'pole'
+  | 'towel'
+  | 'stud'
+  | 'foam';
 
 export interface CardThemePreset {
   id: CardThemeId;
@@ -55,6 +85,15 @@ export const CARD_THEME_SPECS: readonly CardThemePreset[] = [
   { id: 'receipt', category: 'general', layout: 'receipt', motif: 'none', name: 'Receipt', tagline: 'Till roll with torn edges', stampShape: 'box', primaryColor: '#FFFFFF', foregroundColor: '#232326', labelColor: '#B42318' },
   { id: 'deco-arch', category: 'general', layout: 'deco-arch', motif: 'none', name: 'Deco Arch', tagline: 'Brass sunburst under an arch', stampShape: 'fan', primaryColor: '#0F1B2D', foregroundColor: '#F1E7CF', labelColor: '#D2A64A' },
   { id: 'terrazzo', category: 'general', layout: 'terrazzo', motif: 'none', name: 'Terrazzo', tagline: 'Speckled stone and pebble stamps', stampShape: 'pebble', primaryColor: '#E6E2DC', foregroundColor: '#2A2724', labelColor: '#2F6656' },
+  { id: 'barber-pole', category: 'barbershop', layout: 'enamel', motif: 'barber-pole', name: 'Spiral Pole', tagline: 'Spiral pole on an enamel sign', stampShape: 'pole', primaryColor: '#FFFFFF', foregroundColor: '#1B2A4A', labelColor: '#B3261E' },
+  { id: 'barber-checker', category: 'barbershop', layout: 'tile-band', motif: 'checker-floor', name: 'Checker Floor', tagline: 'Black-and-white shop floor', stampShape: 'scissors', primaryColor: '#1B2A4A', foregroundColor: '#FFFFFF', labelColor: '#C9A54C' },
+  { id: 'barber-razor', category: 'barbershop', layout: 'deco-arch', motif: 'straight-razor', name: 'Straight Razor', tagline: 'Brass razor under an arch', stampShape: 'razor', primaryColor: '#4A1C1C', foregroundColor: '#F5EBDD', labelColor: '#C9A54C' },
+  { id: 'barber-comb', category: 'barbershop', layout: 'receipt', motif: 'comb-edge', name: 'Comb Edge', tagline: 'Till roll with comb teeth', stampShape: 'scissors', primaryColor: '#FFFFFF', foregroundColor: '#000000', labelColor: '#1B2A4A' },
+  { id: 'barber-towel', category: 'barbershop', layout: 'ticket', motif: 'hot-towel', name: 'Hot Towel', tagline: 'Steaming towel on a ticket', stampShape: 'towel', primaryColor: '#EEF3F6', foregroundColor: '#1B2A4A', labelColor: '#B3261E' },
+  { id: 'barber-leather', category: 'barbershop', layout: 'kraft', motif: 'leather-chair', name: 'Leather Chair', tagline: 'Stitched leather and brass studs', stampShape: 'stud', primaryColor: '#5A2A1E', foregroundColor: '#F7EBDD', labelColor: '#E0B25A' },
+  { id: 'barber-sign', category: 'barbershop', layout: 'label', motif: 'gold-leaf', name: 'Sign Painter', tagline: 'Gold-leaf window lettering', stampShape: 'scissors', primaryColor: '#1B2A4A', foregroundColor: '#F5EBDD', labelColor: '#D4AF37' },
+  { id: 'barber-brush', category: 'barbershop', layout: 'sticker', motif: 'shaving-brush', name: 'Shaving Brush', tagline: 'Chrome sticker and foam', stampShape: 'foam', primaryColor: '#D9DCE0', foregroundColor: '#1B2A4A', labelColor: '#8E1B14' },
+  { id: 'barber-clipper', category: 'barbershop', layout: 'stencil', motif: 'clipper-guard', name: 'Clipper Guard', tagline: 'Steel plate and guard comb', stampShape: 'razor', primaryColor: '#2B2F36', foregroundColor: '#F2F2F2', labelColor: '#F2B33D' },
 ];
 
 /** Ids saved before the redesign → closest current theme (mirrors LEGACY_CARD_THEME_IDS in contracts). */

@@ -64,6 +64,7 @@ describe('card themes', () => {
     { primaryColor: '#FFFFFF', foregroundColor: '#000000', labelColor: '#1D4ED8' },
     { primaryColor: '#B4232C', foregroundColor: '#FFFFFF', labelColor: '#FFFFFF' },
     { primaryColor: '#6EE7B7', foregroundColor: '#022C22', labelColor: '#022C22' },
+    { primaryColor: '#B3261E', foregroundColor: '#FFFFFF', labelColor: '#FFFFFF' },
   ];
 
   it.each(IDS)('keeps body text and accent readable (≥ 4.5:1) on %s, for its own and custom colours', (id) => {
@@ -79,6 +80,13 @@ describe('card themes', () => {
     const html = shell({ themeId: id });
     expect(html).toContain(`data-card-theme="${id}"`);
     expect(html).toContain('PK-4082');
+  });
+
+  it.each(IDS)('draws no text in the %s artwork', (id) => {
+    const html = renderToStaticMarkup(
+      createElement(LoyaltyCardShell, { businessName: 'N', iconKey: 'scissors', colors: { themeId: id }, memberCodeLabel: 'L', memberCode: 'C', progress: { earned: 3, required: 8, label: 'P' } }),
+    );
+    expect(html.replace(/<[^>]+>/g, '')).toBe('NLCP');
   });
 
   it('draws chalkboard progress as tally groups of five', () => {
