@@ -114,6 +114,15 @@ export const CARD_THEMES = [
   { id: 'hammam-tile', category: 'spa_wellness', layout: 'tile-band', motif: 'hammam-tile', name: 'Bath Tile', tagline: 'Teal tiles and arched niches', stampShape: 'stone', primaryColor: '#2C6E73', foregroundColor: '#FFFFFF', labelColor: '#FFF3E0' },
   { id: 'hammam-towel', category: 'spa_wellness', layout: 'ticket', motif: 'towel-stack', name: 'Folded Towel', tagline: 'Striped towels on a ticket', stampShape: 'leaf', primaryColor: '#EEF2EF', foregroundColor: '#24332D', labelColor: '#2C6E73' },
   { id: 'hammam-clay', category: 'spa_wellness', layout: 'sticker', motif: 'ghassoul', name: 'Clay Mask', tagline: 'Ghassoul clay sticker', stampShape: 'droplet', primaryColor: '#C9A38A', foregroundColor: '#2E1E16', labelColor: '#5A2E1E' },
+  { id: 'relax-stones', category: 'massage_center', layout: 'bauhaus', motif: 'hot-stones', name: 'Hot Stones', tagline: 'Stacked basalt, one glowing', stampShape: 'stone', primaryColor: '#EFE7DA', foregroundColor: '#2E2E2C', labelColor: '#8C4A1C' },
+  { id: 'relax-argan', category: 'massage_center', layout: 'label', motif: 'argan-oil', name: 'Argan Oil', tagline: 'Amber bottle label and a drop', stampShape: 'droplet', primaryColor: '#3A2414', foregroundColor: '#F6E7CF', labelColor: '#D99A3A' },
+  { id: 'relax-bamboo', category: 'massage_center', layout: 'stencil', motif: 'bamboo', name: 'Bamboo Mat', tagline: 'Bamboo slats on deep teal', stampShape: 'palm', primaryColor: '#1E4D4F', foregroundColor: '#EFE7DA', labelColor: '#D9C27A' },
+  { id: 'relax-points', category: 'massage_center', layout: 'riso', motif: 'pressure-points', name: 'Pressure Points', tagline: 'Concentric circles in two inks', stampShape: 'stone', primaryColor: '#EFE7DA', foregroundColor: '#1E4D4F', labelColor: '#8E4522' },
+  { id: 'relax-linen', category: 'massage_center', layout: 'ticket', motif: 'linen', name: 'Linen Towel', tagline: 'A linen stub and palm stamps', stampShape: 'palm', primaryColor: '#EFE7DA', foregroundColor: '#3A2A1E', labelColor: '#8C5A3C' },
+  { id: 'relax-sandalwood', category: 'massage_center', layout: 'kraft', motif: 'sandalwood', name: 'Sandalwood', tagline: 'Warm wood grain', stampShape: 'stone', primaryColor: '#6E4428', foregroundColor: '#FBF1E4', labelColor: '#F2C27A' },
+  { id: 'relax-lotus', category: 'massage_center', layout: 'deco-arch', motif: 'lotus', name: 'Lotus Pool', tagline: 'A lotus in a teal arch', stampShape: 'droplet', primaryColor: '#1E4D4F', foregroundColor: '#EFE7DA', labelColor: '#E8B86A' },
+  { id: 'relax-tide', category: 'massage_center', layout: 'awning', motif: 'calm-tide', name: 'Calm Tide', tagline: 'Scallops turned into waves', stampShape: 'droplet', primaryColor: '#1E4D4F', foregroundColor: '#EFE7DA', labelColor: '#FFFFFF' },
+  { id: 'relax-meridian', category: 'massage_center', layout: 'receipt', motif: 'body-map', name: 'Body Map', tagline: 'Dotted meridians on a till roll', stampShape: 'palm', primaryColor: '#FFFFFF', foregroundColor: '#2E2E2C', labelColor: '#1E4D4F' },
 ] as const satisfies readonly CardThemeSpec[];
 
 export type CardTheme = (typeof CARD_THEMES)[number];

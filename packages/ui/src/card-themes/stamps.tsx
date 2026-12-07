@@ -169,7 +169,7 @@ export function StampIcon({
   }
 }
 
-type TradeGlyph = 'scissors' | 'razor' | 'towel' | 'foam' | 'cup' | 'bean' | 'heart' | 'curl' | 'sparkle' | 'mirror' | 'polish-drop' | 'nail-tip' | 'swatch' | 'stone' | 'leaf' | 'droplet';
+type TradeGlyph = 'scissors' | 'razor' | 'towel' | 'foam' | 'cup' | 'bean' | 'heart' | 'curl' | 'sparkle' | 'mirror' | 'polish-drop' | 'nail-tip' | 'swatch' | 'stone' | 'leaf' | 'droplet' | 'palm';
 const isTradeGlyph = (shape: StampShape): shape is TradeGlyph => Object.hasOwn(TRADE_GLYPHS, shape);
 
 /** Line glyphs drawn inside a round token (category packs, ADR 0021). */
@@ -263,6 +263,12 @@ const TRADE_GLYPHS: Record<TradeGlyph, ReactNode> = {
     <>
       <path d="M12 4.8c2.3 3 3.8 5.1 3.8 7a3.8 3.8 0 0 1-7.6 0c0-1.9 1.5-4 3.8-7Z" />
       <path d="M6.4 18.4c1.9.9 3.7.9 5.6 0s3.7-.9 5.6 0" />
+    </>
+  ),
+  palm: (
+    <>
+      <path d="M8.4 13.2V8.6a1.2 1.2 0 0 1 2.4 0v3.6M10.8 12V6.8a1.2 1.2 0 0 1 2.4 0V12M13.2 12V7.6a1.2 1.2 0 0 1 2.4 0v5.6" />
+      <path d="M15.6 13.2c0 3.2-1.8 5.2-4.4 5.2-2 0-3.2-1-4.2-2.6l-1.4-2.4a1.1 1.1 0 0 1 1.9-1.1l.9 1.3V13" />
     </>
   ),
 };

@@ -121,7 +121,8 @@ export function ThemePreviewThumb({
   /** Shown on the business's saved theme (e.g. "Current"), whichever category is being browsed. */
   currentLabel?: string | undefined;
 }) {
-  const resolved = resolveCardTheme(theme);
+  // Resolve by id: several presets may share a palette, and colour matching would pick the first.
+  const resolved = resolveCardTheme({ themeId: theme.id, primaryColor: theme.primaryColor, foregroundColor: theme.foregroundColor, labelColor: theme.labelColor });
   const look = LAYOUTS[theme.layout];
   const body = cardBodyColors(resolved);
   const centered = look.align === 'center';
