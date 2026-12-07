@@ -145,6 +145,12 @@
         "iconKey": "dumbbell"
       },
       {
+        "code": "coffee_shop",
+        "name": "Café",
+        "description": "Cafés, boissons et pâtisseries",
+        "iconKey": "coffee"
+      },
+      {
         "code": "other",
         "name": "Autre activité de service",
         "description": "Toute entreprise de services",
@@ -195,6 +201,12 @@
         "iconKey": "dumbbell"
       },
       {
+        "code": "coffee_shop",
+        "name": "مقهى",
+        "description": "قهوة ومشروبات ومعجنات",
+        "iconKey": "coffee"
+      },
+      {
         "code": "other",
         "name": "نشاط خدمات آخر",
         "description": "أي نشاط خدمات",
@@ -243,6 +255,12 @@
         "name": "Fitness studio",
         "description": "Classes and coaching",
         "iconKey": "dumbbell"
+      },
+      {
+        "code": "coffee_shop",
+        "name": "Coffee shop",
+        "description": "Coffee, drinks and pastries",
+        "iconKey": "coffee"
       },
       {
         "code": "other",

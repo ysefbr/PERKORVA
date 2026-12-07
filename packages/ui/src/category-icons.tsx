@@ -1,4 +1,4 @@
-import { Car, Dumbbell, Flower2, Hand, HeartHandshake, Scissors, Sparkles, Store, type LucideIcon } from 'lucide-react';
+import { Car, Coffee, Dumbbell, Flower2, Hand, HeartHandshake, Scissors, Sparkles, Store, type LucideIcon } from 'lucide-react';
 
 /**
  * Category icon keys (data: business_categories.icon_key) → one neutral line-icon set (plan §20 rule 5).
@@ -12,6 +12,7 @@ const ICONS: Record<string, LucideIcon> = {
   'heart-handshake': HeartHandshake,
   car: Car,
   dumbbell: Dumbbell,
+  coffee: Coffee,
   store: Store,
 };
 

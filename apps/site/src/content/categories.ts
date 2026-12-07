@@ -141,6 +141,22 @@ const en: Record<string, CategoryCopy> = {
       { q: 'Is it a membership or access-control system?', a: 'No. {PRODUCT} is a loyalty card only: keep your current subscriptions and door access as they are.' },
     ],
   },
+  coffee_shop: {
+    title: 'Coffee shop loyalty card — {PRODUCT}',
+    description: 'A digital loyalty card for coffee shops: a free espresso after 9 coffees, opened from a QR code at the counter, with no app to install. Free trial.',
+    heading: 'A loyalty card for coffee shops',
+    intro: 'Your regulars stop by every morning. Turn that habit into a reward: each coffee adds a stamp, and the free espresso unlocks on its own.',
+    mockBusiness: 'Café Sidi',
+    examples: [
+      { title: 'Per visit', text: 'A free espresso after 9 coffees, valid for 2 months.' },
+      { title: 'Per service', text: 'A cappuccino earns more points than a tea; a free pastry at 60 points.' },
+      { title: 'Per amount spent', text: 'One point per dinar declared at the till; 5 dinars off at 100 points.' },
+    ],
+    faq: [
+      { q: 'The counter gets busy at rush hour. Is recording a visit quick?', a: 'Yes. Scan the customer’s QR code and confirm: it takes a few seconds, and a minimum delay stops the same visit counting twice.' },
+      { q: 'Does it replace my till?', a: 'No. Keep your till and payment tools as they are: {PRODUCT} only records visits and rewards.' },
+    ],
+  },
   other: {
     title: 'Loyalty card for service businesses — {PRODUCT}',
     description: 'A digital loyalty card for any service business with regular customers: dry cleaners, tailors, pet groomers, photographers. Free trial.',
@@ -272,6 +288,22 @@ const fr: Record<string, CategoryCopy> = {
       { q: 'Est-ce un système d’abonnement ou de contrôle d’accès ?', a: 'Non. {PRODUCT} est uniquement une carte de fidélité : gardez vos abonnements et votre contrôle d’accès actuels.' },
     ],
   },
+  coffee_shop: {
+    title: 'Carte de fidélité pour café — {PRODUCT}',
+    description: 'Une carte de fidélité digitale pour cafés : un espresso offert après 9 cafés, ouverte depuis un QR code au comptoir, sans application. Essai gratuit.',
+    heading: 'Une carte de fidélité pour les cafés',
+    intro: 'Vos habitués passent chaque matin. Transformez cette habitude en récompense : chaque café ajoute un tampon et l’espresso offert se débloque tout seul.',
+    mockBusiness: 'Café Sidi',
+    examples: [
+      { title: 'Par passage', text: 'Un espresso offert après 9 cafés, valable 2 mois.' },
+      { title: 'Par prestation', text: 'Un cappuccino rapporte plus de points qu’un thé ; une viennoiserie offerte à 60 points.' },
+      { title: 'Par montant dépensé', text: 'Un point par dinar déclaré à la caisse ; 5 dinars de remise à 100 points.' },
+    ],
+    faq: [
+      { q: 'Le comptoir est plein aux heures de pointe. Enregistrer un passage est-il rapide ?', a: 'Oui. Scannez le QR code du client et confirmez : quelques secondes suffisent, et un délai minimum empêche de compter deux fois le même passage.' },
+      { q: 'Est-ce que cela remplace ma caisse ?', a: 'Non. Gardez votre caisse et vos moyens de paiement : {PRODUCT} enregistre seulement les passages et les récompenses.' },
+    ],
+  },
   other: {
     title: 'Carte de fidélité pour entreprises de services — {PRODUCT}',
     description: 'Une carte de fidélité digitale pour toute activité de service avec des clients réguliers : pressing, retouches, toilettage, photo. Essai gratuit.',
@@ -401,6 +433,22 @@ const ar: Record<string, CategoryCopy> = {
     faq: [
       { q: 'هل يمكن تحديد حضور واحد في اليوم؟', a: 'نعم. مدة دنيا بين زيارتين تمنع احتساب الزيارة مرتين عن طريق الخطأ.' },
       { q: 'هل هو نظام اشتراكات أو مراقبة دخول؟', a: 'لا. {PRODUCT} بطاقة ولاء فقط: احتفظ باشتراكاتك ونظام الدخول الحاليين.' },
+    ],
+  },
+  coffee_shop: {
+    title: 'بطاقة ولاء للمقاهي — {PRODUCT}',
+    description: 'بطاقة ولاء رقمية للمقاهي: إسبريسو مجاني بعد 9 فناجين، تُفتح من رمز QR عند الكونتوار، دون تثبيت أي تطبيق. تجربة مجانية.',
+    heading: 'بطاقة ولاء للمقاهي',
+    intro: 'زبائنك الدائمون يمرّون كل صباح. حوّل هذه العادة إلى مكافأة: كل قهوة تضيف ختمًا، والإسبريسو المجاني يُفتح تلقائيًا.',
+    mockBusiness: 'مقهى سيدي',
+    examples: [
+      { title: 'حسب الزيارة', text: 'إسبريسو مجاني بعد 9 فناجين، صالح لمدة شهرين.' },
+      { title: 'حسب الخدمة', text: 'الكابتشينو يمنح نقاطًا أكثر من الشاي؛ قطعة معجنات مجانية عند 60 نقطة.' },
+      { title: 'حسب المبلغ', text: 'نقطة لكل دينار يُصرَّح به عند الصندوق؛ خصم 5 دنانير عند 100 نقطة.' },
+    ],
+    faq: [
+      { q: 'الكونتوار مزدحم في ساعات الذروة. هل تسجيل الزيارة سريع؟', a: 'نعم. امسح رمز QR الخاص بالزبون وأكّد: تكفي ثوانٍ قليلة، ومدة دنيا بين زيارتين تمنع احتساب الزيارة نفسها مرتين.' },
+      { q: 'هل يحلّ محلّ آلة الصندوق؟', a: 'لا. احتفظ بصندوقك ووسائل الدفع كما هي: {PRODUCT} يسجّل الزيارات والمكافآت فقط.' },
     ],
   },
   other: {
