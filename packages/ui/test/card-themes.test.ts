@@ -1,6 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { CARD_THEMES } from '@lp/contracts';
 import { CARD_THEME_SPECS, cardBodyColors, LoyaltyCardShell, resolveCardTheme, ThemePreviewThumb } from '../src/card-themes.js';
 
 function contrast(a: string, b: string): number {
@@ -12,7 +13,8 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-const IDS = ['kraft-punch', 'zellige', 'awning', 'chalkboard', 'bauhaus', 'riso', 'receipt', 'deco-arch', 'terrazzo'];
+const GENERAL_IDS = ['kraft-punch', 'zellige', 'awning', 'chalkboard', 'bauhaus', 'riso', 'receipt', 'deco-arch', 'terrazzo'];
+const IDS = CARD_THEME_SPECS.map((t) => t.id);
 
 const shell = (colors: Parameters<typeof resolveCardTheme>[0], progress = { earned: 3, required: 8, label: '3 / 8' }) =>
   renderToStaticMarkup(
@@ -28,8 +30,18 @@ const shell = (colors: Parameters<typeof resolveCardTheme>[0], progress = { earn
   );
 
 describe('card themes', () => {
-  it('ships the nine object-based themes in the same order as the contracts package', () => {
-    expect(CARD_THEME_SPECS.map((t) => t.id)).toEqual(IDS);
+  it('ui and contracts theme lists are identical', () => {
+    expect(CARD_THEME_SPECS).toEqual(CARD_THEMES.map((t) => ({ ...t })));
+  });
+
+  it('General themes keep their ADR 0020 ids and map to their own layout', () => {
+    const general = CARD_THEME_SPECS.filter((t) => t.category === 'general');
+    expect(general.map((t) => t.id)).toEqual(GENERAL_IDS);
+    expect(general.map((t) => t.layout)).toEqual(['kraft', 'tile-band', 'awning', 'chalkboard', 'bauhaus', 'riso', 'receipt', 'deco-arch', 'terrazzo']);
+  });
+
+  it('an unknown saved theme id falls back to the default theme', () => {
+    expect(resolveCardTheme({ themeId: 'no-such-theme' }).id).toBe('receipt');
   });
 
   it('resolves a theme id saved before the redesign to its replacement', () => {

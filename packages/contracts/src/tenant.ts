@@ -34,44 +34,7 @@ export function contrastRatio(a: string, b: string): number {
 }
 export const MIN_CONTRAST = 4.5;
 
-/**
- * Card themes, each modelled on a physical object from a shop counter (ADR 0020). Keep in sync with
- * CARD_THEME_SPECS in packages/ui/src/card-themes.tsx, which carries the visuals.
- */
-export const CARD_THEMES = [
-  { id: 'kraft-punch', name: 'Kraft Punch', tagline: 'Brown paper and inked stamps', stampShape: 'ink', primaryColor: '#C8A578', foregroundColor: '#2B1B0E', labelColor: '#6E1A10' },
-  { id: 'zellige', name: 'Zellige', tagline: 'Cobalt tiles and star stamps', stampShape: 'star', primaryColor: '#173A8A', foregroundColor: '#FFFFFF', labelColor: '#F6C453' },
-  { id: 'awning', name: 'Awning', tagline: 'Striped shopfront canopy', stampShape: 'rosette', primaryColor: '#B4232C', foregroundColor: '#FFFFFF', labelColor: '#FFE3A3' },
-  { id: 'chalkboard', name: 'Chalkboard', tagline: 'Chalk lettering and tally marks', stampShape: 'tally', primaryColor: '#243230', foregroundColor: '#ECEAE2', labelColor: '#F3D774' },
-  { id: 'bauhaus', name: 'Bauhaus', tagline: 'Bold shapes in primary colours', stampShape: 'geometric', primaryColor: '#F2C230', foregroundColor: '#000000', labelColor: '#1C3AA9' },
-  { id: 'riso', name: 'Riso Print', tagline: 'Two-ink overprint and halftone dots', stampShape: 'halftone', primaryColor: '#F5F1EC', foregroundColor: '#1E2F8C', labelColor: '#C2185B' },
-  { id: 'receipt', name: 'Receipt', tagline: 'Till roll with torn edges', stampShape: 'box', primaryColor: '#FFFFFF', foregroundColor: '#232326', labelColor: '#B42318' },
-  { id: 'deco-arch', name: 'Deco Arch', tagline: 'Brass sunburst under an arch', stampShape: 'fan', primaryColor: '#0F1B2D', foregroundColor: '#F1E7CF', labelColor: '#D2A64A' },
-  { id: 'terrazzo', name: 'Terrazzo', tagline: 'Speckled stone and pebble stamps', stampShape: 'pebble', primaryColor: '#E6E2DC', foregroundColor: '#2A2724', labelColor: '#2F6656' },
-] as const;
-
-export type CardThemeId = (typeof CARD_THEMES)[number]['id'];
-export const DEFAULT_CARD_THEME_ID: CardThemeId = 'receipt';
-
-/** Theme ids saved by businesses before the redesign, mapped to the closest current theme. */
-export const LEGACY_CARD_THEME_IDS: Readonly<Record<string, CardThemeId>> = {
-  'obsidian-cyan': 'chalkboard',
-  'emerald-lounge': 'terrazzo',
-  'midnight-gold': 'deco-arch',
-  'espresso-leather': 'kraft-punch',
-  'ocean-deep': 'zellige',
-  'crimson-velvet': 'awning',
-  'arctic-minimal': 'receipt',
-  'graphite-copper': 'bauhaus',
-  'forest-sage': 'terrazzo',
-};
-
-/** Current theme id for a stored id (legacy ids included); undefined when it names no theme. */
-export function canonicalCardThemeId(id: string | null | undefined): CardThemeId | undefined {
-  if (!id) return undefined;
-  if (CARD_THEMES.some((t) => t.id === id)) return id as CardThemeId;
-  return LEGACY_CARD_THEME_IDS[id];
-}
+export * from './card-themes.js';
 
 /** Card/pass colours (plan §14.1 step 4). Text must stay readable: WCAG AA contrast ≥ 4.5. */
 export const BrandingColorsSchema = z

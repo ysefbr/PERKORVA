@@ -5,6 +5,7 @@ import {
   CARD_THEMES,
   contrastRatio,
   DEFAULT_CARD_THEME_ID,
+  themesForCategory,
   DEFAULT_TENANT_SETTINGS,
   OpeningHoursSchema,
   pickLocalized,
@@ -29,11 +30,17 @@ describe('tenant contracts', () => {
   });
 
   it('provides the 9 object-based card themes, all passing WCAG AA contrast', () => {
-    expect(CARD_THEMES.map((t) => t.id)).toEqual(['kraft-punch', 'zellige', 'awning', 'chalkboard', 'bauhaus', 'riso', 'receipt', 'deco-arch', 'terrazzo']);
+    expect(CARD_THEMES.filter((t) => t.category === 'general').map((t) => t.id)).toEqual(['kraft-punch', 'zellige', 'awning', 'chalkboard', 'bauhaus', 'riso', 'receipt', 'deco-arch', 'terrazzo']);
     expect(DEFAULT_CARD_THEME_ID).toBe('receipt');
     for (const theme of CARD_THEMES) {
       expect(BrandingColorsSchema.safeParse({ themeId: theme.id, primaryColor: theme.primaryColor, foregroundColor: theme.foregroundColor, labelColor: theme.labelColor }).success).toBe(true);
     }
+  });
+
+  it('themesForCategory lists own category, then General, then the rest', () => {
+    expect(themesForCategory('pet_grooming')[0]!.category).toBe('general');
+    expect(themesForCategory(undefined)[0]!.category).toBe('general');
+    expect(themesForCategory('barbershop')).toHaveLength(CARD_THEMES.length);
   });
 
   it('maps theme ids saved before the redesign onto a current theme', () => {

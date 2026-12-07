@@ -1,0 +1,166 @@
+/**
+ * Loyalty-card themes (ADR 0020, ADR 0021). Each theme copies the structure of a physical object found at a
+ * shop counter (a kraft punch card, a till receipt, a chalkboard…), so themes differ in layout,
+ * edges, stamps and type, not only in colour. Every visual derives from the three branding colours,
+ * so a business that tweaks its hexes keeps the theme's structure.
+ */
+
+/** Theme ids are data (see CARD_THEME_SPECS); legacy ids resolve through LEGACY_THEME_IDS. */
+export type CardThemeId = string;
+
+/** Theme groups: the seeded business categories plus `general` (shown to every business). */
+export type ThemeCategory =
+  | 'general'
+  | 'barbershop'
+  | 'hair_beauty_salon'
+  | 'nail_studio'
+  | 'spa_wellness'
+  | 'massage_center'
+  | 'car_wash_detailing'
+  | 'fitness_studio'
+  | 'coffee_shop';
+
+/** Card structures implemented in layouts.tsx; grows as the kit grows (ADR 0021). */
+export type LayoutId = 'kraft' | 'tile-band' | 'awning' | 'chalkboard' | 'bauhaus' | 'riso' | 'receipt' | 'deco-arch' | 'terrazzo';
+
+/** Key into MOTIFS (motifs/index.ts); `none` = the layout's own artwork. */
+export type MotifId = string;
+
+export type StampShape = 'ink' | 'star' | 'rosette' | 'tally' | 'geometric' | 'halftone' | 'box' | 'fan' | 'pebble';
+
+export interface CardThemePreset {
+  id: CardThemeId;
+  category: ThemeCategory;
+  layout: LayoutId;
+  motif: MotifId;
+  name: string;
+  tagline: string;
+  stampShape: StampShape;
+  primaryColor: string;
+  foregroundColor: string;
+  labelColor: string;
+}
+
+/**
+ * Local copy of CARD_THEMES so `@lp/ui` and `apps/card` never pull `@lp/contracts` / `zod` into the card bundle.
+ * test/card-themes.test.ts keeps both lists identical.
+ */
+export const CARD_THEME_SPECS: readonly CardThemePreset[] = [
+  { id: 'kraft-punch', category: 'general', layout: 'kraft', motif: 'none', name: 'Kraft Punch', tagline: 'Brown paper and inked stamps', stampShape: 'ink', primaryColor: '#C8A578', foregroundColor: '#2B1B0E', labelColor: '#6E1A10' },
+  { id: 'zellige', category: 'general', layout: 'tile-band', motif: 'none', name: 'Zellige', tagline: 'Cobalt tiles and star stamps', stampShape: 'star', primaryColor: '#173A8A', foregroundColor: '#FFFFFF', labelColor: '#F6C453' },
+  { id: 'awning', category: 'general', layout: 'awning', motif: 'none', name: 'Awning', tagline: 'Striped shopfront canopy', stampShape: 'rosette', primaryColor: '#B4232C', foregroundColor: '#FFFFFF', labelColor: '#FFE3A3' },
+  { id: 'chalkboard', category: 'general', layout: 'chalkboard', motif: 'none', name: 'Chalkboard', tagline: 'Chalk lettering and tally marks', stampShape: 'tally', primaryColor: '#243230', foregroundColor: '#ECEAE2', labelColor: '#F3D774' },
+  { id: 'bauhaus', category: 'general', layout: 'bauhaus', motif: 'none', name: 'Bauhaus', tagline: 'Bold shapes in primary colours', stampShape: 'geometric', primaryColor: '#F2C230', foregroundColor: '#000000', labelColor: '#1C3AA9' },
+  { id: 'riso', category: 'general', layout: 'riso', motif: 'none', name: 'Riso Print', tagline: 'Two-ink overprint and halftone dots', stampShape: 'halftone', primaryColor: '#F5F1EC', foregroundColor: '#1E2F8C', labelColor: '#C2185B' },
+  { id: 'receipt', category: 'general', layout: 'receipt', motif: 'none', name: 'Receipt', tagline: 'Till roll with torn edges', stampShape: 'box', primaryColor: '#FFFFFF', foregroundColor: '#232326', labelColor: '#B42318' },
+  { id: 'deco-arch', category: 'general', layout: 'deco-arch', motif: 'none', name: 'Deco Arch', tagline: 'Brass sunburst under an arch', stampShape: 'fan', primaryColor: '#0F1B2D', foregroundColor: '#F1E7CF', labelColor: '#D2A64A' },
+  { id: 'terrazzo', category: 'general', layout: 'terrazzo', motif: 'none', name: 'Terrazzo', tagline: 'Speckled stone and pebble stamps', stampShape: 'pebble', primaryColor: '#E6E2DC', foregroundColor: '#2A2724', labelColor: '#2F6656' },
+];
+
+/** Ids saved before the redesign → closest current theme (mirrors LEGACY_CARD_THEME_IDS in contracts). */
+const LEGACY_THEME_IDS: Readonly<Record<string, CardThemeId>> = {
+  'obsidian-cyan': 'chalkboard',
+  'emerald-lounge': 'terrazzo',
+  'midnight-gold': 'deco-arch',
+  'espresso-leather': 'kraft-punch',
+  'ocean-deep': 'zellige',
+  'crimson-velvet': 'awning',
+  'arctic-minimal': 'receipt',
+  'graphite-copper': 'bauhaus',
+  'forest-sage': 'terrazzo',
+};
+
+export const DEFAULT_CARD_THEME = CARD_THEME_SPECS.find((t) => t.id === 'receipt') ?? CARD_THEME_SPECS[0]!;
+
+export interface CardThemeColors {
+  themeId?: string | undefined;
+  primaryColor?: string | undefined;
+  foregroundColor?: string | undefined;
+  labelColor?: string | undefined;
+}
+
+export interface ResolvedCardTheme {
+  id: CardThemeId | 'custom';
+  layout: LayoutId;
+  motif: MotifId;
+  stampShape: StampShape;
+  primaryColor: string;
+  foregroundColor: string;
+  labelColor: string;
+  isLightBase: boolean;
+}
+
+/* ------------------------------------------------------------------ colour helpers */
+
+export function luminance(hex: string): number {
+  const clean = hex.replace('#', '');
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return 0;
+  const [r, g, b] = [0, 2, 4]
+    .map((i) => parseInt(clean.slice(i, i + 2), 16) / 255)
+    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+export function contrast(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/** First candidate readable on `bg` at WCAG AA; otherwise black or white, whichever reads better. */
+export function readable(bg: string, candidates: readonly (string | undefined)[]): string {
+  for (const c of candidates) if (c && contrast(bg, c) >= 4.5) return c;
+  return contrast(bg, '#000000') >= contrast(bg, '#FFFFFF') ? '#000000' : '#FFFFFF';
+}
+
+export const isLightHex = (hex: string) => luminance(hex) > 0.35;
+
+/** Resolves theme preset and colours, preserving theme structure when a tenant tweaks custom hexes. */
+export function resolveCardTheme(colors: CardThemeColors | null | undefined): ResolvedCardTheme {
+  const savedId = colors?.themeId;
+  const canonicalId = savedId ? (CARD_THEME_SPECS.some((t) => t.id === savedId) ? savedId : LEGACY_THEME_IDS[savedId]) : undefined;
+  const byId = canonicalId ? CARD_THEME_SPECS.find((t) => t.id === canonicalId) : undefined;
+  const byColors =
+    !byId && colors?.primaryColor
+      ? CARD_THEME_SPECS.find(
+          (t) =>
+            t.primaryColor.toLowerCase() === colors.primaryColor!.toLowerCase() &&
+            (!colors.foregroundColor || t.foregroundColor.toLowerCase() === colors.foregroundColor.toLowerCase()),
+        )
+      : undefined;
+  const preset = byId ?? byColors;
+  const primaryColor = colors?.primaryColor ?? preset?.primaryColor ?? DEFAULT_CARD_THEME.primaryColor;
+  return {
+    id: preset?.id ?? (colors?.primaryColor ? 'custom' : DEFAULT_CARD_THEME.id),
+    // Custom colours with no preset borrow the default (receipt) structure.
+    layout: preset?.layout ?? DEFAULT_CARD_THEME.layout,
+    motif: preset?.motif ?? 'none',
+    stampShape: preset?.stampShape ?? DEFAULT_CARD_THEME.stampShape,
+    primaryColor,
+    foregroundColor: colors?.foregroundColor ?? preset?.foregroundColor ?? DEFAULT_CARD_THEME.foregroundColor,
+    labelColor: colors?.labelColor ?? preset?.labelColor ?? DEFAULT_CARD_THEME.labelColor,
+    isLightBase: isLightHex(primaryColor),
+  };
+}
+
+
+export const onAccent = (accent: string) => (contrast(accent, '#FFFFFF') >= contrast(accent, '#000000') ? '#FFFFFF' : '#000000');
+
+/** Theme groups in picker order after the business's own category. */
+export const CATEGORY_ORDER: readonly ThemeCategory[] = [
+  'barbershop',
+  'hair_beauty_salon',
+  'nail_studio',
+  'spa_wellness',
+  'massage_center',
+  'car_wash_detailing',
+  'fitness_studio',
+  'coffee_shop',
+  'general',
+];
+
+/** Picker order: own category, then General, then the rest. Unknown codes start with General. */
+export function themesForCategory(code: string | null | undefined): readonly CardThemePreset[] {
+  const own = CATEGORY_ORDER.includes(code as ThemeCategory) && code !== 'general' ? (code as ThemeCategory) : undefined;
+  const order: ThemeCategory[] = [...(own ? [own] : []), 'general', ...CATEGORY_ORDER.filter((c) => c !== own && c !== 'general')];
+  return order.flatMap((c) => CARD_THEME_SPECS.filter((t) => t.category === c));
+}

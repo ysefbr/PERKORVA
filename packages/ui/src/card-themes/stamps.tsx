@@ -1,0 +1,199 @@
+import { useId, type ReactNode } from 'react';
+import { PEBBLES, roughCircle, starPoints } from './geometry.js';
+import { LAYOUTS, layoutOf } from './layouts.js';
+import { DEFAULT_CARD_THEME, onAccent, type ResolvedCardTheme, type StampShape } from './specs.js';
+
+
+export function StampIcon({
+  shape,
+  filled,
+  index,
+  accent,
+  sizeClass,
+}: {
+  shape: Exclude<StampShape, 'tally'>;
+  filled: boolean;
+  index: number;
+  accent: string;
+  sizeClass: string;
+}) {
+  const uid = useId().replace(/:/g, '');
+  const fgOnAccent = onAccent(accent);
+  const emptyStroke = 'color-mix(in srgb, currentColor 34%, transparent)';
+  const emptyFill = 'color-mix(in srgb, currentColor 5%, transparent)';
+  const fill = filled ? accent : emptyFill;
+  const stroke = filled ? accent : emptyStroke;
+
+  switch (shape) {
+    case 'ink':
+      return (
+        <svg viewBox="0 0 24 24" className={sizeClass} style={{ transform: `rotate(${((index * 7) % 25) - 12}deg)` }} aria-hidden="true">
+          {filled ? (
+            <>
+              <path d={roughCircle(index + 1)} fill={`color-mix(in srgb, ${accent} 14%, transparent)`} stroke={accent} strokeWidth="2.2" strokeLinejoin="round" opacity="0.92" />
+              <path d="M7.6 12.6l3 3 5.8-6.6" fill="none" stroke={accent} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" opacity="0.9" />
+            </>
+          ) : (
+            <circle cx="12" cy="12" r="9.4" fill="none" stroke={emptyStroke} strokeWidth="1.3" strokeDasharray="2.5 2.5" />
+          )}
+        </svg>
+      );
+
+    case 'star':
+      return (
+        <svg viewBox="0 0 24 24" className={sizeClass} aria-hidden="true">
+          <polygon points={starPoints(12, 12, 11, 8, 8)} fill={fill} stroke={stroke} strokeWidth="1.4" strokeLinejoin="round" />
+          {filled ? <circle cx="12" cy="12" r="2.8" fill={fgOnAccent} /> : null}
+        </svg>
+      );
+
+    case 'rosette':
+      return (
+        <svg viewBox="0 0 24 24" className={sizeClass} aria-hidden="true">
+          {filled ? (
+            <>
+              {Array.from({ length: 10 }, (_, k) => {
+                const a = (2 * Math.PI * k) / 10;
+                return <circle key={k} cx={12 + 7.6 * Math.cos(a)} cy={12 + 7.6 * Math.sin(a)} r="3.4" fill={accent} />;
+              })}
+              <circle cx="12" cy="12" r="7.8" fill={accent} />
+              <circle cx="12" cy="12" r="4.4" fill="none" stroke={fgOnAccent} strokeWidth="1.2" strokeDasharray="1.6 1.4" />
+            </>
+          ) : (
+            <circle cx="12" cy="12" r="9.6" fill={emptyFill} stroke={emptyStroke} strokeWidth="1.4" strokeDasharray="3 2" />
+          )}
+        </svg>
+      );
+
+    case 'geometric': {
+      const kind = index % 3;
+      return (
+        <svg viewBox="0 0 24 24" className={sizeClass} aria-hidden="true">
+          {kind === 0 ? <circle cx="12" cy="12" r="9.5" fill={fill} stroke={stroke} strokeWidth="2" /> : null}
+          {kind === 1 ? <rect x="3" y="3" width="18" height="18" fill={fill} stroke={stroke} strokeWidth="2" /> : null}
+          {kind === 2 ? <polygon points="12,2.5 21.8,20.5 2.2,20.5" fill={fill} stroke={stroke} strokeWidth="2" strokeLinejoin="miter" /> : null}
+        </svg>
+      );
+    }
+
+    case 'halftone':
+      return (
+        <svg viewBox="0 0 24 24" className={sizeClass} aria-hidden="true">
+          <defs>
+            <pattern id={`hs-${uid}`} width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(20)">
+              <circle cx="1.5" cy="1.5" r="1.05" fill={accent} />
+            </pattern>
+          </defs>
+          {filled ? (
+            <>
+              <circle cx="11.2" cy="11.2" r="9.4" fill={`url(#hs-${uid})`} />
+              <circle cx="12.8" cy="12.8" r="9.4" fill="none" stroke="currentColor" strokeWidth="1.3" />
+            </>
+          ) : (
+            <circle cx="12" cy="12" r="9.4" fill="none" stroke={emptyStroke} strokeWidth="1.3" />
+          )}
+        </svg>
+      );
+
+    case 'box':
+      return (
+        <svg viewBox="0 0 24 24" className={sizeClass} aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" fill={filled ? accent : 'none'} stroke={filled ? accent : emptyStroke} strokeWidth="1.8" />
+          {filled ? <path d="M7.5 7.5l9 9M16.5 7.5l-9 9" stroke={fgOnAccent} strokeWidth="2" strokeLinecap="square" /> : null}
+        </svg>
+      );
+
+    case 'fan':
+      return (
+        <svg viewBox="0 0 24 24" className={sizeClass} aria-hidden="true">
+          <path d="M1.5 19 A10.5 10.5 0 0 1 22.5 19 Z" fill={filled ? accent : emptyFill} stroke={stroke} strokeWidth="1.3" strokeLinejoin="round" />
+          {[30, 60, 90, 120, 150].map((deg) => {
+            const a = (Math.PI * (180 + deg)) / 180;
+            return <line key={deg} x1="12" y1="19" x2={12 + 9 * Math.cos(a)} y2={19 + 9 * Math.sin(a)} stroke={filled ? fgOnAccent : emptyStroke} strokeWidth="0.9" strokeOpacity={filled ? 0.75 : 1} />;
+          })}
+        </svg>
+      );
+
+    case 'pebble':
+      return (
+        <svg viewBox="0 0 24 24" className={sizeClass} style={{ transform: `rotate(${(index * 61) % 360}deg)` }} aria-hidden="true">
+          <path d={PEBBLES[index % PEBBLES.length]} fill={fill} stroke={stroke} strokeWidth="1.4" />
+          {filled ? <ellipse cx="9" cy="9" rx="2.6" ry="1.5" fill="#FFFFFF" opacity="0.35" /> : null}
+        </svg>
+      );
+  }
+}
+
+/** Chalk tallies: four strokes and a slash per group of five. */
+export function TallyGroups({ earned, required, accent }: { earned: number; required: number; accent: string }) {
+  const groups = Math.ceil(required / 5);
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2" aria-hidden="true">
+      {Array.from({ length: groups }, (_, g) => {
+        const strokes = Math.min(5, required - g * 5);
+        return (
+          <span key={g} data-tally-group className="inline-flex">
+            <svg viewBox="0 0 36 28" className="h-9 w-12">
+              {Array.from({ length: strokes }, (_, j) => {
+                const n = g * 5 + j;
+                const on = n < earned;
+                const style = { stroke: on ? accent : 'currentColor', strokeOpacity: on ? 1 : 0.22 };
+                return j < 4 ? (
+                  <line key={j} x1={6 + j * 7} y1={3 + (j % 2)} x2={5 + j * 7 + (j % 2)} y2={25} strokeWidth="2.4" strokeLinecap="round" strokeDasharray={on ? undefined : '3 3'} style={style} />
+                ) : (
+                  <line key={j} x1="1.5" y1="21" x2="34" y2="7" strokeWidth="2.4" strokeLinecap="round" strokeDasharray={on ? undefined : '3 3'} style={style} />
+                );
+              })}
+            </svg>
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Stamps / progress display styled to match the card theme's geometry. `theme.labelColor` is the accent. */
+export function ThemedProgress({ earned, required, label, theme }: { earned: number; required: number; label: string; theme: ResolvedCardTheme }) {
+  const look = LAYOUTS[layoutOf(theme)];
+  const accent = theme.labelColor;
+  const pct = required > 0 ? Math.min(100, Math.round((earned / required) * 100)) : 0;
+  const rewardReady = required > 0 && earned >= required;
+  const shape = theme.id === 'custom' ? DEFAULT_CARD_THEME.stampShape : theme.stampShape;
+
+  let marks: ReactNode;
+  if (required > 20) {
+    marks = (
+      <div className={`h-3 w-full overflow-hidden bg-current/15 ${look.bar}`} aria-hidden="true">
+        <div className={`h-full transition-all duration-500 ${look.bar}`} style={{ width: `${pct}%`, backgroundColor: accent }} />
+      </div>
+    );
+  } else if (shape === 'tally') {
+    marks = <TallyGroups earned={earned} required={required} accent={accent} />;
+  } else {
+    marks = (
+      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2" aria-hidden="true">
+        {Array.from({ length: required }, (_, i) => (
+          <span key={i} className="inline-flex">
+            <StampIcon shape={shape} filled={i < earned} index={i} accent={accent} sizeClass={look.stampSize} />
+          </span>
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-2.5">
+      {marks}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm font-medium" role="status">
+          {label}
+        </p>
+        {rewardReady ? (
+          <span className={`px-2 py-0.5 text-[11px] font-bold ${look.bar === 'rounded-none' ? '' : 'rounded-full'}`} style={{ backgroundColor: accent, color: onAccent(accent) }}>
+            ★ 100%
+          </span>
+        ) : null}
+      </div>
+    </div>
+  );
+}
