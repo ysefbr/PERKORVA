@@ -65,3 +65,29 @@ html[data-theme="dark"] body {
   color: #f4f4f5;
   color-scheme: dark;
 }
+
+/* Card themes (packages/ui/src/card-themes.tsx, ADR 0020). */
+.lp-font-chalk {
+  font-family: "Chalkboard SE", "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
+}
+[dir="rtl"] .lp-font-chalk {
+  font-family: var(--font-sans);
+}
+/* Kraft punch card: a real hole through the card at the top inline-end corner. */
+.lp-punch-hole {
+  -webkit-mask: radial-gradient(circle at calc(100% - 1.375rem) 1.375rem, transparent 0.4rem, #000 calc(0.4rem + 0.5px));
+  mask: radial-gradient(circle at calc(100% - 1.375rem) 1.375rem, transparent 0.4rem, #000 calc(0.4rem + 0.5px));
+}
+[dir="rtl"] .lp-punch-hole {
+  -webkit-mask: radial-gradient(circle at 1.375rem 1.375rem, transparent 0.4rem, #000 calc(0.4rem + 0.5px));
+  mask: radial-gradient(circle at 1.375rem 1.375rem, transparent 0.4rem, #000 calc(0.4rem + 0.5px));
+}
+/* Terrazzo: stone chips fade out behind the business name (inline-start side). */
+.lp-fade-start {
+  -webkit-mask-image: linear-gradient(to right, transparent 12%, #000 58%);
+  mask-image: linear-gradient(to right, transparent 12%, #000 58%);
+}
+[dir="rtl"] .lp-fade-start {
+  -webkit-mask-image: linear-gradient(to left, transparent 12%, #000 58%);
+  mask-image: linear-gradient(to left, transparent 12%, #000 58%);
+}

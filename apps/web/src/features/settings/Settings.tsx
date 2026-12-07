@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CARD_THEMES, contrastRatio, DEFAULT_CARD_THEME_ID, MIN_CONTRAST } from '@lp/contracts';
+import { canonicalCardThemeId, CARD_THEMES, contrastRatio, DEFAULT_CARD_THEME_ID, MIN_CONTRAST } from '@lp/contracts';
 import { Alert, Button, Card, CategoryIcon, Checkbox, Field, Input, LoyaltyCardShell, Select, ThemePreviewThumb, ThemedCardHeader } from '@lp/ui';
 import { useMutation } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
@@ -130,9 +130,11 @@ function BrandingSection() {
   const entitled = d.entitlements.values.custom_branding === true;
   const [previewMode, setPreviewMode] = useState<'card' | 'header'>('card');
   const [previewFull, setPreviewFull] = useState(false);
+  // Theme ids saved before the card-theme redesign (ADR 0020) open on their replacement theme.
+  const savedThemeId = canonicalCardThemeId(d.tenant.branding.themeId);
   const form = useForm<Colors>({
     defaultValues: {
-      ...(d.tenant.branding.themeId ? { themeId: d.tenant.branding.themeId } : !d.tenant.branding.primaryColor ? { themeId: DEFAULT_CARD_THEME.id } : {}),
+      ...(savedThemeId ? { themeId: savedThemeId } : !d.tenant.branding.primaryColor ? { themeId: DEFAULT_CARD_THEME.id } : {}),
       primaryColor: d.tenant.branding.primaryColor ?? DEFAULT_CARD_THEME.primaryColor,
       foregroundColor: d.tenant.branding.foregroundColor ?? DEFAULT_CARD_THEME.foregroundColor,
       labelColor: d.tenant.branding.labelColor ?? DEFAULT_CARD_THEME.labelColor,

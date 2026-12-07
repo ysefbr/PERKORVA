@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   BrandingColorsSchema,
+  canonicalCardThemeId,
   CARD_THEMES,
   contrastRatio,
+  DEFAULT_CARD_THEME_ID,
   DEFAULT_TENANT_SETTINGS,
   OpeningHoursSchema,
   pickLocalized,
@@ -26,13 +28,23 @@ describe('tenant contracts', () => {
     expect(BrandingColorsSchema.safeParse({ primaryColor: 'red', foregroundColor: '#FFFFFF' }).success).toBe(false);
   });
 
-  it('provides 9 distinct card themes that all pass WCAG AA contrast', () => {
-    expect(CARD_THEMES).toHaveLength(9);
-    const ids = new Set(CARD_THEMES.map((t) => t.id));
-    expect(ids.size).toBe(9);
+  it('provides the 9 object-based card themes, all passing WCAG AA contrast', () => {
+    expect(CARD_THEMES.map((t) => t.id)).toEqual(['kraft-punch', 'zellige', 'awning', 'chalkboard', 'bauhaus', 'riso', 'receipt', 'deco-arch', 'terrazzo']);
+    expect(DEFAULT_CARD_THEME_ID).toBe('receipt');
     for (const theme of CARD_THEMES) {
       expect(BrandingColorsSchema.safeParse({ themeId: theme.id, primaryColor: theme.primaryColor, foregroundColor: theme.foregroundColor, labelColor: theme.labelColor }).success).toBe(true);
     }
+  });
+
+  it('maps theme ids saved before the redesign onto a current theme', () => {
+    const current = new Set<string>(CARD_THEMES.map((t) => t.id));
+    for (const legacy of ['obsidian-cyan', 'emerald-lounge', 'midnight-gold', 'espresso-leather', 'ocean-deep', 'crimson-velvet', 'arctic-minimal', 'graphite-copper', 'forest-sage']) {
+      expect(current.has(canonicalCardThemeId(legacy)!)).toBe(true);
+    }
+    expect(canonicalCardThemeId('arctic-minimal')).toBe('receipt');
+    expect(canonicalCardThemeId('zellige')).toBe('zellige');
+    expect(canonicalCardThemeId('no-such-theme')).toBeUndefined();
+    expect(canonicalCardThemeId(undefined)).toBeUndefined();
   });
 
   it('defaults satisfy settings V2; the patch schema forbids schemaVersion and unknown keys', () => {

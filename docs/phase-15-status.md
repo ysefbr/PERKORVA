@@ -18,6 +18,7 @@ practices / SEO, performance 96–100, LCP ≈ 0.76 s on Home, Pricing, a catego
 | Legal links | Site footer; dashboard, sign-in pages, card (`VITE_SITE_URL`); email footers (`SITE_ORIGIN`) | Email test; links render when configured |
 | SEO | Meta, canonical, hreflang, JSON-LD, sitemap, robots | Build checks: every page has lang/dir, canonical, hreflang; JSON-LD parses; sitemap alternates |
 | SEO audit fixes (2026-12-07, [ADR 0019 S1–S8](adr/0019-product-name-and-website-design.md)) | Per-category copy, noindex 404/legal, share images per locale, Organization/WebSite/Breadcrumb data, 3D hero on phones after first interaction, launch guard against the staging `vercel.json` | Site unit 8 + build checks 8 pass on a production build; Lighthouse mobile SEO 100 on all 4 pages; Home performance 71 → 79–95, category page 100 |
+| Card themes redesign (2026-12-07, [ADR 0020](adr/0020-card-themes-redesign.md)) | Nine new themes modelled on counter objects (kraft punch card, zellige, awning, chalkboard, Bauhaus, riso, receipt, deco arch, terrazzo); legacy theme ids map to the nearest one | Contracts 93 + UI 27 tests pass; lint and typecheck clean; card initial JS ≈ 62 KB gzip |
 | Hosting config | `scripts/security-headers.mjs` (`site`), `apps/site/scripts/serve.ts` | Header and redirect browser test |
 | Content rules | `src/content/*` with schema | Unit tests: same shape in 3 locales, wording, scope (no deferred feature), internal terms |
 
