@@ -1,7 +1,7 @@
-import { Alert, Badge, Button, Card, Dialog, Skeleton } from '@lp/ui';
+import { Alert, Badge, Button, Card, Dialog, Field, Input, Skeleton } from '@lp/ui';
 import { formatMillimes } from '@lp/contracts/money';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import type { TFunction } from 'i18next';
@@ -12,6 +12,7 @@ import { useTenantDetails } from '../../lib/outlet.js';
 import { can, useInvalidateTenant, usePlans } from '../../lib/queries.js';
 import { isCancelled, useReauth } from '../../lib/reauth.js';
 import type { BillingView, InvoiceRow, PaymentRow, TransferInstructions } from '../../lib/types.js';
+import { invoiceReportState, readReportForm, tunisToday, type ReportFormErrors } from './report.js';
 
 /** B-16 Subscription and invoices (`/t/:slug/billing`, billing:read; actions billing:manage). */
 type Interval = 'month' | 'year';
@@ -57,8 +58,63 @@ function UsageBar({ label, current, limit }: { label: string; current: number; l
   );
 }
 
+type ReportTarget = { invoiceId: string; number: string; amountDueMinor: number; currency: string };
+
+/** "I've paid" (ADR 0022): the owner reports a bank transfer; the billing team confirms or rejects it. */
+function ReportDialog({ target, onClose }: { target: ReportTarget; onClose: () => void }) {
+  const { t, i18n } = useTranslation();
+  const d = useTenantDetails();
+  const qc = useQueryClient();
+  const today = tunisToday();
+  const [f, setF] = useState({ reference: '', paidOn: today, amount: (target.amountDueMinor / 1000).toFixed(3) });
+  const [errors, setErrors] = useState<ReportFormErrors>({});
+  const send = useMutation({
+    mutationFn: (body: { reference: string; paidOn: string; amountMinor: number }) => api(`/t/${d.tenant.slug}/billing/invoices/${target.invoiceId}/payment-reports`, { method: 'POST', body }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: billingKey(d.tenant.slug) }),
+  });
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const r = readReportForm(f, today);
+    if (!r.ok) return setErrors(r.errors);
+    setErrors({});
+    send.mutate(r.body);
+  };
+  return (
+    <Dialog title={t('billing.report.title', { number: target.number })} onClose={onClose}>
+      {send.isSuccess ? (
+        <div className="flex flex-col gap-3">
+          <Alert tone="success">{t('billing.report.sent')}</Alert>
+          <Button onClick={onClose}>{t('common.close')}</Button>
+        </div>
+      ) : (
+        <form noValidate onSubmit={submit} className="flex flex-col gap-4">
+          <p className="text-sm">{t('billing.report.intro')}</p>
+          <Field id="rp-reference" label={t('billing.report.reference')} hint={t('billing.report.referenceHint', { number: target.number })} error={errors.reference ? t('billing.report.errors.reference') : undefined}>
+            <Input id="rp-reference" dir="ltr" maxLength={60} value={f.reference} invalid={!!errors.reference} onChange={(e) => setF({ ...f, reference: e.target.value })} />
+          </Field>
+          <Field id="rp-date" label={t('billing.report.paidOn')} error={errors.paidOn ? t(`billing.report.errors.${errors.paidOn}`) : undefined}>
+            <Input id="rp-date" type="date" max={today} value={f.paidOn} invalid={!!errors.paidOn} onChange={(e) => setF({ ...f, paidOn: e.target.value })} />
+          </Field>
+          <Field id="rp-amount" label={t('billing.report.amount', { currency: target.currency })} hint={t('billing.report.amountHint', { amount: money(target.amountDueMinor, i18n.language, target.currency) })} error={errors.amount ? t('billing.report.errors.amount') : undefined}>
+            <Input id="rp-amount" dir="ltr" inputMode="decimal" value={f.amount} invalid={!!errors.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} />
+          </Field>
+          {send.isError ? <Alert tone="danger">{errorMessage(t, send.error)}</Alert> : null}
+          <div className="flex flex-wrap gap-3">
+            <Button type="submit" disabled={send.isPending}>
+              {t('billing.report.submit')}
+            </Button>
+            <Button type="button" variant="secondary" onClick={onClose}>
+              {t('common.cancel')}
+            </Button>
+          </div>
+        </form>
+      )}
+    </Dialog>
+  );
+}
+
 /** Pay an open invoice, or subscribe (trial, first purchase, reactivation): gateway or bank transfer. */
-function PayDialog({ view, invoiceId, onClose, initial }: { view: BillingView; invoiceId: string | null; onClose: () => void; initial?: { planCode: string; interval: Interval } | undefined }) {
+function PayDialog({ view, invoiceId, onClose, onReport, initial }: { view: BillingView; invoiceId: string | null; onClose: () => void; onReport: (target: ReportTarget) => void; initial?: { planCode: string; interval: Interval } | undefined }) {
   const { t, i18n } = useTranslation();
   const d = useTenantDetails();
   const plans = usePlans();
@@ -117,7 +173,12 @@ function PayDialog({ view, invoiceId, onClose, initial }: { view: BillingView; i
           </dl>
           {!transfer.bankDetails?.rib ? <Alert tone="info">{t('billing.transfer.noBank')}</Alert> : null}
           <p className="text-sm text-neutral-600 dark:text-neutral-400">{t('billing.transfer.after')}</p>
-          <Button onClick={onClose}>{t('common.close')}</Button>
+          <div className="flex flex-wrap gap-3">
+            <Button onClick={() => onReport({ invoiceId: transfer.invoiceId, number: transfer.invoiceNumber, amountDueMinor: transfer.amountDueMinor, currency: transfer.currency })}>{t('billing.report.action')}</Button>
+            <Button variant="secondary" onClick={onClose}>
+              {t('common.close')}
+            </Button>
+          </div>
         </div>
       ) : (
         <div className="flex flex-col gap-4">
@@ -398,7 +459,7 @@ export function Billing() {
   const d = useTenantDetails();
   const view = useBilling(d.tenant.slug);
   const manage = can(d, 'billing:manage');
-  const [dialog, setDialog] = useState<{ kind: 'pay'; invoiceId: string | null } | { kind: 'change' } | null>(null);
+  const [dialog, setDialog] = useState<{ kind: 'pay'; invoiceId: string | null } | { kind: 'change' } | { kind: 'report'; target: ReportTarget } | null>(null);
   // From the setup plan step (no trial available): `?plan=…&interval=…` opens the subscribe dialog once.
   const [params, setParams] = useSearchParams();
   const askedPlan = params.get('plan');
@@ -475,14 +536,32 @@ export function Billing() {
           ) : null}
         </div>
 
-        {v.openInvoices.map((i) => (
-          <div key={i.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg p-3 ring-1 ring-warning-600">
-            <span>
-              {t('billing.open', { number: i.number, date: formatDate(i.dueAt, i18n.language) })} <strong dir="ltr">{money(i.amountDueMinor, i18n.language, i.currency)}</strong>
-            </span>
-            {manage ? <Button onClick={() => setDialog({ kind: 'pay', invoiceId: i.id })}>{t('billing.pay.action')}</Button> : null}
-          </div>
-        ))}
+        {v.openInvoices.map((i) => {
+          const state = invoiceReportState(i.report);
+          return (
+            <div key={i.id} className="flex flex-col gap-2 rounded-lg p-3 ring-1 ring-warning-600">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <span>
+                  {t('billing.open', { number: i.number, date: formatDate(i.dueAt, i18n.language) })} <strong dir="ltr">{money(i.amountDueMinor, i18n.language, i.currency)}</strong>
+                </span>
+                {manage ? (
+                  <span className="flex flex-wrap gap-2">
+                    {state.canPay ? <Button onClick={() => setDialog({ kind: 'pay', invoiceId: i.id })}>{t('billing.pay.action')}</Button> : null}
+                    {state.canReport ? (
+                      <Button variant="secondary" onClick={() => setDialog({ kind: 'report', target: { invoiceId: i.id, number: i.number, amountDueMinor: i.amountDueMinor, currency: i.currency } })}>
+                        {t('billing.report.action')}
+                      </Button>
+                    ) : null}
+                  </span>
+                ) : null}
+              </div>
+              {state.notice === 'waiting' && i.report ? (
+                <Alert tone="info">{t('billing.report.waiting', { date: formatDate(i.report.paidOn, i18n.language), reference: i.report.reference })}</Alert>
+              ) : null}
+              {state.notice === 'rejected' && i.report ? <Alert tone="warning">{t('billing.report.rejected', { reason: i.report.rejectReason ?? '' })}</Alert> : null}
+            </div>
+          );
+        })}
 
         <div className="grid gap-4 sm:grid-cols-2">
           {USAGE.map((k) => (
@@ -498,7 +577,8 @@ export function Billing() {
       <InvoicesTable />
       <PaymentsTable />
 
-      {dialog?.kind === 'pay' || openAsked ? <PayDialog view={v} invoiceId={dialog?.kind === 'pay' ? dialog.invoiceId : null} initial={asked} onClose={closeDialog} /> : null}
+      {dialog?.kind === 'pay' || openAsked ? <PayDialog view={v} invoiceId={dialog?.kind === 'pay' ? dialog.invoiceId : null} initial={asked} onClose={closeDialog} onReport={(target) => setDialog({ kind: 'report', target })} /> : null}
+      {dialog?.kind === 'report' ? <ReportDialog target={dialog.target} onClose={closeDialog} /> : null}
       {dialog?.kind === 'change' ? <ChangePlanDialog view={v} onClose={() => setDialog(null)} /> : null}
     </div>
   );

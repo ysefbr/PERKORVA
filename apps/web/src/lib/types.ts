@@ -519,11 +519,22 @@ export interface BillingView {
   entitlements: Record<string, unknown>;
   usage: Record<'customers' | 'seats' | 'branches' | 'services', { current: number; limit: number | null }>;
   earningModels: { allowed: string[]; inUse: string | null };
-  openInvoices: { id: string; number: string; kind: string; totalMinor: number; amountDueMinor: number; currency: string; dueAt: string | null; issuedAt: string }[];
+  openInvoices: { id: string; number: string; kind: string; totalMinor: number; amountDueMinor: number; currency: string; dueAt: string | null; issuedAt: string; report: PaymentReport | null }[];
   recentPayments: { id: string; status: PaymentStatus; method: string; amountMinor: number; currency: string; createdAt: string; succeededAt: string | null; invoiceNumber: string }[];
   gatewayAvailable: boolean;
   invoicesBlocked: boolean;
   specimenInvoices: boolean;
+}
+
+/** Latest owner report of an open invoice ("I've paid", ADR 0022), shown while waiting or after a rejection. */
+export interface PaymentReport {
+  id: string;
+  status: 'waiting' | 'rejected';
+  amountMinor: number;
+  paidOn: string;
+  reference: string;
+  reportedAt: string;
+  rejectReason: string | null;
 }
 
 export type PaymentStatus = 'pending' | 'succeeded' | 'failed' | 'needs_review' | 'refunded' | 'partially_refunded';
