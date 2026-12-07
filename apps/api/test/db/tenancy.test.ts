@@ -237,7 +237,7 @@ describe('tenant profile, branding and settings', () => {
     const a = await trialBusiness('pro');
     const ok = await call(t.app, 'patch', `/api/v1/t/${a.slug}`, a.u).send({ branding: { primaryColor: '#1A1A2E', foregroundColor: '#FFFFFF' } });
     expect(ok.status).toBe(200);
-    expect(ok.body.tenant.branding).toEqual({ primaryColor: '#1A1A2E', foregroundColor: '#FFFFFF' });
+    expect(ok.body.tenant.branding).toEqual({ primaryColor: '#1A1A2E', foregroundColor: '#FFFFFF', logoUrl: null });
     const low = await call(t.app, 'patch', `/api/v1/t/${a.slug}`, a.u).send({ branding: { primaryColor: '#777777', foregroundColor: '#888888' } });
     expect(low.status).toBe(400);
     expect(low.body.errors[0].path).toBe('branding.foregroundColor');
