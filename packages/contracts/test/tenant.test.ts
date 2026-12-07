@@ -42,6 +42,7 @@ describe('tenant contracts', () => {
   it('every category with themes has exactly nine', () => {
     for (const c of new Set(CARD_THEMES.map((t) => t.category))) expect(byCategory(c), c).toHaveLength(9);
     expect(byCategory('barbershop')).toHaveLength(9);
+    expect(byCategory('coffee_shop')).toHaveLength(9);
   });
 
   it('themes in one category are not colour swaps', () => {

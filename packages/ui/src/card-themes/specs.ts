@@ -56,7 +56,10 @@ export type StampShape =
   | 'pole'
   | 'towel'
   | 'stud'
-  | 'foam';
+  | 'foam'
+  | 'cup'
+  | 'bean'
+  | 'heart';
 
 export interface CardThemePreset {
   id: CardThemeId;
@@ -94,6 +97,15 @@ export const CARD_THEME_SPECS: readonly CardThemePreset[] = [
   { id: 'barber-sign', category: 'barbershop', layout: 'label', motif: 'gold-leaf', name: 'Sign Painter', tagline: 'Gold-leaf window lettering', stampShape: 'scissors', primaryColor: '#1B2A4A', foregroundColor: '#F5EBDD', labelColor: '#D4AF37' },
   { id: 'barber-brush', category: 'barbershop', layout: 'sticker', motif: 'shaving-brush', name: 'Shaving Brush', tagline: 'Chrome sticker and foam', stampShape: 'foam', primaryColor: '#D9DCE0', foregroundColor: '#1B2A4A', labelColor: '#8E1B14' },
   { id: 'barber-clipper', category: 'barbershop', layout: 'stencil', motif: 'clipper-guard', name: 'Clipper Guard', tagline: 'Steel plate and guard comb', stampShape: 'razor', primaryColor: '#2B2F36', foregroundColor: '#F2F2F2', labelColor: '#F2B33D' },
+  { id: 'coffee-sleeve', category: 'coffee_shop', layout: 'kraft', motif: 'cup-sleeve', name: 'Cup Sleeve', tagline: 'Corrugated sleeve and beans', stampShape: 'bean', primaryColor: '#B88A5A', foregroundColor: '#2B1A12', labelColor: '#4A1C1C' },
+  { id: 'coffee-ring', category: 'coffee_shop', layout: 'receipt', motif: 'ring-stain', name: 'Ring Stain', tagline: 'Coffee rings on a till roll', stampShape: 'cup', primaryColor: '#FFFFFF', foregroundColor: '#2B1A12', labelColor: '#8A4B22' },
+  { id: 'coffee-sack', category: 'coffee_shop', layout: 'stencil', motif: 'jute-sack', name: 'Bean Sack', tagline: 'Jute weave and a stencilled name', stampShape: 'bean', primaryColor: '#5C4128', foregroundColor: '#F3E6D0', labelColor: '#E8C9A0' },
+  { id: 'coffee-latte', category: 'coffee_shop', layout: 'sticker', motif: 'latte-heart', name: 'Latte Art', tagline: 'Crema sticker and a rosetta heart', stampShape: 'heart', primaryColor: '#E8C9A0', foregroundColor: '#2B1A12', labelColor: '#7A3B1A' },
+  { id: 'coffee-menu', category: 'coffee_shop', layout: 'chalkboard', motif: 'chalk-cups', name: 'Menu Board', tagline: 'Chalk cups and tally marks', stampShape: 'tally', primaryColor: '#22302A', foregroundColor: '#F4F1E8', labelColor: '#E8C9A0' },
+  { id: 'coffee-terrace', category: 'coffee_shop', layout: 'awning', motif: 'cafe-terrace', name: 'Café Terrace', tagline: 'Mint awning over a bistro table', stampShape: 'cup', primaryColor: '#2E7D5B', foregroundColor: '#FFFFFF', labelColor: '#FFFFFF' },
+  { id: 'coffee-sidi', category: 'coffee_shop', layout: 'tile-band', motif: 'blue-door', name: 'Sidi Bou Saïd', tagline: 'Blue door and white tiles', stampShape: 'cup', primaryColor: '#1F4E8C', foregroundColor: '#FFFFFF', labelColor: '#FFFFFF' },
+  { id: 'coffee-espresso', category: 'coffee_shop', layout: 'deco-arch', motif: 'cezve', name: 'Espresso Bar', tagline: 'Brass cezve under an arch', stampShape: 'cup', primaryColor: '#2B1A12', foregroundColor: '#F3E6D0', labelColor: '#C9A54C' },
+  { id: 'coffee-roast', category: 'coffee_shop', layout: 'label', motif: 'roast-dots', name: 'Roast Label', tagline: 'Bag label with roast-level dots', stampShape: 'bean', primaryColor: '#F3E6D0', foregroundColor: '#2B1A12', labelColor: '#7A3B1A' },
 ];
 
 /** Ids saved before the redesign → closest current theme (mirrors LEGACY_CARD_THEME_IDS in contracts). */

@@ -24,6 +24,17 @@ export function StampIcon({
   const fill = filled ? accent : emptyFill;
   const stroke = filled ? accent : emptyStroke;
 
+  if (isTradeGlyph(shape)) {
+    return (
+      <svg viewBox="0 0 24 24" className={sizeClass} aria-hidden="true">
+        <circle cx="12" cy="12" r="10.5" fill={filled ? accent : emptyFill} stroke={stroke} strokeWidth="1.3" strokeDasharray={filled ? undefined : '2.5 2'} />
+        <g fill="none" stroke={filled ? fgOnAccent : emptyStroke} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+          {TRADE_GLYPHS[shape]}
+        </g>
+      </svg>
+    );
+  }
+
   switch (shape) {
     case 'ink':
       return (
@@ -114,19 +125,6 @@ export function StampIcon({
         </svg>
       );
 
-    case 'scissors':
-    case 'razor':
-    case 'towel':
-    case 'foam':
-      return (
-        <svg viewBox="0 0 24 24" className={sizeClass} aria-hidden="true">
-          <circle cx="12" cy="12" r="10.5" fill={filled ? accent : emptyFill} stroke={stroke} strokeWidth="1.3" strokeDasharray={filled ? undefined : '2.5 2'} />
-          <g fill="none" stroke={filled ? fgOnAccent : emptyStroke} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-            {TRADE_GLYPHS[shape]}
-          </g>
-        </svg>
-      );
-
     case 'pole':
       return (
         <svg viewBox="0 0 24 24" className={sizeClass} aria-hidden="true">
@@ -171,8 +169,11 @@ export function StampIcon({
   }
 }
 
-/** Line glyphs drawn inside a round token (barbershop pack, ADR 0021). */
-const TRADE_GLYPHS: Record<'scissors' | 'razor' | 'towel' | 'foam', ReactNode> = {
+type TradeGlyph = 'scissors' | 'razor' | 'towel' | 'foam' | 'cup' | 'bean' | 'heart';
+const isTradeGlyph = (shape: StampShape): shape is TradeGlyph => Object.hasOwn(TRADE_GLYPHS, shape);
+
+/** Line glyphs drawn inside a round token (category packs, ADR 0021). */
+const TRADE_GLYPHS: Record<TradeGlyph, ReactNode> = {
   scissors: (
     <>
       <circle cx="8.6" cy="16" r="2.3" />
@@ -199,6 +200,20 @@ const TRADE_GLYPHS: Record<'scissors' | 'razor' | 'towel' | 'foam', ReactNode> =
       <circle cx="13.6" cy="16.4" r="1.6" />
     </>
   ),
+  cup: (
+    <>
+      <path d="M6.8 9.2h8.4v3.4a4.2 4.2 0 0 1-8.4 0Z" />
+      <path d="M15.2 10.2h.9a1.7 1.7 0 0 1 0 3.4h-1.1" />
+      <path d="M5.8 18.4h10.4" />
+    </>
+  ),
+  bean: (
+    <g transform="rotate(32 12 12)">
+      <ellipse cx="12" cy="12" rx="4.4" ry="6.2" />
+      <path d="M11.2 6.4c2.4 2.2-1.6 5.6.8 11.2" />
+    </g>
+  ),
+  heart: <path d="M12 17.6s-5.6-3.2-5.6-7.1a2.9 2.9 0 0 1 5.6-1.2 2.9 2.9 0 0 1 5.6 1.2c0 3.9-5.6 7.1-5.6 7.1Z" />,
 };
 
 /** Chalk tallies: four strokes and a slash per group of five. */
