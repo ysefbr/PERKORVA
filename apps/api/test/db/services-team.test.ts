@@ -113,6 +113,17 @@ describe('services (B-14)', () => {
     const { slug } = await createBusiness(t, u, { categoryCode: 'car_wash_detailing' });
     const tpl = await call(t.app, 'get', '/api/v1/categories/car_wash_detailing/templates', u);
     const [first, second] = tpl.body.services;
+    // Refusals first: a refused submit creates nothing, so the step can still run once afterwards.
+    const foreign = await call(t.app, 'get', '/api/v1/categories/barbershop/templates', u);
+    const wrong = await call(t.app, 'post', `/api/v1/t/${slug}/onboarding/services`, u).send({ fromTemplates: [{ templateId: foreign.body.services[0].id }] });
+    expect(wrong.body).toMatchObject({ code: 'SERVICE_INVALID', reason: 'template' });
+    // The pending allowance is the smallest services_limit of the public plans (starter = 30).
+    const many = Array.from({ length: 31 }, (_, i) => ({ name: `S${i}`, priceType: 'free' }));
+    const capped = await call(t.app, 'post', `/api/v1/t/${slug}/onboarding/services`, u).send({ custom: many });
+    expect(capped.body).toMatchObject({ code: 'PLAN_LIMIT_REACHED', key: 'services_limit', limit: 30, current: 0 });
+    const dup = await call(t.app, 'post', `/api/v1/t/${slug}/onboarding/services`, u).send({ custom: [{ name: 'Mon lavage', priceType: 'free' }, { name: 'Mon lavage', priceType: 'free' }] });
+    expect(dup.body.code).toBe('NAME_TAKEN');
+
     const res = await call(t.app, 'post', `/api/v1/t/${slug}/onboarding/services`, u).send({
       fromTemplates: [{ templateId: first.id }, { templateId: second.id, name: 'Mon lavage', attributes: { vehicle_class: 'compact' } }],
       custom: [{ name: 'Lustrage maison', priceType: 'variable' }],
@@ -125,15 +136,9 @@ describe('services (B-14)', () => {
     expect(checklist.body.checklist.find((c: { key: string }) => c.key === 'services').done).toBe(true);
     expect(checklist.body.step).toBe('plan');
 
-    const dup = await call(t.app, 'post', `/api/v1/t/${slug}/onboarding/services`, u).send({ custom: [{ name: 'Mon lavage', priceType: 'free' }] });
-    expect(dup.body.code).toBe('NAME_TAKEN');
-    const foreign = await call(t.app, 'get', '/api/v1/categories/barbershop/templates', u);
-    const wrong = await call(t.app, 'post', `/api/v1/t/${slug}/onboarding/services`, u).send({ fromTemplates: [{ templateId: foreign.body.services[0].id }] });
-    expect(wrong.body).toMatchObject({ code: 'SERVICE_INVALID', reason: 'template' });
-    // The pending allowance is the smallest services_limit of the public plans (starter = 30).
-    const many = Array.from({ length: 28 }, (_, i) => ({ name: `S${i}`, priceType: 'free' }));
-    const capped = await call(t.app, 'post', `/api/v1/t/${slug}/onboarding/services`, u).send({ custom: many });
-    expect(capped.body).toMatchObject({ code: 'PLAN_LIMIT_REACHED', key: 'services_limit', limit: 30, current: 3 });
+    // The step runs once: a second submit would duplicate the services.
+    const again = await call(t.app, 'post', `/api/v1/t/${slug}/onboarding/services`, u).send({ custom: [{ name: 'Autre', priceType: 'free' }] });
+    expect(again.body).toMatchObject({ code: 'INVALID_TRANSITION', reason: 'services_exist' });
     // Regular service creation is not available while pending.
     expect((await call(t.app, 'post', `/api/v1/t/${slug}/services`, u).send({ name: 'X', priceType: 'free' })).body.code).toBe('TENANT_STATUS_BLOCKED');
   });
