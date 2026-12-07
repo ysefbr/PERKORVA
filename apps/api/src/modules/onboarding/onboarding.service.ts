@@ -61,6 +61,9 @@ export async function createTenant(
     return await withTenantTx(db, { tenantId, userId, actorType: 'user' }, async (tx) => {
       // Serializes this user's creations so the pending cap below cannot be raced.
       await sql`select pg_advisory_xact_lock(hashtextextended(${`onboarding:${userId}`}, 0))`.execute(tx);
+      await tx.selectFrom('users').select('id').where('id', '=', userId).forUpdate().executeTakeFirstOrThrow();
+      const platformRoleTx = await tx.selectFrom('platform_role_assignments').select('id').where('user_id', '=', userId).where('revoked_at', 'is', null).executeTakeFirst();
+      if (platformRoleTx) return rejected(403, 'FORBIDDEN', { reason: 'account_separation' });
       const { rows: owned } = await sql<{ tenant_status: string; role: string }>`
         select tenant_status, role from resolve_memberships_for_user(${userId}::uuid)`.execute(tx);
       const pending = owned.filter((m) => m.role === 'owner' && m.tenant_status === 'pending').length;
@@ -174,12 +177,15 @@ export async function startTrial(
     if (plan.trial_days === 0) return rejected(409, 'INVALID_TRANSITION', { reason: 'plan_has_no_trial' });
 
     const tenant = await tx.selectFrom('tenants').select(['phone_e164']).where('id', '=', t.tenantId).executeTakeFirstOrThrow();
+    if (!tenant.phone_e164) {
+      return rejected(422, 'VALIDATION_FAILED', { errors: [{ path: 'phone', code: 'required', message: 'business phone is required to start a trial' }] });
+    }
     const grant = await tx
       .insertInto('trial_grants')
       .values({
         id: uuidv7(),
         email_hash: emailHash(await ownerEmail(tx, userId)),
-        phone_hash: tenant.phone_e164 ? phoneHash(tenant.phone_e164) : null,
+        phone_hash: phoneHash(tenant.phone_e164),
         tenant_id: t.tenantId,
       })
       .onConflict((oc) => oc.doNothing())

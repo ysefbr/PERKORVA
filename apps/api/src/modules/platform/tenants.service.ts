@@ -204,6 +204,11 @@ export async function changeStatus(deps: PlatformDeps, actor: Actor, roles: read
     if (body.status === 'cancelled') {
       await tx.updateTable('subscriptions').set({ status: 'cancelled', cancelled_at: now }).where('tenant_id', '=', id).where('status', 'in', ['trialing', 'active', 'past_due', 'suspended']).execute();
     }
+    if (body.status === 'archived') {
+      await tx.updateTable('subscriptions').set({ status: 'cancelled', cancelled_at: now }).where('tenant_id', '=', id).where('status', 'in', ['trialing', 'active', 'past_due', 'suspended']).execute();
+      await tx.updateTable('subscriptions').set({ status: 'expired' }).where('tenant_id', '=', id).where('status', '=', 'incomplete').execute();
+      await tx.updateTable('invoices').set({ status: 'void', voided_at: now, void_reason: 'tenant archived' }).where('tenant_id', '=', id).where('status', 'in', ['issued', 'uncollectible']).execute();
+    }
     await platformAudit(tx, actor, { tenantId: id, action: 'platform.tenant_status_changed', targetType: 'tenant', targetId: id, reason: body.reason, metadata: r.body });
     return ok(r.body);
   });

@@ -225,6 +225,10 @@ export async function acceptInvitation(
   if (platformRole) return rejected(403, 'FORBIDDEN', { reason: 'account_separation' });
 
   return withTenantTx(deps.db, { tenantId: inv.tenant_id, userId, actorType: 'user' }, async (tx, now) => {
+    await tx.selectFrom('users').select('id').where('id', '=', userId).forUpdate().executeTakeFirstOrThrow();
+    const platformRoleTx = await tx.selectFrom('platform_role_assignments').select('id').where('user_id', '=', userId).where('revoked_at', 'is', null).executeTakeFirst();
+    if (platformRoleTx) return rejected(403, 'FORBIDDEN', { reason: 'account_separation' });
+
     const locked = await lockTenant(tx, inv.tenant_id, 'operate');
     if (isOutcome(locked)) return locked;
     const invitation = await tx.selectFrom('invitations').selectAll().where('tenant_id', '=', inv.tenant_id).where('id', '=', inv.invitation_id).forUpdate().executeTakeFirstOrThrow();
@@ -255,6 +259,9 @@ export async function acceptInvitation(
     const openBranches = invitation.branch_ids.length
       ? await tx.selectFrom('branches').select('id').where('tenant_id', '=', inv.tenant_id).where('id', 'in', invitation.branch_ids).where('status', '=', 'active').execute()
       : [];
+    if (invitation.branch_ids.length > 0 && openBranches.length === 0) {
+      return rejected(409, 'INVITATION_INVALID', { reason: 'invited_branches_closed' });
+    }
     await replaceBranches(tx, inv.tenant_id, membershipId, openBranches.map((b) => b.id));
 
     if (invitation.create_staff_profile) {

@@ -37,6 +37,7 @@ export const QUEUES = [
   'notify.review_digest',
   'loyalty.reward_expiring_reminders',
   'maintenance.purge_notifications',
+  'maintenance.purge_ops',
   // P13 operations (§27.4) and key rotation (§12.4)
   'ops.monitor',
   'security.rotate_credentials',
@@ -65,6 +66,8 @@ export const QUEUE_OPTIONS: Partial<Record<QueueName, Omit<PgBoss.Queue, 'name'>
   'notify.review_digest': { retryLimit: 3, retryDelay: 300, retryBackoff: true },
   'loyalty.reward_expiring_reminders': { retryLimit: 3, retryDelay: 300, retryBackoff: true },
   'maintenance.purge_notifications': { retryLimit: 3, retryDelay: 600 },
+  'maintenance.purge_ops': { policy: 'singleton', retryLimit: 3, retryDelay: 600 },
+  'customers.export': { retryLimit: 2, retryDelay: 30, retryBackoff: true },
   'ops.monitor': { policy: 'singleton', retryLimit: 0 },
   'security.rotate_credentials': { policy: 'short', retryLimit: 5, retryDelay: 60, retryBackoff: true },
 };
@@ -88,6 +91,7 @@ export const WORK_OPTIONS: Partial<Record<QueueName, { batchSize: number; pollin
   'wallet.tenant_changed': FAN_OUT,
   'wallet.google.class_sync': FAN_OUT,
   'wallet.reconcile': FAN_OUT,
+  'customers.export': FAN_OUT,
   'loyalty.reward_expiring_reminders': FAN_OUT,
   'notify.review_digest': FAN_OUT,
   'security.rotate_credentials': FAN_OUT,

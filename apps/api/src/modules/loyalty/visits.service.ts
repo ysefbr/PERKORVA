@@ -352,10 +352,18 @@ export interface VisitFilters {
   cursor?: string | undefined;
 }
 
+const branchDenied = (t: TenantContext, branchId: string) =>
+  t.branchIds.length > 0 && !t.branchIds.includes(branchId) ? rejected(403, 'BRANCH_NOT_ALLOWED', { branchId }) : null;
+
 /** GET /t/{slug}/visits (visits:read): newest first, cursor on (occurred_at, id). */
 export function listVisits(db: Kysely<Database>, t: TenantContext, userId: string, f: VisitFilters) {
   return withTenantTx(db, ctxOf(t, userId), async (tx) => {
+    if (f.branchId) {
+      const denied = branchDenied(t, f.branchId);
+      if (denied) return denied;
+    }
     let q = tx.selectFrom('visits').selectAll().where('tenant_id', '=', t.tenantId);
+    if (t.branchIds.length > 0) q = q.where('branch_id', 'in', t.branchIds);
     if (f.from) q = q.where('occurred_at', '>=', f.from);
     if (f.to) q = q.where('occurred_at', '<', f.to);
     if (f.branchId) q = q.where('branch_id', '=', f.branchId);
@@ -418,6 +426,8 @@ export function getVisit(db: Kysely<Database>, t: TenantContext, userId: string,
   return withTenantTx(db, ctxOf(t, userId), async (tx) => {
     const v = await tx.selectFrom('visits').selectAll().where('tenant_id', '=', t.tenantId).where('id', '=', id).executeTakeFirst();
     if (!v) return rejected(404, 'VISIT_NOT_FOUND');
+    const denied = branchDenied(t, v.branch_id);
+    if (denied) return denied;
     const [lines, entries] = await Promise.all([
       tx.selectFrom('visit_services').select(['service_id', 'quantity', 'unit_price_minor', 'eligible', 'points']).where('tenant_id', '=', t.tenantId).where('visit_id', '=', id).execute(),
       tx
@@ -440,6 +450,7 @@ export function getVisit(db: Kysely<Database>, t: TenantContext, userId: string,
 
 /** Staff may void only their own visit inside the void window (§6.4, settings.staffVoidWindowMinutes). */
 async function staffMayVoid(tx: Tx, t: TenantContext, v: Selectable<VisitsTable>, now: Date): Promise<boolean> {
+  if (t.branchIds.length > 0 && !t.branchIds.includes(v.branch_id)) return false;
   if (t.role !== 'staff') return true;
   if (v.recorded_by_membership_id !== t.membershipId) return false;
   const tenant = await tx.selectFrom('tenants').select('settings').where('id', '=', t.tenantId).executeTakeFirstOrThrow();
@@ -479,6 +490,8 @@ export function voidPreview(db: Kysely<Database>, t: TenantContext, userId: stri
   return withTenantTx(db, ctxOf(t, userId), async (tx, now) => {
     const v = await tx.selectFrom('visits').selectAll().where('tenant_id', '=', t.tenantId).where('id', '=', id).executeTakeFirst();
     if (!v) return rejected(404, 'VISIT_NOT_FOUND');
+    const denied = branchDenied(t, v.branch_id);
+    if (denied) return denied;
     if (v.status === 'voided') return rejected(409, 'VISIT_ALREADY_VOIDED');
     const r = await planVoid(tx, t, v, now, false);
     return ok({
@@ -503,6 +516,8 @@ export async function voidVisit(db: Kysely<Database>, t: TenantContext, userId: 
       if (!v0) return rejected(404, 'VISIT_NOT_FOUND');
       await tx.selectFrom('customers').select('id').where('tenant_id', '=', t.tenantId).where('id', '=', v0.customer_id).forNoKeyUpdate().execute(); // L2
       const v = await tx.selectFrom('visits').selectAll().where('tenant_id', '=', t.tenantId).where('id', '=', id).executeTakeFirstOrThrow();
+      const denied = branchDenied(t, v.branch_id);
+      if (denied) return denied;
       if (v.status === 'voided') return rejected(409, 'VISIT_ALREADY_VOIDED');
       if (!(await staffMayVoid(tx, t, v, now))) return rejected(403, 'FORBIDDEN', { reason: 'void_window' });
       const r = await planVoid(tx, t, v, now, true);
@@ -560,6 +575,8 @@ export async function reviewVisit(db: Kysely<Database>, t: TenantContext, userId
       if (!v0) return rejected(404, 'VISIT_NOT_FOUND');
       await tx.selectFrom('customers').select('id').where('tenant_id', '=', t.tenantId).where('id', '=', v0.customer_id).forNoKeyUpdate().execute();
       const v = await tx.selectFrom('visits').selectAll().where('tenant_id', '=', t.tenantId).where('id', '=', id).forNoKeyUpdate().executeTakeFirstOrThrow();
+      const denied = branchDenied(t, v.branch_id);
+      if (denied) return denied;
       if (v.review_status !== 'pending') return rejected(409, 'VISIT_NOT_PENDING_REVIEW', { reviewStatus: v.review_status });
       const updated = await tx
         .updateTable('visits')
@@ -589,6 +606,8 @@ export async function partialRefund(db: Kysely<Database>, t: TenantContext, user
       const program = await ensureProgram(tx, t.tenantId);
       const cycles = await lockCycles(tx, t.tenantId, v0.customer_id, program.id, 'active'); // L3
       const v = await tx.selectFrom('visits').selectAll().where('tenant_id', '=', t.tenantId).where('id', '=', id).executeTakeFirstOrThrow();
+      const denied = branchDenied(t, v.branch_id);
+      if (denied) return denied;
       if (v.status === 'voided') return rejected(409, 'VISIT_ALREADY_VOIDED');
       const versions = await loadVersions(tx, t.tenantId, program.id);
       const rules = v.program_version_id ? versions.rules.get(v.program_version_id) : undefined;

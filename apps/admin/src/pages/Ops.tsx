@@ -166,7 +166,7 @@ export function Approvals() {
   const [status, setStatus] = useState('pending');
   const list = useQuery({ queryKey: ['approvals', status], queryFn: () => api<{ items: Approval[]; purgeAfterDays: number }>(`/approvals${cursorQuery({ status })}`) });
   const refresh = () => void qc.invalidateQueries({ queryKey: ['approvals'] });
-  const decide = useMutation({ mutationFn: (v: { id: string; d: 'approve' | 'reject' }) => api(`/approvals/${v.id}/${v.d}`, { method: 'POST', body: {} }), onSuccess: refresh });
+  const decide = useMutation({ mutationFn: (v: { id: string; d: 'approve' | 'reject' }) => v.d === 'approve' ? run(() => api(`/approvals/${v.id}/approve`, { method: 'POST', body: {} })) : api(`/approvals/${v.id}/reject`, { method: 'POST', body: {} }), onSuccess: refresh });
   const purge = useMutation({ mutationFn: (a: Approval) => run(() => api<{ deleted: Record<string, number> }>(`/tenants/${a.tenant.id}/purge`, { method: 'POST', body: { approvalId: a.id } })), onSuccess: refresh });
   const canPurge = me.platformRoles.includes('super_admin');
   return (

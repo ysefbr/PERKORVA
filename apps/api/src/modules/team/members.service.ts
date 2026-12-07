@@ -21,7 +21,7 @@ export const countSeats = (tx: Tx, tenantId: string) => async () =>
 export async function branchesProblem(tx: Tx, tenantId: string, ids: string[]): Promise<Outcome<never> | null> {
   const unique = [...new Set(ids)];
   if (!unique.length) return null;
-  const found = await tx.selectFrom('branches').select('id').where('tenant_id', '=', tenantId).where('id', 'in', unique).execute();
+  const found = await tx.selectFrom('branches').select('id').where('tenant_id', '=', tenantId).where('status', '=', 'active').where('id', 'in', unique).execute();
   return found.length === unique.length ? null : rejected(404, 'BRANCH_NOT_FOUND', { field: 'branchIds' });
 }
 

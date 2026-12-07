@@ -173,6 +173,12 @@ if (hasTokenKeys) {
   await boss.schedule('notify.review_digest', '0 8 * * 1'); // Mondays 09:00 Tunis
   await boss.schedule('maintenance.purge_notifications', '40 1 * * *');
 }
+await boss.work('maintenance.purge_ops', async () => {
+  const { rows } = await sql<{ export_object_key: string }>`select export_object_key from purge_expired_ops_rows()`.execute(handle.db);
+  await Promise.allSettled(rows.map((r) => store.delete(r.export_object_key)));
+  logger.info({ expiredExportsDeleted: rows.length }, 'ops retention');
+});
+await boss.schedule('maintenance.purge_ops', '15 2 * * *');
 // §12.4 key rotation: QR credentials on an older pepper or QR key are re-hashed or re-issued, per tenant.
 // Runs nightly and once at boot, so deploying a new key version starts the migration.
 if (hasTokenKeys) {

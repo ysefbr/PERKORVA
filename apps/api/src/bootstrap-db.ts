@@ -96,7 +96,14 @@ if (adminEmail && adminPw && mfaKey) {
         mfaKey: Buffer.from(mfaKey, 'base64').subarray(0, 32),
         mfaKeyVersion: 1,
       });
-      logger.info({ userId: res.userId, email: adminEmail, otpauthUri: res.otpauthUri, recoveryCodes: res.recoveryCodes }, 'bootstrapped platform super_admin');
+      logger.info({ userId: res.userId }, 'bootstrapped platform super_admin');
+      if (process.stdout.isTTY) {
+        process.stdout.write(`\n[bootstrap-db] super_admin created (${res.userId})\n`);
+        process.stdout.write(`otpauthUri: ${res.otpauthUri}\n`);
+        process.stdout.write(`recoveryCodes: ${res.recoveryCodes.join(' ')}\n\n`);
+      } else {
+        logger.warn({ userId: res.userId }, 'super_admin MFA enrollment credentials suppressed in non-interactive stdout; run interactively or reset MFA via platform admin');
+      }
     } else {
       logger.info({ email: adminEmail }, 'platform super_admin already exists');
     }

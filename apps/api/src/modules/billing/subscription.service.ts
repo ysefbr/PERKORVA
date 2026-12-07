@@ -24,8 +24,10 @@ const LIVE = ['trialing', 'active', 'past_due', 'suspended'] as const;
 const ctx = (t: TenantContext, userId: string) => ({ tenantId: t.tenantId, userId, actorType: 'user' as const });
 const n = (v: string | number | null | undefined) => (v === null || v === undefined ? null : Number(v));
 
-export async function planByCode(tx: Tx, code: string) {
-  return tx.selectFrom('plans').selectAll().where('code', '=', code).where('status', '=', 'active').executeTakeFirst();
+export async function planByCode(tx: Tx, code: string, publicOnly = false) {
+  let q = tx.selectFrom('plans').selectAll().where('code', '=', code).where('status', '=', 'active');
+  if (publicOnly) q = q.where('is_public', '=', true);
+  return q.executeTakeFirst();
 }
 
 export function planSnapshot(plan: { id: string; code: string; name: string; price_monthly_minor: string | null; price_annual_minor: string | null }, interval: Interval): PlanSnapshot | null {
@@ -273,16 +275,28 @@ async function invoiceToPay(tx: Tx, deps: BillingDeps, t: TenantContext, userId:
   const locked = await lockTenant(tx, t.tenantId, 'billing');
   if (isOutcome(locked)) return locked;
   if (body.invoiceId) {
-    const inv = await tx.selectFrom('invoices').select(['id', 'status', 'document_type']).where('tenant_id', '=', t.tenantId).where('id', '=', body.invoiceId).executeTakeFirst();
+    const inv = await tx
+      .selectFrom('invoices')
+      .select(['id', 'status', 'document_type', 'subscription_id', 'period_end', 'billing_snapshot'])
+      .where('tenant_id', '=', t.tenantId)
+      .where('id', '=', body.invoiceId)
+      .executeTakeFirst();
     if (!inv || inv.document_type !== 'invoice') return rejected(404, 'INVOICE_NOT_FOUND');
     if (!['issued', 'uncollectible'].includes(inv.status)) return rejected(409, 'INVOICE_NOT_OPEN', { status: inv.status });
+    const snap = snapshotOf(inv.billing_snapshot);
+    if (snap.kind === 'upgrade') {
+      const sub = await liveSubscription(tx, t.tenantId, true);
+      if (!sub || sub.id !== inv.subscription_id || sub.status !== 'active' || (inv.period_end && inv.period_end.getTime() !== sub.current_period_end.getTime())) {
+        return rejected(409, 'INVOICE_NOT_OPEN', { status: inv.status, reason: 'upgrade_expired' });
+      }
+    }
     return ok({ id: inv.id });
   }
   const settings = await billingSettings(tx);
   const due = addDays(now, settings.checkoutDueDays);
   const blocked = await issuanceRejection(tx, deps, now);
   if (blocked) return blocked;
-  const planRow = await planByCode(tx, body.planCode!);
+  const planRow = await planByCode(tx, body.planCode!, true);
   const plan = planRow ? planSnapshot(planRow, body.interval!) : null;
   if (!planRow || !plan) return rejected(404, 'PLAN_NOT_FOUND');
 
@@ -384,7 +398,7 @@ export async function changePlan(deps: BillingDeps, t: TenantContext, userId: st
     if (isOutcome(locked)) return locked;
     const sub = (await liveSubscription(tx, t.tenantId, true)) ?? (await incompleteSubscription(tx, t.tenantId, true));
     if (!sub) return rejected(409, 'INVALID_TRANSITION', { reason: 'no_subscription' });
-    const planRow = await planByCode(tx, body.planCode);
+    const planRow = await planByCode(tx, body.planCode, true);
     const plan = planRow ? planSnapshot(planRow, body.interval) : null;
     if (!planRow || !plan) return rejected(404, 'PLAN_NOT_FOUND');
     if (planRow.currency !== sub.currency) return rejected(409, 'INVALID_TRANSITION', { reason: 'currency' });
@@ -431,7 +445,7 @@ export async function changePlan(deps: BillingDeps, t: TenantContext, userId: st
           { kind: 'proration_charge', description: `Changement de formule au prorata — ${plan.name}`, unitPriceMinor: charge, periodStart: now, periodEnd: sub.current_period_end },
         ],
         now,
-        dueAt: addDays(now, settings.checkoutDueDays),
+        dueAt: new Date(Math.min(addDays(now, settings.checkoutDueDays).getTime(), sub.current_period_end.getTime())),
         periodStart: now,
         periodEnd: sub.current_period_end,
         plan,

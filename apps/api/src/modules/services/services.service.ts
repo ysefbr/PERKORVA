@@ -234,7 +234,7 @@ export function createService(db: Kysely<Database>, t: TenantContext, userId: st
       const facts = await tenantFacts(tx, t.tenantId);
       const status = body.status ?? 'active';
       if (status === 'active') {
-        const limited = await checkLimit(tx, t.tenantId, 'services_limit', await effectiveEntitlements(tx, t.tenantId, now), countActiveServices(tx, t.tenantId));
+        const limited = await checkLimit(tx, t.tenantId, 'services_limit', () => effectiveEntitlements(tx, t.tenantId, now), countActiveServices(tx, t.tenantId));
         if (limited) return limited;
       }
       if (body.sourceTemplateId) {
@@ -280,7 +280,7 @@ export function updateService(db: Kysely<Database>, t: TenantContext, userId: st
       const facts = await tenantFacts(tx, t.tenantId);
 
       if (body.status === 'active' && current.status === 'archived') {
-        const limited = await checkLimit(tx, t.tenantId, 'services_limit', await effectiveEntitlements(tx, t.tenantId, now), countActiveServices(tx, t.tenantId));
+        const limited = await checkLimit(tx, t.tenantId, 'services_limit', () => effectiveEntitlements(tx, t.tenantId, now), countActiveServices(tx, t.tenantId));
         if (limited) return limited;
       }
       // §11.4: the current program version's free-service reward must stay an active service.

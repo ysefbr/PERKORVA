@@ -209,16 +209,22 @@ export async function registerDevice(deps: WalletDeps, pass: ResolvedPass, devic
     const device = await tx
       .insertInto('wallet_devices')
       .values({ id: uuidv7(), device_library_id: deviceLibraryId, push_token: pushToken })
-      .onConflict((oc) => oc.column('device_library_id').doUpdateSet({ push_token: pushToken, last_registration_at: sql`now()` }))
+      .onConflict((oc) => oc.column('device_library_id').doUpdateSet({ last_registration_at: sql`now()` }))
       .returning('id')
       .executeTakeFirstOrThrow();
-    const inserted = await tx
-      .insertInto('wallet_registrations')
-      .values({ tenant_id: pass.tenant_id, pass_id: pass.pass_id, device_id: device.id })
-      .onConflict((oc) => oc.columns(['pass_id', 'device_id']).doNothing())
-      .returning('pass_id')
+    const existing = await tx
+      .selectFrom('wallet_registrations')
+      .select('pass_id')
+      .where('tenant_id', '=', pass.tenant_id)
+      .where('pass_id', '=', pass.pass_id)
+      .where('device_id', '=', device.id)
       .executeTakeFirst();
-    return inserted ? 201 : 200;
+    await tx
+      .insertInto('wallet_registrations')
+      .values({ tenant_id: pass.tenant_id, pass_id: pass.pass_id, device_id: device.id, push_token: pushToken })
+      .onConflict((oc) => oc.columns(['pass_id', 'device_id']).doUpdateSet({ push_token: pushToken }))
+      .execute();
+    return existing ? 200 : 201;
   });
 }
 

@@ -280,6 +280,7 @@ export async function runLifecycle(deps: BillingDeps, tenantId: string): Promise
     }
     const grace = addDays(now, (await billingSettings(tx)).graceDays);
     await setSub(tx, sub, { status: 'past_due', grace_ends_at: grace });
+    for (const u of await openInvoices(tx, tenantId, sub.id, 'upgrade')) await voidInvoice(tx, tenantId, u.id, 'period ended', now);
     await mustTransition(tx, { tenantId, to: 'past_due', graceEndsAt: grace, reason: 'renewal unpaid at period end', now, actor: { type: 'system' } });
     await audit(tx, tenantId, 'subscription.past_due', sub.id, { reason: 'renewal_unpaid' });
     await deps.jobs?.enqueue(tx, 'billing.notify', { tenantId, kind: 'past_due' });
@@ -311,12 +312,14 @@ export async function runLifecycle(deps: BillingDeps, tenantId: string): Promise
     return true;
   });
 
-  // lifecycle.cancelled_timeout: cancelled for N days → archived; customer credentials revoked.
+  // lifecycle.cancelled_timeout: cancelled for N days → archived; customer credentials revoked; incomplete subs/open invoices closed.
   await step('lifecycle.cancelled_timeout', async (tx, now) => {
     const t = await tx.selectFrom('tenants').select(['status', 'status_changed_at']).where('id', '=', tenantId).executeTakeFirstOrThrow();
     const s = await billingSettings(tx);
     if (t.status !== 'cancelled' || addDays(t.status_changed_at, s.cancelledReadonlyDays) > now) return false;
     await mustTransition(tx, { tenantId, to: 'archived', reason: 'cancelled period over', now, actor: { type: 'system' } });
+    await tx.updateTable('subscriptions').set({ status: 'expired' }).where('tenant_id', '=', tenantId).where('status', '=', 'incomplete').execute();
+    await tx.updateTable('invoices').set({ status: 'void', voided_at: now, void_reason: 'tenant archived' }).where('tenant_id', '=', tenantId).where('status', 'in', ['issued', 'uncollectible']).execute();
     const revoked = await tx
       .updateTable('customer_credentials')
       .set({ status: 'revoked', revoked_at: now, revoked_reason: 'tenant_archived' })
@@ -333,6 +336,8 @@ export async function runLifecycle(deps: BillingDeps, tenantId: string): Promise
     const s = await billingSettings(tx);
     if (t.status !== 'pending' || addDays(t.status_changed_at, s.pendingTimeoutDays) > now) return false;
     await mustTransition(tx, { tenantId, to: 'archived', reason: 'onboarding not completed', now, actor: { type: 'system' } });
+    await tx.updateTable('subscriptions').set({ status: 'expired' }).where('tenant_id', '=', tenantId).where('status', '=', 'incomplete').execute();
+    await tx.updateTable('invoices').set({ status: 'void', voided_at: now, void_reason: 'tenant archived' }).where('tenant_id', '=', tenantId).where('status', 'in', ['issued', 'uncollectible']).execute();
     return true;
   });
   return done;

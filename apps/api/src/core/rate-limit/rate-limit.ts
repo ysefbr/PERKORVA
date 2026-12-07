@@ -18,8 +18,11 @@ export const RULES = {
   loginPerIp: { name: 'login:ip', limit: 30, windowSeconds: 900 },
   registerPerIp: { name: 'register:ip', limit: 5, windowSeconds: 3600 },
   forgotPerIp: { name: 'forgot:ip', limit: 5, windowSeconds: 3600 },
+  resetPerIp: { name: 'reset:ip', limit: 10, windowSeconds: 3600 },
   resendPerEmail: { name: 'resend:email', limit: 3, windowSeconds: 3600 },
+  resendPerIp: { name: 'resend:ip', limit: 10, windowSeconds: 3600 },
   invitationPerIp: { name: 'invitation:ip', limit: 30, windowSeconds: 3600 },
+  publicLogoPerIp: { name: 'logo:ip', limit: 120, windowSeconds: 60 },
   /** §19.9: public self sign-up, 5 per hour per IP. */
   joinPerIp: { name: 'join:ip', limit: 5, windowSeconds: 3600 },
   /** P15.4: website contact form, 5 per hour and 20 per day per IP. */

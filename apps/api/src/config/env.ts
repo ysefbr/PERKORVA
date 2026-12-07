@@ -131,6 +131,8 @@ const objectStoreRules = (e: Record<string, unknown> & { OBJECT_STORE_PROVIDER: 
 const common = z.object({
   APP_ENV: z.enum(['development', 'test', 'staging', 'production']).default('development'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  /** Number of trusted reverse-proxy hops in front of Express (`app.set('trust proxy', N)`). */
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(1),
   /** Error tracking (§27.4); optional. The release is the commit SHA of the deployed image. */
   SENTRY_DSN: z.string().url().optional(),
   /** Connections per process to PostgreSQL (§27.2 sizing: replicas × pool ≤ the server's limit). */
@@ -254,6 +256,9 @@ export class EnvError extends Error {
 
 export function loadEnv<K extends ProcessKind>(kind: K, source: NodeJS.ProcessEnv = process.env): EnvFor<K> {
   const issues: string[] = [];
+  if (source.NODE_ENV === 'production' && !source.APP_ENV) {
+    issues.push('APP_ENV: required when NODE_ENV=production (refusing to default to development)');
+  }
   for (const name of forbidden[kind]) {
     if (source[name]) issues.push(`${name} must not be set for process kind "${kind}" (credential separation)`);
   }

@@ -6,6 +6,7 @@ import { clientIp, userAgent } from '../../core/auth/middleware.js';
 import { recordAudit } from '../../core/audit/audit.js';
 import type { EmailSender } from '../../core/email/email.js';
 import type { JobQueue } from '../../core/jobs/boss.js';
+import type { ObjectStore } from '../../core/storage/object-store.js';
 
 /** Shared pieces of the platform administration API (admin-api, lp_platform, plan §19.11, §24). */
 export type Tx = Transaction<Database>;
@@ -16,6 +17,7 @@ export interface PlatformDeps {
   /** Staff app base URL for links in support emails (invitations). */
   appUrl: string;
   jobs?: JobQueue;
+  store?: ObjectStore;
 }
 
 export interface Actor {

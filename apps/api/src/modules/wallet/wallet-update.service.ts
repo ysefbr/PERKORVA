@@ -242,7 +242,7 @@ export async function runPassJob(deps: WalletDeps, data: { tenantId: string; pas
         ? await tx
             .selectFrom('wallet_registrations as r')
             .innerJoin('wallet_devices as d', 'd.id', 'r.device_id')
-            .select(['d.id', 'd.push_token'])
+            .select(['d.id', sql<string>`coalesce(r.push_token, d.push_token)`.as('push_token')])
             .where('r.tenant_id', '=', tenantId)
             .where('r.pass_id', '=', passId)
             .orderBy('d.id')

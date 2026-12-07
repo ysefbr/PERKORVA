@@ -104,9 +104,24 @@ export async function purgeTenant(deps: PlatformDeps, actor: Actor, tenantId: st
   if (t.status !== 'archived' || t.purged_at || !allowedFrom || allowedFrom > new Date()) {
     return rejected(409, 'PURGE_NOT_ALLOWED', { status: t.status, purged: t.purged_at !== null, purgeAllowedFrom: allowedFrom });
   }
-  return withTenantTx(deps.db, pctx(tenantId, actor.userId), async (tx) => {
+  const exportKeys = (
+    await deps.db
+      .selectFrom('customer_exports')
+      .select('object_key')
+      .where('tenant_id', '=', tenantId)
+      .where('object_key', 'is not', null)
+      .execute()
+  )
+    .map((r) => r.object_key)
+    .filter((k): k is string => !!k);
+
+  const outcome = await withTenantTx(deps.db, pctx(tenantId, actor.userId), async (tx) => {
     const { rows } = await sql<{ counts: Record<string, number> }>`select purge_tenant_operational_data(${tenantId}::uuid, ${approvalId}::uuid, ${actor.userId}::uuid) as counts`.execute(tx);
     await platformAudit(tx, actor, { tenantId, action: 'platform.tenant_purged', targetType: 'tenant', targetId: tenantId, reason: a.reason, metadata: { approvalId, requestedBy: a.requested_by, approvedBy: a.approved_by, deleted: rows[0]?.counts ?? {} } });
     return ok({ tenantId, purged: true, deleted: rows[0]?.counts ?? {} }, 202);
   });
+  if (deps.store) {
+    await Promise.allSettled([deps.store.delete(`logos/${tenantId}/logo`), ...exportKeys.map((k) => deps.store!.delete(k))]);
+  }
+  return outcome;
 }

@@ -118,13 +118,13 @@ export class S3ObjectStore implements ObjectStore {
 
   async put(key: string, body: Buffer, contentType: string): Promise<void> {
     const { url, headers } = this.signedHeaders('PUT', key, body, { 'content-type': contentType });
-    const res = await fetch(url, { method: 'PUT', headers, body: new Uint8Array(body) });
+    const res = await fetch(url, { method: 'PUT', headers, body: new Uint8Array(body), signal: AbortSignal.timeout(10_000) });
     if (!res.ok) throw new Error(`S3 PUT ${key} failed: ${res.status} ${await res.text().catch(() => '')}`);
   }
 
   async get(key: string): Promise<Buffer | null> {
     const { url, headers } = this.signedHeaders('GET', key, Buffer.alloc(0));
-    const res = await fetch(url, { method: 'GET', headers });
+    const res = await fetch(url, { method: 'GET', headers, signal: AbortSignal.timeout(10_000) });
     if (res.status === 404) return null;
     if (!res.ok) throw new Error(`S3 GET ${key} failed: ${res.status} ${await res.text().catch(() => '')}`);
     return Buffer.from(await res.arrayBuffer());
@@ -132,7 +132,7 @@ export class S3ObjectStore implements ObjectStore {
 
   async delete(key: string): Promise<void> {
     const { url, headers } = this.signedHeaders('DELETE', key, Buffer.alloc(0));
-    const res = await fetch(url, { method: 'DELETE', headers });
+    const res = await fetch(url, { method: 'DELETE', headers, signal: AbortSignal.timeout(10_000) });
     if (res.status === 404) return;
     if (!res.ok) throw new Error(`S3 DELETE ${key} failed: ${res.status} ${await res.text().catch(() => '')}`);
   }

@@ -312,15 +312,13 @@ export async function resetPassword(
   input: { token: string; password: string },
   meta: RequestMeta,
 ): Promise<Outcome<null>> {
-  const passwordHash = await (async () => {
-    assertPasswordPolicy(input.password);
-    return hashPassword(input.password);
-  })();
+  assertPasswordPolicy(input.password);
   return withIdentityTx(deps.db, async (tx) => {
     const userId = await repo.consumeAuthToken(tx, input.token, 'password_reset');
     if (!userId) return rejected<null>(400, 'TOKEN_INVALID_OR_EXPIRED');
     const user = await repo.findUserById(tx, userId, true);
     if (user) assertPasswordPolicy(input.password, user.email);
+    const passwordHash = await hashPassword(input.password);
     await tx
       .updateTable('users')
       .set({ password_hash: passwordHash, password_changed_at: sql<Date>`now()`, failed_login_count: 0, locked_until: null })
@@ -342,6 +340,9 @@ export async function changePassword(
     const user = await repo.findUserById(tx, session.userId, true);
     if (!user || !(await verifyPassword(user.password_hash, input.currentPassword))) {
       return rejected<null>(401, 'INVALID_CREDENTIALS');
+    }
+    if (user.mfa_enabled_at !== null && !session.mfaVerifiedAt) {
+      return rejected<null>(401, 'REAUTH_REQUIRED');
     }
     assertPasswordPolicy(input.newPassword, user.email);
     await tx

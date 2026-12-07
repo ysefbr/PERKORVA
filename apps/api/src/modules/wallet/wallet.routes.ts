@@ -61,7 +61,7 @@ export function passkitRouter(deps: WalletDeps): Router {
     const { device, serial } = req.params as Record<string, string>;
     if (!passTypeOk(req) || !DEVICE.test(device!) || !SERIAL.test(serial!)) return void res.sendStatus(404);
     const pass = await passes.verifyApplePass(deps, serial!, req.header('authorization'));
-    if (!pass) return void res.sendStatus(401);
+    if (!pass || pass.status === 'revoked') return void res.sendStatus(401);
     const token = (req.body as { pushToken?: unknown } | undefined)?.pushToken;
     if (typeof token !== 'string' || !PUSH_TOKEN.test(token)) return void res.sendStatus(400);
     res.sendStatus(await passes.registerDevice(deps, pass, device!, token));

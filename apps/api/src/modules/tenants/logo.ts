@@ -6,6 +6,8 @@ import { recordAudit } from '../../core/audit/audit.js';
 import type { Database } from '../../core/db/schema.js';
 import { withTenantTx } from '../../core/db/tenant-tx.js';
 import { ProblemError, parseWith } from '../../core/http/problem.js';
+import { clientIp } from '../../core/auth/middleware.js';
+import { enforceRateLimit, RULES } from '../../core/rate-limit/rate-limit.js';
 import type { ObjectStore } from '../../core/storage/object-store.js';
 import { effectiveEntitlements, hasFeature, isOutcome, lockTenant, type TenantContext } from '../../core/tenancy/index.js';
 import { walletTenantChanged } from '../../core/events/wallet-signals.js';
@@ -112,16 +114,30 @@ export async function removeTenantLogo(
   });
 }
 
-const TenantIdParam = z.object({ tenantId: z.uuid() });
+const TenantIdParam = z.object({ tenantId: z.uuid().transform((s) => s.toLowerCase()) });
 
 /** GET /api/v1/public/logo/:tenantId — serves uploaded business logos from ObjectStore. */
-export function publicLogoRouter(store: ObjectStore): Router {
+export function publicLogoRouter(store: ObjectStore, db?: Kysely<Database>): Router {
   const r = Router();
   r.get('/:tenantId', async (req, res) => {
     const { tenantId } = parseWith(TenantIdParam, req.params);
+    if (db) {
+      await enforceRateLimit(db, RULES.publicLogoPerIp, clientIp(req) ?? 'unknown');
+      const tenant = await db
+        .selectFrom('tenants')
+        .select(['status', 'purged_at', 'branding'])
+        .where('id', '=', tenantId)
+        .executeTakeFirst();
+      if (!tenant || tenant.purged_at !== null || tenant.status === 'archived' || tenant.status === 'cancelled' || !tenant.branding.logoKey) {
+        res.setHeader('Cache-Control', 'public, max-age=60');
+        res.status(404).end();
+        return;
+      }
+    }
     const buf = await store.get(logoKeyFor(tenantId));
     const mime = buf ? sniffImageMime(buf) : null;
     if (!buf || !mime) {
+      res.setHeader('Cache-Control', 'public, max-age=60');
       res.status(404).end();
       return;
     }

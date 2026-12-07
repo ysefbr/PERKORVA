@@ -18,8 +18,13 @@ export const REDACT_PATHS = [
   '*.payload',
   '*.phone',
   '*.phoneE164',
+  'email',
   '*.email',
   '*.pushToken',
+  'otpauthUri',
+  '*.otpauthUri',
+  'recoveryCodes',
+  '*.recoveryCodes',
 ] as const;
 
 export function createLogger(level: string, base: Record<string, unknown> = {}): Logger {

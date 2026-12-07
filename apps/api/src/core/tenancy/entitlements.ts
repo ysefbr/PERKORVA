@@ -26,6 +26,7 @@ export async function effectiveEntitlements(tx: Transaction<Database>, tenantId:
     .select(['s.plan_id', 's.status', 's.entitlement_overrides', 's.overrides_expire_at', 'p.code'])
     .where('s.tenant_id', '=', tenantId)
     .where('s.status', 'in', LIVE)
+    .forShare('s')
     .executeTakeFirst();
   if (!sub) return { planCode: null, subscriptionStatus: null, values: {} };
 
@@ -56,11 +57,12 @@ export async function checkLimit(
   tx: Transaction<Database>,
   tenantId: string,
   key: LimitKey,
-  entitlements: EffectiveEntitlements,
+  entitlements: EffectiveEntitlements | (() => Promise<EffectiveEntitlements>),
   count: () => Promise<number>,
 ): Promise<Outcome<never> | null> {
   await lockLimit(tx, tenantId, key);
-  const limit = limitOf(entitlements, key);
+  const resolved = typeof entitlements === 'function' ? await entitlements() : entitlements;
+  const limit = limitOf(resolved, key);
   if (limit === null) return null;
   const current = await count();
   return current >= limit ? rejected(402, 'PLAN_LIMIT_REACHED', { key, limit, current }) : null;

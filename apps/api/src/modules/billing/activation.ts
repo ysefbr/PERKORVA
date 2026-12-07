@@ -60,10 +60,18 @@ export async function settlePayment(
   if (['succeeded', 'refunded', 'partially_refunded'].includes(payment.status)) return 'already_settled';
   if (payment.status === 'needs_review') return 'needs_review';
 
+  const snap = snapshotOf(invoice.billing_snapshot);
   const open = Number(invoice.total_minor) - Number(invoice.amount_paid_minor);
   const mismatch: string[] = [];
   if (!['issued', 'uncollectible'].includes(invoice.status)) mismatch.push(`invoice_${invoice.status}`);
+  if (tenant.status === 'archived') mismatch.push('tenant_archived');
   if (sub.status === 'cancelled' || sub.status === 'expired') mismatch.push(`subscription_${sub.status}`);
+  if (
+    snap.kind === 'upgrade' &&
+    (sub.status !== 'active' || (invoice.period_end && invoice.period_end.getTime() !== sub.current_period_end.getTime()))
+  ) {
+    mismatch.push('upgrade_stale_or_inactive');
+  }
   if (input.observed.currency !== invoice.currency || payment.currency !== invoice.currency) mismatch.push('currency');
   if (input.observed.amountMinor !== Number(payment.amount_minor) || input.observed.amountMinor !== open) mismatch.push('amount');
   if (mismatch.length) {
@@ -100,7 +108,6 @@ export async function settlePayment(
     .execute();
 
   // Subscription effect by document kind (§15.9).
-  const snap = snapshotOf(invoice.billing_snapshot);
   const plan = snap.plan;
   const planFields = plan ? { plan_id: plan.id, billing_interval: plan.interval, price_minor: plan.priceMinor } : {};
   const clearsPending = plan && sub.pending_plan_id === plan.id && sub.pending_interval === plan.interval ? { pending_plan_id: null, pending_interval: null } : {};
@@ -120,6 +127,7 @@ export async function settlePayment(
       .where('id', '=', sub.id)
       .where('tenant_id', '=', tenantId)
       .execute();
+    for (const u of await openInvoices(tx, tenantId, sub.id, 'upgrade')) await voidInvoice(tx, tenantId, u.id, 'renewal settled', now);
   } else if (snap.kind === 'upgrade') {
     await tx.updateTable('subscriptions').set({ ...planFields, pending_plan_id: null, pending_interval: null }).where('id', '=', sub.id).where('tenant_id', '=', tenantId).execute();
     // A renewal already issued at the old price is voided; the renewal job reissues it at the new price.

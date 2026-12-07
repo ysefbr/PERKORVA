@@ -3,6 +3,7 @@ import { ENTITLEMENT_KEYS, rejected, type EntitlementKey, type LimitKey, type Ou
 import type { Database } from '../../core/db/schema.js';
 import type { EffectiveEntitlements, EntitlementValues } from '../../core/tenancy/entitlements.js';
 import { limitOf } from '../../core/tenancy/entitlements.js';
+import { lockLimit } from '../../core/tenancy/locks.js';
 import { countActiveBranches } from '../branches/branches.service.js';
 import { countActiveCustomers } from '../customers/customers.service.js';
 import { countActiveServices } from '../services/services.service.js';
@@ -60,6 +61,7 @@ export async function planEntitlements(
  * cannot slip in between the check and the change.
  */
 export async function checkDowngrade(tx: Tx, tenantId: string, target: EffectiveEntitlements): Promise<Outcome<never> | null> {
+  for (const key of [...LIMIT_KEYS].sort()) await lockLimit(tx, tenantId, key);
   const usage = await currentUsage(tx, tenantId);
   for (const key of LIMIT_KEYS) {
     const limit = limitOf(target, key);

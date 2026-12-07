@@ -93,7 +93,7 @@ export function platformAdminRouter(deps: PlatformDeps): Router {
     const body = parseWith(z.strictObject({ action: z.literal('tenant_purge'), targetTenantId: z.uuid(), reason: z.string().trim().min(10).max(500) }), req.body);
     sendOutcome(res, await approvals.requestApproval(deps, actorOf(req), body));
   });
-  r.post('/approvals/:id/approve', perm(db, 'platform:approvals'), async (req, res) => sendOutcome(res, await approvals.decide(deps, actorOf(req), parseWith(Id, req.params).id, 'approve')));
+  r.post('/approvals/:id/approve', perm(db, 'platform:approvals'), requireRecentReauth(), async (req, res) => sendOutcome(res, await approvals.decide(deps, actorOf(req), parseWith(Id, req.params).id, 'approve')));
   r.post('/approvals/:id/reject', perm(db, 'platform:approvals'), async (req, res) => sendOutcome(res, await approvals.decide(deps, actorOf(req), parseWith(Id, req.params).id, 'reject')));
   r.post('/tenants/:id/purge', perm(db, 'platform:tenants:purge'), requireRecentReauth(), async (req, res) => {
     const { approvalId } = parseWith(z.strictObject({ approvalId: z.uuid() }), req.body);

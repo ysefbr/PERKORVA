@@ -37,6 +37,7 @@ export function tenantAuthRouter(deps: AuthDeps): Router {
 
   r.post('/verify-email/resend', async (req, res) => {
     const { email } = parseWith(s.EmailBody, req.body);
+    await enforceRateLimit(deps.db, RULES.resendPerIp, clientIp(req) ?? 'unknown');
     await enforceRateLimit(deps.db, RULES.resendPerEmail, email);
     sendOutcome(res, await service.resendVerification(deps, email));
   });
@@ -67,6 +68,7 @@ export function tenantAuthRouter(deps: AuthDeps): Router {
   });
 
   r.post('/password/reset', async (req, res) => {
+    await enforceRateLimit(deps.db, RULES.resetPerIp, clientIp(req) ?? 'unknown');
     sendOutcome(res, await service.resetPassword(deps, parseWith(s.ResetPasswordBody, req.body), meta(req)));
   });
 
@@ -74,7 +76,7 @@ export function tenantAuthRouter(deps: AuthDeps): Router {
     sendOutcome(res, await service.mfaSetup(deps, req.session!));
   });
 
-  r.post('/mfa/enable', requireSession, async (req, res) => {
+  r.post('/mfa/enable', requireSession, requireRecentReauth(), async (req, res) => {
     sendOutcome(res, await service.mfaEnable(deps, req.session!, parseWith(s.MfaEnableBody, req.body), meta(req)));
   });
 
@@ -100,7 +102,7 @@ export function meRouter(deps: AuthDeps): Router {
   r.patch('/', requireSession, async (req, res) => {
     sendOutcome(res, await service.updateProfile(deps, req.session!, parseWith(s.UpdateMeBody, req.body)));
   });
-  r.post('/password', requireSession, async (req, res) => {
+  r.post('/password', requireSession, requireRecentReauth(), async (req, res) => {
     sendOutcome(res, await service.changePassword(deps, req.session!, parseWith(s.ChangePasswordBody, req.body)));
   });
   return r;

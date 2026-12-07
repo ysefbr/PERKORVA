@@ -47,16 +47,18 @@ export interface AppDeps {
   metrics?: HttpMetrics;
   /** Public website contact form (P15.4, tenant surface). */
   contact?: Omit<ContactDeps, 'db' | 'email'>;
+  /** Number of trusted reverse-proxy hops (`trust proxy`). */
+  trustProxyHops?: number;
 }
 
 /**
  * Builds the HTTP app for one surface (plan §3.1, §3.3, §4). SURFACE=tenant serves api.DOMAIN;
  * SURFACE=platform serves admin-api.DOMAIN and mounts ONLY /api/v1/platform/*.
  */
-export function buildApp({ surface, logger, ping, auth, customers, billing, platform, wallet, metrics, contact }: AppDeps): Express {
+export function buildApp({ surface, logger, ping, auth, customers, billing, platform, wallet, metrics, contact, trustProxyHops }: AppDeps): Express {
   const app = express();
   app.disable('x-powered-by');
-  app.set('trust proxy', 1);
+  app.set('trust proxy', trustProxyHops ?? 1);
 
   app.use(requestContext(logger, metrics));
   app.use(
@@ -101,7 +103,7 @@ export function buildApp({ surface, logger, ping, auth, customers, billing, plat
     }
     if (customerDeps) {
       app.use('/api/v1/public/join', publicJoinRouter(customerDeps));
-      app.use('/api/v1/public/logo', publicLogoRouter(customerDeps.store));
+      app.use('/api/v1/public/logo', publicLogoRouter(customerDeps.store, auth.db));
     }
     if (surface === 'tenant' && contact) app.use('/api/v1/public/contact', publicContactRouter({ ...contact, db: auth.db, email: auth.email }));
     // Session-cookie surfaces: credentialed CORS for one origin, exact-Origin guard, session loading.

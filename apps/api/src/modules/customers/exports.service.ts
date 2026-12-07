@@ -20,6 +20,13 @@ export async function requestExport(deps: CustomerDeps, t: TenantContext, userId
     const locked = await lockTenant(tx, t.tenantId, 'read');
     if (isOutcome(locked)) return locked;
     if (!hasFeature(await effectiveEntitlements(tx, t.tenantId, now), 'export')) return rejected(402, 'FEATURE_NOT_IN_PLAN', { feature: 'export' });
+    const pending = await tx
+      .selectFrom('customer_exports')
+      .select('id')
+      .where('tenant_id', '=', t.tenantId)
+      .where('status', 'in', ['queued', 'running'])
+      .execute();
+    if (pending.length >= 2) return rejected(429, 'RATE_LIMITED', { reason: 'exports_in_progress' });
     const id = uuidv7();
     await tx
       .insertInto('customer_exports')

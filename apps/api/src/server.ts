@@ -43,7 +43,7 @@ function boot() {
       apiUrl: '',
       logger,
     };
-    const platform = { appUrl: env.PUBLIC_APP_URL, jobs: billing.jobs };
+    const platform = { appUrl: env.PUBLIC_APP_URL, jobs: billing.jobs, store };
     // Status changes (suspend, cancel, archive) update or revoke wallet passes (§18.5).
     setWalletSignalQueue(billing.jobs);
     return { env, logger, handle, auth: { db: handle.db, config, email: emailSenderFromEnv(env, logger) }, billing, platform };
@@ -97,6 +97,7 @@ const app = buildApp({
   logger,
   metrics,
   auth,
+  trustProxyHops: env.TRUST_PROXY_HOPS,
   ...('customers' in booted ? { customers: booted.customers } : {}),
   ...('wallet' in booted ? { wallet: booted.wallet } : {}),
   ...('contact' in booted ? { contact: booted.contact } : {}),

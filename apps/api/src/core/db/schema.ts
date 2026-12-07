@@ -916,6 +916,7 @@ export interface WalletRegistrationsTable {
   tenant_id: string;
   pass_id: string;
   device_id: string;
+  push_token: string | null;
   created_at: Generated<Date>;
 }
 

@@ -85,6 +85,11 @@ export async function updateTenant(
     }
 
     const current = await tx.selectFrom('tenants').selectAll().where('id', '=', t.tenantId).executeTakeFirstOrThrow();
+    if (body.phone === null && (current.status === 'pending' || current.status === 'trial')) {
+      throw new ProblemError('VALIDATION_FAILED', undefined, {}, [
+        { path: 'phone', code: 'required', message: 'phone cannot be cleared before or during trial' },
+      ]);
+    }
     const set: Record<string, unknown> = {};
     for (const [key, column] of Object.entries(COLUMN) as [keyof typeof COLUMN, keyof TenantRow][]) {
       if (body[key] !== undefined) set[column] = body[key];

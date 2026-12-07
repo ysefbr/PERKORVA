@@ -13,6 +13,14 @@ import { readSettings } from '../tenants/index.js';
 type Tx = Parameters<Parameters<typeof withTenantTx>[2]>[0];
 const ctxOf = (t: TenantContext, userId: string) => ({ tenantId: t.tenantId, userId, actorType: 'user' as const });
 const n = (v: unknown) => Number(v ?? 0);
+const visitBranchScope = (t: TenantContext, alias: '' | 'v' = '') =>
+  t.branchIds.length > 0
+    ? alias === 'v'
+      ? sql`and v.branch_id = any(${t.branchIds}::uuid[])`
+      : sql`and branch_id = any(${t.branchIds}::uuid[])`
+    : sql``;
+const branchTableScope = (t: TenantContext) =>
+  t.branchIds.length > 0 ? sql`and b.id = any(${t.branchIds}::uuid[])` : sql``;
 
 async function tenantFacts(tx: Tx, tenantId: string) {
   const t = await tx.selectFrom('tenants').select(['timezone', 'settings', 'currency']).where('id', '=', tenantId).executeTakeFirstOrThrow();
@@ -39,18 +47,18 @@ export function overview(db: Kysely<Database>, t: TenantContext, userId: string)
       select
         (select count(*) from customers where tenant_id = ${tid} and status <> 'anonymized') as customers,
         (select count(*) from customers where tenant_id = ${tid} and status <> 'anonymized' and created_at >= now() - interval '30 days') as new_customers_30d,
-        (select count(distinct customer_id) from visits where tenant_id = ${tid} and status = 'confirmed' and occurred_at >= now() - interval '60 days') as active_customers,
-        (select count(*) from visits where tenant_id = ${tid} and status = 'confirmed' and occurred_at >= ${startOfDay(f.tz)}) as visits_today,
-        (select count(*) from visits where tenant_id = ${tid} and status = 'confirmed' and occurred_at >= ${startOfDay(f.tz, 7)} and occurred_at < ${startOfDay(f.tz, 6)}) as visits_same_day_last_week,
-        (select count(*) from visits where tenant_id = ${tid} and status = 'confirmed' and occurred_at >= ${startOfMonth(f.tz)}) as visits_month,
+        (select count(distinct customer_id) from visits where tenant_id = ${tid} and status = 'confirmed' and occurred_at >= now() - interval '60 days' ${visitBranchScope(t)}) as active_customers,
+        (select count(*) from visits where tenant_id = ${tid} and status = 'confirmed' and occurred_at >= ${startOfDay(f.tz)} ${visitBranchScope(t)}) as visits_today,
+        (select count(*) from visits where tenant_id = ${tid} and status = 'confirmed' and occurred_at >= ${startOfDay(f.tz, 7)} and occurred_at < ${startOfDay(f.tz, 6)} ${visitBranchScope(t)}) as visits_same_day_last_week,
+        (select count(*) from visits where tenant_id = ${tid} and status = 'confirmed' and occurred_at >= ${startOfMonth(f.tz)} ${visitBranchScope(t)}) as visits_month,
         (select coalesce(sum(points), 0) from loyalty_ledger_entries where tenant_id = ${tid} and entry_type = 'visit_earn' and effective_at >= ${startOfMonth(f.tz)}) as points_month,
         (select count(*) from rewards where tenant_id = ${tid} and status = 'available') as rewards_available,
         (select count(*) from rewards where tenant_id = ${tid} and status = 'redeemed' and redeemed_at >= now() - interval '30 days') as rewards_redeemed_30d,
         (select count(*) from rewards where tenant_id = ${tid} and status = 'available' and expires_at is not null and expires_at <= now() + interval '7 days') as rewards_expiring_7d,
-        (select count(*) from visits where tenant_id = ${tid} and review_status = 'pending') as pending_reviews,
+        (select count(*) from visits where tenant_id = ${tid} and review_status = 'pending' ${visitBranchScope(t)}) as pending_reviews,
         (select count(*) from customers where tenant_id = ${tid} and status = 'active'
            and coalesce(last_visit_at, created_at) < now() - make_interval(days => ${f.settings.inactiveCustomerDays})) as inactive_customers,
-        (select count(*) from visits where tenant_id = ${tid} and void_effect = 'written_off_settled' and voided_at >= ${startOfMonth(f.tz)}) as write_offs_month`.execute(tx);
+        (select count(*) from visits where tenant_id = ${tid} and void_effect = 'written_off_settled' and voided_at >= ${startOfMonth(f.tz)} ${visitBranchScope(t)}) as write_offs_month`.execute(tx);
     const r = rows[0]!;
     let retention90d: number | null = null;
     if (advanced) {
@@ -92,6 +100,9 @@ const GRANULARITY = { day: sql`'day'`, week: sql`'week'`, month: sql`'month'` } 
 /** GET /t/{slug}/analytics/visits: confirmed visits and points per day/week/month (business time). */
 export function visitSeries(db: Kysely<Database>, t: TenantContext, userId: string, q: { from: Date; to: Date; granularity: 'day' | 'week' | 'month'; branchId?: string | undefined }) {
   return withTenantTx(db, ctxOf(t, userId), async (tx) => {
+    if (q.branchId && t.branchIds.length > 0 && !t.branchIds.includes(q.branchId)) {
+      return rejected(403, 'BRANCH_NOT_ALLOWED', { branchId: q.branchId });
+    }
     const f = await tenantFacts(tx, t.tenantId);
     if (q.to.getTime() - q.from.getTime() > 400 * 86_400_000) return rejected(400, 'VALIDATION_FAILED', { errors: [{ path: 'to', code: 'range', message: 'at most 400 days' }] });
     const g = GRANULARITY[q.granularity];
@@ -101,6 +112,7 @@ export function visitSeries(db: Kysely<Database>, t: TenantContext, userId: stri
         select date_trunc(${g}, v.occurred_at at time zone ${f.tz}) as bucket, count(*) as visits, sum(v.points) as points
         from visits v
         where v.tenant_id = ${t.tenantId} and v.status = 'confirmed' and v.occurred_at >= ${q.from} and v.occurred_at < ${q.to}
+          ${visitBranchScope(t, 'v')}
           ${q.branchId ? sql`and v.branch_id = ${q.branchId}` : sql``}
         group by 1),
       buckets as (
@@ -110,7 +122,7 @@ export function visitSeries(db: Kysely<Database>, t: TenantContext, userId: stri
       from buckets b left join agg a on a.bucket = b.bucket
       order by b.bucket`.execute(tx);
     const tid = t.tenantId;
-    const branchFilter = q.branchId ? sql`and v.branch_id = ${q.branchId}` : sql``;
+    const branchFilter = sql`${visitBranchScope(t, 'v')} ${q.branchId ? sql`and v.branch_id = ${q.branchId}` : sql``}`;
     const [adj, byBranch, byService] = await Promise.all([
       sql<{ given: string; removed: string }>`
         select coalesce(sum(points) filter (where points > 0), 0) as given, coalesce(-sum(points) filter (where points < 0), 0) as removed
@@ -118,7 +130,7 @@ export function visitSeries(db: Kysely<Database>, t: TenantContext, userId: stri
       sql<{ id: string; name: string; visits: string }>`
         select b.id, b.name, count(v.id) as visits from branches b
         left join visits v on v.tenant_id = b.tenant_id and v.branch_id = b.id and v.status = 'confirmed' and v.occurred_at >= ${q.from} and v.occurred_at < ${q.to}
-        where b.tenant_id = ${tid} group by b.id, b.name order by count(v.id) desc, b.name`.execute(tx),
+        where b.tenant_id = ${tid} ${branchTableScope(t)} group by b.id, b.name order by count(v.id) desc, b.name`.execute(tx),
       sql<{ id: string; name: string; visits: string; quantity: string }>`
         -- (visit_id, service_id) is the key of visit_services: one row = one visit with that service.
         select s.id, s.name, x.visits, x.quantity from (
@@ -206,10 +218,10 @@ export function staffStats(db: Kysely<Database>, t: TenantContext, userId: strin
     const tid = t.tenantId;
     const { rows: members } = await sql<{ id: string; name: string; visits: string; voids: string; redemptions: string; overrides: string }>`
       select m.membership_id as id, m.display_name as name,
-        (select count(*) from visits v where v.tenant_id = ${tid} and v.recorded_by_membership_id = m.membership_id and v.occurred_at >= ${q.from} and v.occurred_at < ${q.to}) as visits,
-        (select count(*) from visits v where v.tenant_id = ${tid} and v.voided_by_membership_id = m.membership_id and v.voided_at >= ${q.from} and v.voided_at < ${q.to}) as voids,
+        (select count(*) from visits v where v.tenant_id = ${tid} and v.recorded_by_membership_id = m.membership_id ${visitBranchScope(t, 'v')} and v.occurred_at >= ${q.from} and v.occurred_at < ${q.to}) as visits,
+        (select count(*) from visits v where v.tenant_id = ${tid} and v.voided_by_membership_id = m.membership_id ${visitBranchScope(t, 'v')} and v.voided_at >= ${q.from} and v.voided_at < ${q.to}) as voids,
         (select count(*) from rewards r where r.tenant_id = ${tid} and r.redeemed_by_membership_id = m.membership_id and r.redeemed_at >= ${q.from} and r.redeemed_at < ${q.to}) as redemptions,
-        (select count(*) from visits v where v.tenant_id = ${tid} and v.recorded_by_membership_id = m.membership_id and v.amount_source = 'override' and v.occurred_at >= ${q.from} and v.occurred_at < ${q.to}) as overrides
+        (select count(*) from visits v where v.tenant_id = ${tid} and v.recorded_by_membership_id = m.membership_id ${visitBranchScope(t, 'v')} and v.amount_source = 'override' and v.occurred_at >= ${q.from} and v.occurred_at < ${q.to}) as overrides
       from v_member_profiles m where m.tenant_id = ${tid} and m.status <> 'removed' order by m.display_name`.execute(tx);
     const { rows: roster } = await sql<{ id: string; name: string; visits: string }>`
       select s.id, s.display_name as name,
@@ -229,7 +241,7 @@ export function writeOffs(db: Kysely<Database>, t: TenantContext, userId: string
     const { rows } = await sql<{ id: string; occurred_at: Date; voided_at: Date; points: number; void_reason: string; customer_id: string; first_name: string; last_name: string | null }>`
       select v.id, v.occurred_at, v.voided_at, v.points, v.void_reason, c.id as customer_id, c.first_name, c.last_name
       from visits v join customers c on c.tenant_id = v.tenant_id and c.id = v.customer_id
-      where v.tenant_id = ${t.tenantId} and v.void_effect = 'written_off_settled'
+      where v.tenant_id = ${t.tenantId} and v.void_effect = 'written_off_settled' ${visitBranchScope(t, 'v')}
         and date_trunc('month', v.voided_at at time zone ${f.tz}) = to_date(${month}, 'YYYY-MM')
       order by v.voided_at desc`.execute(tx);
     return ok({
@@ -262,12 +274,12 @@ export function spendStats(db: Kysely<Database>, t: TenantContext, userId: strin
     const { rows } = await sql<{ visits: string; customers: string; amount: string; eligible: string }>`
       select count(*) as visits, count(distinct customer_id) as customers,
              coalesce(sum(amount_minor), 0) as amount, coalesce(sum(eligible_amount_minor), 0) as eligible
-      from visits where tenant_id = ${tid} and status = 'confirmed' and occurred_at >= ${q.from} and occurred_at < ${q.to}
+      from visits where tenant_id = ${tid} and status = 'confirmed' ${visitBranchScope(t)} and occurred_at >= ${q.from} and occurred_at < ${q.to}
         and (amount_minor is not null or eligible_amount_minor is not null)`.execute(tx);
     const { rows: branches } = await sql<{ id: string; name: string; visits: string; amount: string }>`
       select b.id, b.name, count(v.id) as visits, coalesce(sum(coalesce(v.amount_minor, v.eligible_amount_minor)), 0) as amount
       from branches b join visits v on v.tenant_id = b.tenant_id and v.branch_id = b.id
-      where b.tenant_id = ${tid} and v.status = 'confirmed' and v.occurred_at >= ${q.from} and v.occurred_at < ${q.to}
+      where b.tenant_id = ${tid} ${branchTableScope(t)} and v.status = 'confirmed' and v.occurred_at >= ${q.from} and v.occurred_at < ${q.to}
         and (v.amount_minor is not null or v.eligible_amount_minor is not null)
       group by b.id, b.name order by 4 desc`.execute(tx);
     const r = rows[0]!;
@@ -276,7 +288,7 @@ export function spendStats(db: Kysely<Database>, t: TenantContext, userId: strin
     // The amount paid when entered, otherwise the eligible amount (per-amount programs).
     const { rows: tot } = await sql<{ spend: string }>`
       select coalesce(sum(coalesce(amount_minor, eligible_amount_minor)), 0) as spend from visits
-      where tenant_id = ${tid} and status = 'confirmed' and occurred_at >= ${q.from} and occurred_at < ${q.to}`.execute(tx);
+      where tenant_id = ${tid} and status = 'confirmed' ${visitBranchScope(t)} and occurred_at >= ${q.from} and occurred_at < ${q.to}`.execute(tx);
     const spend = n(tot[0]!.spend);
     return ok({
       currency: f.currency,
@@ -304,15 +316,15 @@ export function reviewStats(db: Kysely<Database>, t: TenantContext, userId: stri
       sql<{ flag: string; count: string; old: string }>`
         select f.flag, count(*) as count, count(*) filter (where v.occurred_at <= now() - interval '7 days') as old
         from visits v cross join lateral unnest(v.review_flags) as f(flag)
-        where v.tenant_id = ${tid} and v.review_status = 'pending' group by f.flag`.execute(tx),
+        where v.tenant_id = ${tid} and v.review_status = 'pending' ${visitBranchScope(t, 'v')} group by f.flag`.execute(tx),
       sql<{ reviewed: string; median_hours: string | null }>`
         select count(*) as reviewed,
                percentile_cont(0.5) within group (order by extract(epoch from reviewed_at - occurred_at) / 3600) as median_hours
-        from visits where tenant_id = ${tid} and reviewed_at is not null and reviewed_at >= ${q.from} and reviewed_at < ${q.to}`.execute(tx),
+        from visits where tenant_id = ${tid} ${visitBranchScope(t)} and reviewed_at is not null and reviewed_at >= ${q.from} and reviewed_at < ${q.to}`.execute(tx),
     ]);
     const totals = await sql<{ total: string; old: string }>`
       select count(*) as total, count(*) filter (where occurred_at <= now() - interval '7 days') as old
-      from visits where tenant_id = ${tid} and review_status = 'pending'`.execute(tx);
+      from visits where tenant_id = ${tid} and review_status = 'pending' ${visitBranchScope(t)}`.execute(tx);
     let overrides: null | { total: number; increased: number; decreased: number; flaggedAmountRate: number | null; byMember: { id: string; name: string; increased: number; decreased: number }[] } = null;
     if (advanced) {
       const { rows: o } = await sql<{ id: string | null; name: string | null; increased: string; decreased: string }>`

@@ -76,6 +76,11 @@ describe('loadEnv — credential separation (plan §3.1, §5.9, §27.3)', () => 
     expect(() => loadEnv('api-tenant', { ...tenantEnv, SURFACE: 'platform' })).toThrow(EnvError);
   });
 
+  it('refuses to default APP_ENV to development when NODE_ENV=production', () => {
+    expect(() => loadEnv('api-tenant', { ...tenantEnv, NODE_ENV: 'production' })).toThrow(/APP_ENV: required when NODE_ENV=production/);
+    expect(loadEnv('api-tenant', { ...tenantEnv, NODE_ENV: 'production', APP_ENV: 'production', TURNSTILE_SECRET_KEY: 's' }).TRUST_PROXY_HOPS).toBe(1);
+  });
+
   it('requires an exact origin (no path, no trailing slash) and 32-byte secrets', () => {
     expect(() => loadEnv('api-tenant', { ...tenantEnv, APP_ORIGIN: 'https://app.example.com/' })).toThrow(/APP_ORIGIN/);
     expect(() => loadEnv('api-tenant', { ...tenantEnv, CSRF_SECRET: Buffer.alloc(16).toString('base64') })).toThrow(

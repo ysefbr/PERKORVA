@@ -1,5 +1,5 @@
 import type { RequestHandler } from 'express';
-import type { Transaction } from 'kysely';
+import { sql, type Transaction } from 'kysely';
 import { ok, rejected, type ErrorCode, type Outcome, type RejectStatus } from '@lp/contracts';
 import { canonicalHash } from '../crypto/canonical.js';
 import type { Database } from '../db/schema.js';
@@ -52,6 +52,12 @@ type Stored = { code?: ErrorCode; detail?: Record<string, unknown>; body?: unkno
  */
 export async function idempotent<T>(tx: Transaction<Database>, claim: IdempotencyClaim, run: () => Promise<Outcome<T>>): Promise<Outcome<T>> {
   const requestHash = canonicalHash(claim.request);
+  await tx
+    .deleteFrom('idempotency_keys')
+    .where('tenant_id', '=', claim.tenantId)
+    .where('key', '=', claim.key)
+    .where('expires_at', '<=', sql<Date>`now()`)
+    .execute();
   const inserted = await tx
     .insertInto('idempotency_keys')
     .values({

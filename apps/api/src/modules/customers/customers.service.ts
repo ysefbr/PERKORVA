@@ -445,6 +445,12 @@ export function anonymizeCustomer(deps: CustomerDeps, t: TenantContext, userId: 
     await revokeCustomerPasses(tx, t.tenantId, id, 'customer_anonymized', now); // §18.5
     // §13.6: clear notification destinations; queued messages become undeliverable (no consent).
     await tx.updateTable('notifications').set({ destination_hash: null }).where('tenant_id', '=', t.tenantId).where('customer_id', '=', id).execute();
+    await tx
+      .deleteFrom('idempotency_keys')
+      .where('tenant_id', '=', t.tenantId)
+      .where('endpoint', '=', 'POST /t/{slug}/customers')
+      .where(sql<boolean>`response_body->'body'->'customer'->>'id' = ${id}`)
+      .execute();
     await recordAudit(tx, { tenantId: t.tenantId, actorType: 'user', actorUserId: userId, actorMembershipId: t.membershipId, action: 'customer.anonymized', targetType: 'customer', targetId: id, ...meta });
     return ok({ customer: customerView(row) });
   });
