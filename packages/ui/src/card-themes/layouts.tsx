@@ -194,6 +194,17 @@ export const LAYOUTS: Record<LayoutId, Layout> = {
     code: 'pill',
     bar: 'rounded-full',
   },
+  'hang-tag': {
+    frame: 'lp-hang-tag rounded-lg',
+    align: 'start',
+    title: `${SERIF} text-xl font-semibold leading-tight`,
+    identity: 'pe-10',
+    logo: 'rounded-full border',
+    logoStyle: (t) => ({ borderColor: t.labelColor, color: t.labelColor }),
+    stampSize: 'size-7',
+    code: 'rule',
+    bar: 'rounded-full',
+  },
 };
 
 export const layoutOf = (theme: ResolvedCardTheme): LayoutId => theme.layout;
@@ -235,6 +246,8 @@ function LayoutSurface({ theme }: { theme: ResolvedCardTheme }) {
           <rect width="100%" height="100%" filter={`url(#grain-${uid})`} />
         </svg>
       );
+    case 'hang-tag':
+      return <TagEyelet theme={theme} />;
     case 'chalkboard':
       return (
         <div
@@ -282,6 +295,22 @@ function LayoutSurface({ theme }: { theme: ResolvedCardTheme }) {
 }
 
 /** Stone chips on a jittered grid, so they spread evenly like real terrazzo rather than clumping. */
+/** Hang-tag eyelet: a reinforced ring around the punched hole (a mask on the frame) and a short loop of string. */
+function TagEyelet({ theme }: { theme: ResolvedCardTheme }) {
+  return (
+    <>
+      <svg viewBox="0 0 40 40" className="pointer-events-none absolute top-0 size-10 rtl:-scale-x-100" style={{ insetInlineEnd: 0 }} aria-hidden="true">
+        <path d="M13 27 C18 18, 26 22, 38 12" fill="none" stroke={theme.foregroundColor} strokeOpacity="0.55" strokeWidth="1.4" strokeLinecap="round" />
+      </svg>
+      <span
+        className="pointer-events-none absolute size-[1.15rem] rounded-full border-[2.5px]"
+        style={{ insetInlineEnd: '1.175rem', top: '1.175rem', borderColor: `color-mix(in srgb, ${theme.labelColor} 70%, #FFFFFF)` }}
+        aria-hidden="true"
+      />
+    </>
+  );
+}
+
 export function TerrazzoChips({ theme, cols, rows }: { theme: ResolvedCardTheme; cols: number; rows: number }) {
   const palette = [theme.labelColor, `color-mix(in srgb, ${theme.foregroundColor} 70%, ${theme.primaryColor})`, '#B8694A', `color-mix(in srgb, ${theme.labelColor} 35%, #FFFFFF)`, '#FFFFFF'];
   const shapes = ['polygon(10% 20%, 90% 0, 100% 70%, 30% 100%)', 'polygon(0 40%, 60% 0, 100% 55%, 45% 100%)', 'polygon(20% 0, 100% 30%, 80% 100%, 0 75%)'];
@@ -592,6 +621,14 @@ function LayoutDivider({ theme, body, compact = false }: { theme: ResolvedCardTh
         />
       );
 
+    case 'hang-tag':
+      return (
+        <div className="relative z-10 mx-5 space-y-[3px]" aria-hidden="true">
+          <div className="h-px" style={{ backgroundColor: `color-mix(in srgb, ${ink} 30%, transparent)` }} />
+          <div className="h-px" style={{ backgroundColor: `color-mix(in srgb, ${accent} 60%, transparent)` }} />
+        </div>
+      );
+
     case 'sticker':
       return <div className="relative z-10 mx-5 border-t-[3px] border-dotted" style={{ borderColor: `color-mix(in srgb, ${ink} 35%, transparent)` }} aria-hidden="true" />;
   }
@@ -658,6 +695,10 @@ export function QrDock({ theme, body, children }: { theme: ResolvedCardTheme; bo
       break;
     case 'sticker':
       frame = 'rounded-[1.6rem] bg-white shadow-sm';
+      break;
+    case 'hang-tag':
+      frame = 'rounded-md border';
+      style = { borderColor: `color-mix(in srgb, ${ink} 28%, transparent)` };
       break;
   }
   const inner = id === 'deco-arch' ? 'rounded-md' : frame.includes('rounded-none') ? 'rounded-none' : 'rounded-lg';

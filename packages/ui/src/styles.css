@@ -111,6 +111,17 @@ html[data-theme="dark"] body {
   -webkit-mask-image: none;
   mask-image: none;
 }
+/* Hang-tag layout: clipped top corner and a punched eyelet at the inline end. */
+.lp-hang-tag {
+  clip-path: polygon(0 0, calc(100% - 2.25rem) 0, 100% 2.25rem, 100% 100%, 0 100%);
+  -webkit-mask: radial-gradient(circle at calc(100% - 1.75rem) 1.75rem, transparent 0.32rem, #000 calc(0.32rem + 0.5px));
+  mask: radial-gradient(circle at calc(100% - 1.75rem) 1.75rem, transparent 0.32rem, #000 calc(0.32rem + 0.5px));
+}
+[dir='rtl'] .lp-hang-tag {
+  clip-path: polygon(0 2.25rem, 2.25rem 0, 100% 0, 100% 100%, 0 100%);
+  -webkit-mask: radial-gradient(circle at 1.75rem 1.75rem, transparent 0.32rem, #000 calc(0.32rem + 0.5px));
+  mask: radial-gradient(circle at 1.75rem 1.75rem, transparent 0.32rem, #000 calc(0.32rem + 0.5px));
+}
 /* Sticker layout: the peeled bottom corner at the inline end. */
 .lp-peel {
   background: linear-gradient(315deg, transparent 50%, #ececec 50%, #ffffff 72%);

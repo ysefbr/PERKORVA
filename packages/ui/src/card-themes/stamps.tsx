@@ -169,7 +169,7 @@ export function StampIcon({
   }
 }
 
-type TradeGlyph = 'scissors' | 'razor' | 'towel' | 'foam' | 'cup' | 'bean' | 'heart';
+type TradeGlyph = 'scissors' | 'razor' | 'towel' | 'foam' | 'cup' | 'bean' | 'heart' | 'curl' | 'sparkle' | 'mirror';
 const isTradeGlyph = (shape: StampShape): shape is TradeGlyph => Object.hasOwn(TRADE_GLYPHS, shape);
 
 /** Line glyphs drawn inside a round token (category packs, ADR 0021). */
@@ -214,6 +214,19 @@ const TRADE_GLYPHS: Record<TradeGlyph, ReactNode> = {
     </g>
   ),
   heart: <path d="M12 17.6s-5.6-3.2-5.6-7.1a2.9 2.9 0 0 1 5.6-1.2 2.9 2.9 0 0 1 5.6 1.2c0 3.9-5.6 7.1-5.6 7.1Z" />,
+  curl: <path d="M7.4 17.4c4.6.4 8.4-2.2 8.4-6a3.4 3.4 0 0 0-6.8 0 1.9 1.9 0 0 0 3.8 0" />,
+  sparkle: (
+    <>
+      <path d="M11 5.5c.6 3.4 2.6 5.4 6 6-3.4.6-5.4 2.6-6 6-.6-3.4-2.6-5.4-6-6 3.4-.6 5.4-2.6 6-6Z" />
+      <path d="M17 5.6v2.8M15.6 7h2.8" />
+    </>
+  ),
+  mirror: (
+    <>
+      <circle cx="12" cy="9.6" r="4.3" />
+      <path d="M12 13.9v4.9M10.3 18.8h3.4M10.1 8.4a2.3 2.3 0 0 1 1.7-1.3" />
+    </>
+  ),
 };
 
 /** Chalk tallies: four strokes and a slash per group of five. */
