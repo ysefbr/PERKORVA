@@ -47,6 +47,7 @@ describe('tenant contracts', () => {
     expect(byCategory('nail_studio')).toHaveLength(9);
     expect(byCategory('spa_wellness')).toHaveLength(9);
     expect(byCategory('massage_center')).toHaveLength(9);
+    expect(byCategory('car_wash_detailing')).toHaveLength(9);
   });
 
   it('themes in one category are not colour swaps', () => {

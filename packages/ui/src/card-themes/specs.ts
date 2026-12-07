@@ -70,7 +70,9 @@ export type StampShape =
   | 'stone'
   | 'leaf'
   | 'droplet'
-  | 'palm';
+  | 'palm'
+  | 'bubble'
+  | 'tyre';
 
 export interface CardThemePreset {
   id: CardThemeId;
@@ -153,6 +155,15 @@ export const CARD_THEME_SPECS: readonly CardThemePreset[] = [
   { id: 'relax-lotus', category: 'massage_center', layout: 'deco-arch', motif: 'lotus', name: 'Lotus Pool', tagline: 'A lotus in a teal arch', stampShape: 'droplet', primaryColor: '#1E4D4F', foregroundColor: '#EFE7DA', labelColor: '#E8B86A' },
   { id: 'relax-tide', category: 'massage_center', layout: 'awning', motif: 'calm-tide', name: 'Calm Tide', tagline: 'Scallops turned into waves', stampShape: 'droplet', primaryColor: '#1E4D4F', foregroundColor: '#EFE7DA', labelColor: '#FFFFFF' },
   { id: 'relax-meridian', category: 'massage_center', layout: 'receipt', motif: 'body-map', name: 'Body Map', tagline: 'Dotted meridians on a till roll', stampShape: 'palm', primaryColor: '#FFFFFF', foregroundColor: '#2E2E2C', labelColor: '#1E4D4F' },
+  { id: 'auto-plate', category: 'car_wash_detailing', layout: 'enamel', motif: 'plate-frame', name: 'Plate Frame', tagline: 'A chrome frame with four screws', stampShape: 'tyre', primaryColor: '#FFFFFF', foregroundColor: '#0B1F3A', labelColor: '#0E5DB8' },
+  { id: 'auto-tread', category: 'car_wash_detailing', layout: 'stencil', motif: 'tyre-tread', name: 'Tyre Tread', tagline: 'A tread band and tyre stamps', stampShape: 'tyre', primaryColor: '#1E1E1E', foregroundColor: '#F2F2F2', labelColor: '#F5C400' },
+  { id: 'auto-foam', category: 'car_wash_detailing', layout: 'sticker', motif: 'foam-bubbles', name: 'Foam Bubbles', tagline: 'A sticker full of suds', stampShape: 'bubble', primaryColor: '#DCEBFA', foregroundColor: '#0B2F5C', labelColor: '#0E5DB8' },
+  { id: 'auto-squeegee', category: 'car_wash_detailing', layout: 'riso', motif: 'squeegee', name: 'Squeegee', tagline: 'A wet streak in two inks', stampShape: 'droplet', primaryColor: '#F2F7FC', foregroundColor: '#0B2F5C', labelColor: '#B42318' },
+  { id: 'auto-bay', category: 'car_wash_detailing', layout: 'ticket', motif: 'wash-bay', name: 'Service Ticket', tagline: 'A bay ticket under falling drops', stampShape: 'droplet', primaryColor: '#EAF2FB', foregroundColor: '#0B1F3A', labelColor: '#0E5DB8' },
+  { id: 'auto-hazard', category: 'car_wash_detailing', layout: 'bauhaus', motif: 'hazard-bay', name: 'Hazard Bay', tagline: 'Yellow and black stripes', stampShape: 'tyre', primaryColor: '#F5C400', foregroundColor: '#000000', labelColor: '#1A1A1A' },
+  { id: 'auto-chrome', category: 'car_wash_detailing', layout: 'deco-arch', motif: 'chrome-shine', name: 'Chrome Badge', tagline: 'A chrome arch and wax glints', stampShape: 'bubble', primaryColor: '#2B2F36', foregroundColor: '#F2F2F2', labelColor: '#C9CDD3' },
+  { id: 'auto-wax', category: 'car_wash_detailing', layout: 'label', motif: 'wax-swirl', name: 'Wax & Shine', tagline: 'A wax-tin label and buffing swirls', stampShape: 'bubble', primaryColor: '#B42318', foregroundColor: '#FFFFFF', labelColor: '#FFE3A3' },
+  { id: 'auto-tunnel', category: 'car_wash_detailing', layout: 'awning', motif: 'tunnel-brush', name: 'Wash Tunnel', tagline: 'Blue and white brushes', stampShape: 'droplet', primaryColor: '#0E5DB8', foregroundColor: '#FFFFFF', labelColor: '#FFFFFF' },
 ];
 
 /** Ids saved before the redesign → closest current theme (mirrors LEGACY_CARD_THEME_IDS in contracts). */

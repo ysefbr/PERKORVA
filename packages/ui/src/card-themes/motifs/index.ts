@@ -5,6 +5,7 @@ import { SALON_MOTIFS } from './salon.js';
 import { NAILS_MOTIFS } from './nails.js';
 import { SPA_MOTIFS } from './spa.js';
 import { MASSAGE_MOTIFS } from './massage.js';
+import { CARWASH_MOTIFS } from './carwash.js';
 import type { MotifId, ResolvedCardTheme } from '../specs.js';
 
 /** Props every motif slot receives; art must derive its colours from `theme` and render no text. */
@@ -31,6 +32,7 @@ export const MOTIFS: Readonly<Record<MotifId, Motif>> = {
   ...NAILS_MOTIFS,
   ...SPA_MOTIFS,
   ...MASSAGE_MOTIFS,
+  ...CARWASH_MOTIFS,
 };
 
 export const motifOf = (theme: ResolvedCardTheme): Motif | undefined => (theme.motif === 'none' ? undefined : MOTIFS[theme.motif]);
