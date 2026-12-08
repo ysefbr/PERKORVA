@@ -161,6 +161,14 @@ export function Shell() {
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const me = useSession();
+  // ADR 0022: transfers reported by owners and waiting for a billing admin (count on the Payments item).
+  const reports = useQuery({
+    queryKey: ['payment-reports', 'summary'],
+    queryFn: () => api<{ waiting: number }>('/payment-reports/summary'),
+    enabled: !!me.data && canBilling(me.data),
+    refetchInterval: 60_000,
+  });
+  const waiting = reports.data?.waiting ?? 0;
   useEffect(() => setMenuOpen(false), [location.pathname]);
   const logout = useMutation({
     mutationFn: () => api('/auth/logout', { method: 'POST' }),
@@ -177,7 +185,7 @@ export function Shell() {
     { to: '/dashboard', label: t('nav.dashboard'), show: can(m, 'platform:analytics'), icon: 'M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z' },
     { to: '/tenants', label: t('nav.tenants'), show: can(m, 'platform:tenants:read'), icon: 'M3 21h18M5 21V7l8-4v18M19 21V11l-6-4' },
     { to: '/subscriptions', label: t('nav.subscriptions'), show: canBilling(m), icon: 'M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6' },
-    { to: '/payments', label: t('nav.payments'), show: canBilling(m), icon: 'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7zM3 10h18' },
+    { to: '/payments', label: waiting ? `${t('nav.payments')} (${waiting})` : t('nav.payments'), show: canBilling(m), icon: 'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7zM3 10h18' },
     { to: '/invoices', label: t('nav.invoices'), show: canBilling(m), icon: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h6' },
     { to: '/plans', label: t('nav.plans'), show: canPlans(m), icon: 'M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14 2 9.27l6.91-1.01L12 2z' },
     { to: '/categories', label: t('nav.categories'), show: can(m, 'platform:categories'), icon: 'M4 6h16M4 12h16M4 18h10' },
