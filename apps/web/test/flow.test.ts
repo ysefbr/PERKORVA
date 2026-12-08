@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nextStep, prevStep, type OnboardingState } from '../src/onboarding/flow.js';
+import { nextStep, prevStep, stepperIndex, VISIBLE_STEPS, type OnboardingState } from '../src/onboarding/flow.js';
 
 const state = (status: string, done: string[], paymentPending = false): OnboardingState => ({
   status,
@@ -37,5 +37,14 @@ describe('prevStep (Back)', () => {
     expect(prevStep('loyalty', 'trial')).toBe('details');
     expect(prevStep('team', 'trial')).toBe('loyalty');
     expect(prevStep('finish', 'active')).toBe('team');
+  });
+});
+
+describe('stepper (ADR 0023: no plan step)', () => {
+  it('does not show a plan step; the rare plan page (no trial left) sits between services and loyalty', () => {
+    expect(VISIBLE_STEPS).toEqual(['category', 'business', 'details', 'services', 'loyalty', 'team', 'finish']);
+    expect(stepperIndex('services')).toBe(3);
+    expect(stepperIndex('loyalty')).toBe(4);
+    expect(stepperIndex('plan')).toBe(3.5);
   });
 });

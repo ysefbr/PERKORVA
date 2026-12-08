@@ -86,7 +86,7 @@ try {
     const s: Session = { cookie: login.res.headers.get('set-cookie')!.split(';')[0]!, csrf: login.json.csrfToken as string };
 
     await call('/onboarding/tenants', { method: 'POST', s, body: { name: 'Demo Barber', slug: SLUG, phone: '+21620000001', city: 'Tunis', locale: 'en', categoryCode: 'barbershop' } });
-    await call(`/t/${SLUG}/onboarding/start-trial`, { method: 'POST', s, body: { planCode: 'pro' } });
+    await call(`/t/${SLUG}/onboarding/start-trial`, { method: 'POST', s, body: {} });
     await call(`/t/${SLUG}/services`, { method: 'POST', s, body: { name: 'Haircut', priceType: 'fixed', priceMinor: 15000 } });
     await call(`/t/${SLUG}/loyalty/program`, {
       method: 'PUT', s,

@@ -4,7 +4,7 @@
 
 **Goal:** Close the 14 gaps found in the billing/payment workflow: every received payment can be resolved, no business is left with nothing to pay, gateway and refund flows are safe, and owners are told what happens to their account.
 
-**Architecture:** All money rules stay in `apps/api/src/modules/billing`. `settlePayment` remains the single settlement path and gains partial payments and an admin "review" mode; provider calls leave database transactions (refunds move to a worker job); the lifecycle becomes an hourly per-tenant fan-out. Schema changes are new forward-only migrations `0021`–`0024` (0020 and ADR 0022 are taken by manual payment reports; this plan's ADR is 0023).
+**Architecture:** All money rules stay in `apps/api/src/modules/billing`. `settlePayment` remains the single settlement path and gains partial payments and an admin "review" mode; provider calls leave database transactions (refunds move to a worker job); the lifecycle becomes an hourly per-tenant fan-out. Schema changes are new forward-only migrations `0022`–`0025` (0020/ADR 0022 manual payment reports and 0021/ADR 0023 Trial plan are taken; this plan's ADR is 0024).
 
 **Tech Stack:** Node 22, Express, Kysely + PostgreSQL (RLS), pg-boss, zod, React 19 (web, admin), vitest + supertest. New: `fontkit`, `bidi-js` (Task 12 only).
 
@@ -17,7 +17,7 @@
 - Every state change writes `recordAudit` with the real actor; platform writes run in the tenant's context (`withTenantTx(db, pctx(tenantId, userId), …)`).
 - admin-api never calls the payment provider (it holds no gateway secrets, ADR 0012 #15): provider calls happen in the worker.
 - Money-moving admin actions (apply, refund, dismiss, refund retry) need TOTP re-auth (`requireRecentReauth()`).
-- Migrations are forward-only and numbered `0021_…` onwards (0020 is payment reports, ADR 0022); add grants for `lp_app` and `lp_platform` as 0012 does.
+- Migrations are forward-only and numbered `0022_…` onwards (0020 is payment reports, ADR 0022; 0021 is the Trial plan, ADR 0023); add grants for `lp_app` and `lp_platform` as 0012 does.
 - New error codes go in `packages/contracts/src/errors.ts` with their HTTP status.
 - UI copy in fr/ar/en for web (`apps/web/src/locales/*.ts`) and admin (`apps/admin/src/i18n.ts`); the forbidden-terms test must pass.
 - Do not work around DEC-03, DEC-12 or DEC-13 (tax rules, gateway, email provider).
@@ -39,7 +39,7 @@ Commands: unit `npm test -w @lp/api -- <file>`; database `npm run test:db -w @lp
 **Files:**
 - Modify: `apps/api/src/modules/billing/activation.ts`, `documents.ts`, `subscription.service.ts`, `jobs.ts`, `platform.service.ts` (`recordManualPayment` result type)
 - Modify: `packages/contracts/src/errors.ts`
-- Test: `apps/api/test/db/billing.test.ts` (new `describe('partial payments (ADR 0023)')`)
+- Test: `apps/api/test/db/billing.test.ts` (new `describe('partial payments (ADR 0024)')`)
 
 **Interfaces:**
 - Produces: `type SettleResult = 'activated' | 'partial' | 'already_settled' | 'needs_review' | 'not_found'`
@@ -66,7 +66,7 @@ Commands: unit `npm test -w @lp/api -- <file>`; database `npm run test:db -w @lp
 ### Task 2: Resolve `needs_review` payments (apply, refund, dismiss)
 
 **Files:**
-- Create: `db/migrations/0021_payment_review.sql`. Payments status check adds `'dismissed'`; `alter table refunds alter column credit_note_id drop not null`.
+- Create: `db/migrations/0022_payment_review.sql`. Payments status check adds `'dismissed'`; `alter table refunds alter column credit_note_id drop not null`.
 - Modify: `apps/api/src/core/db/schema.ts` (`PaymentStatusDb`, refunds type), `packages/contracts/src/billing.ts` (`PAYMENT_STATUSES`), `errors.ts`
 - Modify: `apps/api/src/modules/billing/platform.service.ts`, `billing.routes.ts`, `billing.schemas.ts`
 - Modify: `apps/admin/src/pages/Payments.tsx`, `apps/admin/src/i18n.ts`; web `PaymentStatus` type + locales (`dismissed`)
@@ -132,6 +132,7 @@ Commands: unit `npm test -w @lp/api -- <file>`; database `npm run test:db -w @lp
   - an open invoice exists → it;
   - the subscription has no paid invoice → a `first_period` invoice (due `now + checkoutDueDays`);
   - otherwise → `issueRenewalInvoice`.
+  - a subscription still on the Trial plan (ADR 0023) gets no invoice: the owner chooses a plan through checkout, which already issues it.
 - Produces: error code `PLAN_PRICE_IN_USE: 409` (`{ interval, subscriptions: number }`).
 
 - [ ] **Step 1: Failing tests:**
@@ -150,7 +151,7 @@ Commands: unit `npm test -w @lp/api -- <file>`; database `npm run test:db -w @lp
 ### Task 5: Gateway checkout reuses a pending payment and locks the invoice
 
 **Files:**
-- Create: `db/migrations/0022_gateway_checkout_reuse.sql`. `payments` adds `checkout_url text`; setting `('billing.gateway_checkout_reuse_minutes', '30')`.
+- Create: `db/migrations/0023_gateway_checkout_reuse.sql`. `payments` adds `checkout_url text`; setting `('billing.gateway_checkout_reuse_minutes', '30')`.
 - Modify: `apps/api/src/modules/billing/provider.ts`, `settings.ts` (`gatewayCheckoutReuseMinutes`), `subscription.service.ts` (`checkout`), `schema.ts`
 - Test: `apps/api/test/db/billing.test.ts`
 
@@ -172,7 +173,7 @@ Commands: unit `npm test -w @lp/api -- <file>`; database `npm run test:db -w @lp
 ### Task 6: Provider refunds in the worker
 
 **Files:**
-- Create: `db/migrations/0023_refund_jobs.sql`. `refunds` adds `attempts int not null default 0`, `error text`.
+- Create: `db/migrations/0024_refund_jobs.sql`. `refunds` adds `attempts int not null default 0`, `error text`.
 - Modify: `apps/api/src/core/jobs/boss.ts` (queue `billing.provider_refund`), `apps/api/src/worker.ts`, `apps/api/src/modules/billing/provider.ts`, `jobs.ts`, `platform.service.ts`, `billing.routes.ts`, `errors.ts`, `schema.ts`
 - Modify: `apps/admin/src/pages/Payments.tsx` (Refunds tab: status, error, Retry), `apps/admin/src/i18n.ts`
 - Test: `apps/api/test/db/billing.test.ts`
@@ -204,7 +205,7 @@ Commands: unit `npm test -w @lp/api -- <file>`; database `npm run test:db -w @lp
 ### Task 7: Billing emails for grace ending, suspension and cancellation
 
 **Files:**
-- Create: `db/migrations/0024_grace_reminders.sql`. `subscriptions` adds `grace_reminder_for timestamptz`; setting `('billing.grace_reminder_days', '2')`.
+- Create: `db/migrations/0025_grace_reminders.sql`. `subscriptions` adds `grace_reminder_for timestamptz`; setting `('billing.grace_reminder_days', '2')`.
 - Modify: `apps/api/src/modules/billing/settings.ts` (`graceReminderDays`), `jobs.ts` (`NotifyKind`, `notifyOwners`, lifecycle), `apps/api/src/core/email/templates.ts`, `schema.ts`
 - Test: `apps/api/test/db/billing.test.ts`; template completeness test if one exists for `templates.ts`
 
@@ -357,7 +358,7 @@ Commands: unit `npm test -w @lp/api -- <file>`; database `npm run test:db -w @lp
 ### Task 13: Records and full verification
 
 **Files:**
-- Create: `docs/adr/0023-billing-fixes.md`. Rows:
+- Create: `docs/adr/0024-billing-fixes.md`. Rows:
   - partial payments and `INVOICE_PARTIALLY_PAID` rule;
   - review actions + `dismissed` status + refunds without credit notes;
   - credit notes only via refunds (amends ADR 0012 #7);
@@ -378,4 +379,4 @@ Commands: unit `npm test -w @lp/api -- <file>`; database `npm run test:db -w @lp
 
 - [ ] **Step 1: Write the ADR, decisions, runbook and status updates.**
 - [ ] **Step 2: Full gate:** `npm run lint && npm run typecheck && npm test && npm run test:db`. Expected: all green; report any failure with its output.
-- [ ] **Step 3: Commit** `docs: ADR 0023 billing fixes` **and push** to the remote (phase workflow).
+- [ ] **Step 3: Commit** `docs: ADR 0024 billing fixes` **and push** to the remote (phase workflow).

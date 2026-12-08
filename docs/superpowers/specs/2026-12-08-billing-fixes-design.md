@@ -14,7 +14,7 @@ Implementation plan: `docs/superpowers/plans/2026-12-08-billing-fixes.md`.
 | Trial: ending | Owners can **end a trial**. Adds `trial → cancelled` to the tenant transitions (§14.2). No overdue status, no suspension, no overdue emails. |
 | Arabic in PDFs | **Embed an open-licence Arabic font** (Noto Naskh Arabic, OFL) with shaping and bidi ordering; invoice language stays French. |
 
-## Defaults applied (not asked; recorded in ADR 0023 and `docs/decisions.md`)
+## Defaults applied (not asked; recorded in ADR 0024 and `docs/decisions.md`)
 
 - **Old debt on reactivation:** kept as today: unpaid invoices of a cancelled subscription become `uncollectible` and do not block a new subscription.
 - **Partially paid invoices are never voided silently.** Tenant actions that would void one are refused (`409 INVOICE_PARTIALLY_PAID`); system jobs skip it and raise an alert so an admin refunds the paid part.

@@ -13,7 +13,7 @@ import type { BillingDeps } from './activation.js';
 import { issuanceBlockers, issuanceRejection, issueDocument, openInvoices, snapshotOf, voidInvoice, type PlanSnapshot } from './documents.js';
 import { renderInvoicePdf } from './invoice-pdf.js';
 import { latestReports } from './report-views.js';
-import { addDays, addInterval, billingSettings, tunisDate } from './settings.js';
+import { addDays, addInterval, billingSettings, TRIAL_PLAN_CODE, tunisDate } from './settings.js';
 import { checkDowngrade, currentUsage, earningModelInUse, LIMIT_KEYS, planEntitlements } from './usage.js';
 
 /** Tenant billing (plan §15, §19.8, B-16). Every write locks L1 then the subscription (L7 order). */
@@ -304,7 +304,9 @@ async function invoiceToPay(tx: Tx, deps: BillingDeps, t: TenantContext, userId:
   if (!planRow || !plan) return rejected(404, 'PLAN_NOT_FOUND');
 
   const live = await liveSubscription(tx, t.tenantId, true);
-  if (live && live.status !== 'trialing') {
+  // After the Trial plan ended (overdue or suspended) there is no invoice yet: the owner chooses a plan (ADR 0023).
+  const fromTrialPlan = live ? (await tx.selectFrom('plans').select('code').where('id', '=', live.plan_id).executeTakeFirstOrThrow()).code === TRIAL_PLAN_CODE : false;
+  if (live && live.status !== 'trialing' && !(fromTrialPlan && !(await openInvoices(tx, t.tenantId, live.id)).length)) {
     // Active, past due or suspended: pay what is open; plan changes go through change-plan.
     const open = await openInvoices(tx, t.tenantId, live.id);
     if (!open.length) return rejected(409, 'INVALID_TRANSITION', { reason: 'nothing_to_pay' });

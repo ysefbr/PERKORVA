@@ -8,6 +8,7 @@ import { withTenantTx } from '../../core/db/tenant-tx.js';
 import { uuidv7 } from '../../core/ids.js';
 import { isOutcome, lockTenant, type TenantContext } from '../../core/tenancy/index.js';
 import { DEFAULT_TENANT_SETTINGS } from '@lp/contracts';
+import { TRIAL_PLAN_CODE } from '../billing/settings.js';
 import { toTenantView, transitionTenant, type TenantView } from '../tenants/index.js';
 import type { CreateTenantBody, StartTrialBody } from './onboarding.schemas.js';
 
@@ -203,25 +204,26 @@ async function ownerEmail(tx: Transaction<Database>, userId: string): Promise<st
 }
 
 /**
- * POST /t/{slug}/onboarding/start-trial (plan §14.1 step 6). One trial per owner email and per business
+ * POST /t/{slug}/onboarding/start-trial (plan §14.1 step 6). Always the Trial plan (ADR 0023): the owner
+ * chooses a paid plan from Billing, during or after the trial. One trial per owner email and per business
  * phone (trial_grants unique hashes); creates the trialing subscription and moves pending → trial.
  */
 export async function startTrial(
   db: Kysely<Database>,
   t: TenantContext,
   userId: string,
-  body: StartTrialBody,
+  _body: StartTrialBody,
   meta: RequestMeta,
 ) {
   return withTenantTx(db, { tenantId: t.tenantId, userId, actorType: 'user' }, async (tx, now) => {
     const locked = await lockTenant(tx, t.tenantId, 'onboarding', 'update');
     if (isOutcome(locked)) return locked;
 
-    const plan = await tx.selectFrom('plans').selectAll().where('code', '=', body.planCode).where('status', '=', 'active').where('is_public', '=', true).executeTakeFirst();
+    const plan = await tx.selectFrom('plans').selectAll().where('code', '=', TRIAL_PLAN_CODE).where('status', '=', 'active').executeTakeFirst();
     if (!plan) return rejected(404, 'PLAN_NOT_FOUND');
-    const price = body.billingInterval === 'month' ? plan.price_monthly_minor : plan.price_annual_minor;
-    if (price === null) return rejected(404, 'PLAN_NOT_FOUND', { billingInterval: body.billingInterval });
     if (plan.trial_days === 0) return rejected(409, 'INVALID_TRANSITION', { reason: 'plan_has_no_trial' });
+    const billingInterval = 'month' as const;
+    const price = plan.price_monthly_minor ?? 0;
 
     const tenant = await tx.selectFrom('tenants').select(['phone_e164']).where('id', '=', t.tenantId).executeTakeFirstOrThrow();
     if (!tenant.phone_e164) {
@@ -248,7 +250,7 @@ export async function startTrial(
         tenant_id: t.tenantId,
         plan_id: plan.id,
         status: 'trialing',
-        billing_interval: body.billingInterval,
+        billing_interval: billingInterval,
         price_minor: price,
         currency: plan.currency,
         trial_ends_at: trialEndsAt,
@@ -276,7 +278,7 @@ export async function startTrial(
       action: 'subscription.trial_started',
       targetType: 'subscription',
       targetId: subscription.id,
-      metadata: { planCode: plan.code, billingInterval: body.billingInterval, trialEndsAt: trialEndsAt.toISOString() },
+      metadata: { planCode: plan.code, trialEndsAt: trialEndsAt.toISOString() },
       ...meta,
     });
     return ok({

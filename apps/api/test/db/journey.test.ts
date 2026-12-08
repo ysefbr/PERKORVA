@@ -44,7 +44,7 @@ async function journey(category: string, opts: { requiredPoints: number; attribu
   const created = await api('post', '/onboarding/services', u).send({ fromTemplates, custom: [] });
   expect(created.status, JSON.stringify(created.body)).toBe(201);
   if (opts.attribute) expect(created.body.services[0].attributes[attr.key]).toBe(attr.enumOptions[0].value);
-  expect((await api('post', '/onboarding/start-trial').send({ planCode: 'pro', billingInterval: 'month' })).status).toBe(200);
+  expect((await api('post', '/onboarding/start-trial').send({})).status).toBe(200);
 
   // 4. Loyalty: template, then edit the threshold and reward name; preview.
   const lt = (await api('get', '/loyalty/templates?locale=en')).body.items[0];

@@ -16,9 +16,6 @@ export type CreateTenantBody = z.infer<typeof CreateTenantBody>;
 
 export const SlugQuery = z.strictObject({ slug: z.string().trim().toLowerCase().max(64) });
 
-/** POST /t/{slug}/onboarding/start-trial. */
-export const StartTrialBody = z.strictObject({
-  planCode: z.string().regex(/^[a-z0-9_]{2,40}$/),
-  billingInterval: z.enum(['month', 'year']).default('month'),
-});
+/** POST /t/{slug}/onboarding/start-trial: no choice, every business starts on the Trial plan (ADR 0023). */
+export const StartTrialBody = z.strictObject({});
 export type StartTrialBody = z.infer<typeof StartTrialBody>;

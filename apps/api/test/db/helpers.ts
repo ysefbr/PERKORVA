@@ -218,8 +218,13 @@ export async function trialBusiness(t: TestApp, planCode = 'pro', overrides: Rec
   const u = await signedInUser(t);
   const { res, slug } = await createBusiness(t, u, overrides);
   if (res.status !== 201) throw new Error(`createBusiness: ${res.status} ${JSON.stringify(res.body)}`);
-  const trial = await call(t.app, 'post', `/api/v1/t/${slug}/onboarding/start-trial`, u).send({ planCode });
+  const trial = await call(t.app, 'post', `/api/v1/t/${slug}/onboarding/start-trial`, u).send({});
   if (trial.status !== 200) throw new Error(`start-trial: ${trial.status} ${JSON.stringify(trial.body)}`);
+  // Every business starts on the Trial plan (ADR 0023); tests that need another plan choose it during the trial.
+  if (planCode !== 'trial') {
+    const change = await call(t.app, 'post', `/api/v1/t/${slug}/billing/change-plan`, u).send({ planCode, interval: 'month' });
+    if (change.status !== 200) throw new Error(`change-plan: ${change.status} ${JSON.stringify(change.body)}`);
+  }
   return { u, slug, tenantId: res.body.tenant.id as string };
 }
 

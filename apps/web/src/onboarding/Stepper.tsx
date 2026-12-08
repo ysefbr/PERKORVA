@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { prevStep, STEPS, type Step } from './flow.js';
+import { prevStep, STEPS, stepperIndex, VISIBLE_STEPS, type Step } from './flow.js';
 
 export { STEPS, type Step };
 
@@ -14,7 +14,7 @@ export const stepPath = (step: Step, slug: string | undefined) =>
  */
 export function Stepper({ current, slug, status = 'pending', onBack }: { current: Step; slug?: string | undefined; status?: string | undefined; onBack?: (() => void) | undefined }) {
   const { t } = useTranslation();
-  const index = STEPS.indexOf(current);
+  const index = stepperIndex(current);
   const back = prevStep(current, status);
   return (
     <div className="mb-6 flex flex-col items-start gap-3">
@@ -31,7 +31,7 @@ export function Stepper({ current, slug, status = 'pending', onBack }: { current
         </Link>
       ) : null}
       <ol className="flex flex-wrap gap-2 text-sm" aria-label={t('onboarding.progress')}>
-        {STEPS.map((s, i) => (
+        {VISIBLE_STEPS.map((s, i) => (
           <li
             key={s}
             aria-current={i === index ? 'step' : undefined}

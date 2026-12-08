@@ -357,6 +357,45 @@ describe('subscription lifecycle with a controlled clock (§14.4, §15.9, §26.9
     expect(dup.body.code).toBe('PAYMENT_REFERENCE_EXISTS');
   });
 
+  it('Trial plan (ADR 0023): one "choose a plan" notice and no invoice; once overdue the owner chooses a plan and pays', async () => {
+    const t0 = new Date();
+    clock.setOverride(t0);
+    const biz = await trialBusiness(t, 'trial');
+    const adminS = await platformLogin('billing_admin');
+
+    clock.setOverride(new Date(t0.getTime() + 11 * DAY + 3_600_000));
+    expect(await runLifecycle(t.billing, biz.tenantId)).toEqual(['billing.trial_ending']);
+    let s = await tenantState(biz.tenantId);
+    expect(s.invoices).toHaveLength(0);
+    expect(s.subs[0]!.trial_notified_at).not.toBeNull();
+    expect(await runLifecycle(t.billing, biz.tenantId)).toEqual([]); // one notice only
+
+    clock.setOverride(new Date(t0.getTime() + 14 * DAY + 3_600_000));
+    expect(await runLifecycle(t.billing, biz.tenantId)).toEqual(['billing.trial_expired']);
+    s = await tenantState(biz.tenantId);
+    expect([s.tenant.status, s.subs[0]!.status]).toEqual(['past_due', 'past_due']);
+
+    // Overdue with nothing to pay: the owner picks a paid plan, which issues its first invoice.
+    const co = await call(t.app, 'post', `/api/v1/t/${biz.slug}/billing/checkout`, biz.u).set('Idempotency-Key', idemKey()).send({ method: 'manual_transfer', planCode: 'pro', interval: 'month' });
+    expect(co.status, JSON.stringify(co.body)).toBe(200);
+    const view = await call(t.app, 'get', `/api/v1/t/${biz.slug}/billing/subscription`, biz.u);
+    expect(view.body.plan.code).toBe('pro');
+    expect(view.body.openInvoices).toHaveLength(1);
+
+    const pay = await admin(adminS, 'post', '/payments/manual').send({ invoiceId: co.body.invoiceId, amountMinor: co.body.amountDueMinor, method: 'manual_transfer', reference: `VIR-${crypto.randomUUID().slice(0, 8)}`, receivedAt: new Date(t0.getTime() + 14 * DAY).toISOString() });
+    expect(pay.status, JSON.stringify(pay.body)).toBe(201);
+    s = await tenantState(biz.tenantId);
+    expect([s.tenant.status, s.subs[0]!.status]).toEqual(['active', 'active']);
+  });
+
+  it('the Trial plan cannot be bought or switched to', async () => {
+    const biz = await trialBusiness(t, 'pro');
+    const co = await call(t.app, 'post', `/api/v1/t/${biz.slug}/billing/checkout`, biz.u).set('Idempotency-Key', idemKey()).send({ method: 'manual_transfer', planCode: 'trial', interval: 'month' });
+    expect(co.body.code).toBe('PLAN_NOT_FOUND');
+    const change = await call(t.app, 'post', `/api/v1/t/${biz.slug}/billing/change-plan`, biz.u).send({ planCode: 'trial', interval: 'month' });
+    expect(change.body.code).toBe('PLAN_NOT_FOUND');
+  });
+
   it('renews: invoice 7 days before period end, extends on payment; unpaid → past_due', async () => {
     const t0 = new Date();
     clock.setOverride(t0);
