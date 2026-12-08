@@ -15,6 +15,7 @@ export type TemplateKey =
   | 'billing_payment_failed'
   | 'billing_trial_ending'
   | 'billing_past_due'
+  | 'billing_payment_report_rejected'
   | 'reward_unlocked'
   | 'reward_expiring'
   | 'review_digest'
@@ -38,6 +39,7 @@ const fr: Strings = {
   billing_payment_failed: { subject: 'Échec du paiement — {business}', lines: ['Le paiement n’a pas abouti. Votre accès reste ouvert pendant la période de grâce.'], action: 'Régler maintenant' },
   billing_trial_ending: { subject: 'Votre essai se termine bientôt — {business}', lines: ['Votre période d’essai se termine bientôt. Choisissez une offre pour continuer sans interruption.'], action: 'Choisir une offre' },
   billing_past_due: { subject: 'Paiement en retard — {business}', lines: ['Un paiement est en retard. Réglez-le pour éviter la suspension du compte.'], action: 'Régler maintenant' },
+  billing_payment_report_rejected: { subject: 'Virement non confirmé — {business}', lines: ['Nous n’avons pas pu confirmer le virement signalé pour la facture {invoiceNumber}.', 'Motif : {reason}', 'Vérifiez la référence et le montant, puis signalez-le à nouveau.'], action: 'Voir la facturation' },
   reward_unlocked: { subject: '{business} : votre récompense est prête !', lines: ['Bonjour {firstName},', 'Bonne nouvelle : vous avez gagné « {reward} ».', 'Montrez votre code QR au comptoir pour en profiter{until}.'], action: 'Ouvrir ma carte' },
   reward_expiring: { subject: '{business} : votre récompense expire bientôt', lines: ['Bonjour {firstName},', 'Votre récompense « {reward} » expire le {date}.', 'Montrez votre code QR au comptoir pour en profiter avant cette date.'], action: 'Ouvrir ma carte' },
   review_digest: { subject: '{business} : {count} passage(s) à vérifier', lines: ['{count} passage(s) attendent une vérification, dont {old} depuis plus de 7 jours.', 'Acceptez-les ou annulez-les depuis la liste « À vérifier ».'], action: 'Voir les passages à vérifier' },
@@ -56,6 +58,7 @@ const ar: Strings = {
   billing_payment_failed: { subject: 'فشل الدفع — {business}', lines: ['لم تتمّ عملية الدفع. يبقى حسابك مفتوحًا خلال فترة السماح.'], action: 'الدفع الآن' },
   billing_trial_ending: { subject: 'فترتك التجريبية تنتهي قريبًا — {business}', lines: ['تنتهي فترتك التجريبية قريبًا. اختر باقة للمواصلة دون انقطاع.'], action: 'اختيار باقة' },
   billing_past_due: { subject: 'دفعة متأخرة — {business}', lines: ['هناك دفعة متأخرة. سدّدها لتجنّب تعليق الحساب.'], action: 'الدفع الآن' },
+  billing_payment_report_rejected: { subject: 'لم يتم تأكيد التحويل — {business}', lines: ['لم نتمكّن من تأكيد التحويل المُبلَّغ عنه للفاتورة {invoiceNumber}.', 'السبب: {reason}', 'تحقّق من المرجع والمبلغ ثم أبلغ عنه مجددًا.'], action: 'عرض الفوترة' },
   reward_unlocked: { subject: '{business}: مكافأتك جاهزة!', lines: ['مرحبًا {firstName}،', 'خبر سار: لقد ربحت «{reward}».', 'اعرض رمز QR عند الشبّاك للاستفادة منها{until}.'], action: 'فتح بطاقتي' },
   reward_expiring: { subject: '{business}: مكافأتك تنتهي قريبًا', lines: ['مرحبًا {firstName}،', 'تنتهي صلاحية مكافأتك «{reward}» في {date}.', 'اعرض رمز QR عند الشبّاك للاستفادة منها قبل هذا التاريخ.'], action: 'فتح بطاقتي' },
   review_digest: { subject: '{business}: {count} زيارة تحتاج إلى مراجعة', lines: ['{count} زيارة تنتظر المراجعة، منها {old} منذ أكثر من 7 أيام.', 'اقبلها أو ألغِها من قائمة «تحتاج إلى مراجعة».'], action: 'عرض الزيارات' },
@@ -74,6 +77,7 @@ const en: Strings = {
   billing_payment_failed: { subject: 'Payment failed — {business}', lines: ['The payment did not go through. Your access stays open during the grace period.'], action: 'Pay now' },
   billing_trial_ending: { subject: 'Your trial ends soon — {business}', lines: ['Your trial ends soon. Choose a plan to continue without interruption.'], action: 'Choose a plan' },
   billing_past_due: { subject: 'Payment overdue — {business}', lines: ['A payment is overdue. Pay it to avoid the account being suspended.'], action: 'Pay now' },
+  billing_payment_report_rejected: { subject: 'Transfer not confirmed — {business}', lines: ['We could not confirm the transfer you reported for invoice {invoiceNumber}.', 'Reason: {reason}', 'Check the reference and amount, then report it again.'], action: 'See billing' },
   reward_unlocked: { subject: '{business}: your reward is ready!', lines: ['Hi {firstName},', 'Good news: you earned “{reward}”.', 'Show your QR code at the counter to use it{until}.'], action: 'Open my card' },
   reward_expiring: { subject: '{business}: your reward expires soon', lines: ['Hi {firstName},', 'Your reward “{reward}” expires on {date}.', 'Show your QR code at the counter to use it before then.'], action: 'Open my card' },
   review_digest: { subject: '{business}: {count} visit(s) to review', lines: ['{count} visit(s) are waiting for review, {old} of them for more than 7 days.', 'Accept or void them from the “Needs review” list.'], action: 'View visits to review' },

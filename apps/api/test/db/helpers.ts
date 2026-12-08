@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import pg from 'pg';
 import { pino } from 'pino';
 import request, { type Response } from 'supertest';
 import type { Express } from 'express';
@@ -50,6 +51,14 @@ export const TEST_PASS_TYPE_ID = 'pass.test.loyalty';
 /** One fake gateway state store for every test app, so the tenant API, jobs and admin-api agree. */
 const FAKE_STORE = new LocalObjectStore(mkdtempSync(join(tmpdir(), 'lp-fake-gw-')));
 export const FAKE_SECRET = 'test-fake-gateway-secret-0123456789';
+
+/** Platform switch `billing.gateway_enabled` (ADR 0022): off by default; gateway tests turn it on. */
+export async function setGatewayFlag(on: boolean) {
+  const c = new pg.Client({ connectionString: TEST_DB.platform });
+  await c.connect();
+  await c.query(`update platform_settings set value = $1::jsonb where key = 'billing.gateway_enabled'`, [JSON.stringify(on)]);
+  await c.end();
+}
 export const API_URL = 'https://api.test.invalid';
 
 export const CARD_APP_URL = 'https://card.test.invalid';

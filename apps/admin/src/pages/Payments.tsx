@@ -49,8 +49,146 @@ interface PaymentEvent {
   error: string | null;
 }
 
-type Tab = 'needs_review' | 'pending' | 'failed' | 'succeeded' | 'refunds' | 'events';
-const TABS: Tab[] = ['needs_review', 'pending', 'failed', 'succeeded', 'refunds', 'events'];
+interface PaymentReport {
+  id: string;
+  status: 'waiting' | 'confirmed' | 'rejected';
+  amountMinor: number;
+  currency: string;
+  paidOn: string;
+  reference: string;
+  reportedAt: string;
+  reportedBy: string;
+  rejectReason: string | null;
+  tenant: { id: string; name: string; slug: string };
+  invoice: { id: string; number: string; status: string; amountDueMinor: number };
+}
+
+type Tab = 'to_confirm' | 'needs_review' | 'pending' | 'failed' | 'succeeded' | 'refunds' | 'events';
+const TABS: Tab[] = ['to_confirm', 'needs_review', 'pending', 'failed', 'succeeded', 'refunds', 'events'];
+export const REPORTS_KEY = ['payment-reports'] as const;
+
+/** Received date pre-filled from the owner's transfer date: noon in Tunis (UTC+1, no daylight saving). */
+const noonTunis = (day: string) => isoToLocal(new Date(`${day}T12:00:00+01:00`).toISOString());
+
+/** One owner-reported transfer (ADR 0022): confirm records the payment; reject tells the owner why. */
+function ReportRow({ report, onDone }: { report: PaymentReport; onDone: () => void }) {
+  const { t, i18n } = useTranslation();
+  const [mode, setMode] = useState<'confirm' | 'reject' | null>(null);
+  const [f, setF] = useState({ amount: fromMillimes(report.amountMinor), receivedAt: noonTunis(report.paidOn), reference: report.reference, reason: '' });
+  const amount = toMillimes(f.amount);
+  const confirm = useMutation({
+    mutationFn: () => api<{ result: string }>(`/payment-reports/${report.id}/confirm`, { method: 'POST', body: { amountMinor: amount, receivedAt: localToIso(f.receivedAt), reference: f.reference.trim() } }),
+    onSuccess: onDone,
+  });
+  const reject = useMutation({ mutationFn: () => api(`/payment-reports/${report.id}/reject`, { method: 'POST', body: { reason: f.reason.trim() } }), onSuccess: onDone });
+  const open = report.invoice.status === 'issued' || report.invoice.status === 'uncollectible';
+  const error = confirm.error ?? reject.error;
+  return (
+    <li className="flex flex-col gap-2 px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span>
+          <strong>{report.tenant.name}</strong> · <span className="font-mono" dir="ltr">{report.invoice.number}</span> <Badge tone={statusTone(report.invoice.status)}>{t(`invoiceStatus.${report.invoice.status}`)}</Badge> ·{' '}
+          {t('payments.reports.due', { amount: tnd(report.invoice.amountDueMinor, i18n.language, report.currency) })}
+        </span>
+        <span className="flex items-center gap-2">
+          <strong dir="ltr">{tnd(report.amountMinor, i18n.language, report.currency)}</strong>
+          {mode === null && !confirm.isSuccess && !reject.isSuccess ? (
+            <>
+              <Button disabled={!open} onClick={() => setMode('confirm')}>
+                {t('payments.reports.confirm')}
+              </Button>
+              <Button variant="secondary" onClick={() => setMode('reject')}>
+                {t('payments.reports.reject')}
+              </Button>
+            </>
+          ) : null}
+        </span>
+      </div>
+      <p className="text-xs text-neutral-500">
+        {t('payments.reports.line', { date: report.paidOn, reference: report.reference, by: report.reportedBy, at: dateTime(report.reportedAt, i18n.language) })}
+      </p>
+      {report.amountMinor !== report.invoice.amountDueMinor && open ? <Alert tone="warning">{t('payments.reports.amountDiffers')}</Alert> : null}
+      {!open ? <Alert tone="warning">{t('payments.reports.notOpen')}</Alert> : null}
+      {mode === 'confirm' && !confirm.isSuccess ? (
+        <div className="flex flex-col gap-3 rounded-lg bg-neutral-50 p-3 dark:bg-neutral-900">
+          <p className="text-sm">{t('payments.reports.confirmHint')}</p>
+          <div className="grid gap-3 md:grid-cols-3">
+            <Field id={`rc-amount-${report.id}`} label={t('payments.amount')}>
+              <Input id={`rc-amount-${report.id}`} dir="ltr" inputMode="decimal" value={f.amount} invalid={amount === undefined} onChange={(e) => setF({ ...f, amount: e.target.value })} />
+            </Field>
+            <Field id={`rc-ref-${report.id}`} label={t('payments.reference')}>
+              <Input id={`rc-ref-${report.id}`} dir="ltr" value={f.reference} onChange={(e) => setF({ ...f, reference: e.target.value })} />
+            </Field>
+            <Field id={`rc-date-${report.id}`} label={t('payments.receivedAt')}>
+              <Input id={`rc-date-${report.id}`} type="datetime-local" value={f.receivedAt} onChange={(e) => setF({ ...f, receivedAt: e.target.value })} />
+            </Field>
+          </div>
+          <div className="flex gap-2">
+            <Button disabled={!amount || f.reference.trim().length < 3 || !f.receivedAt || confirm.isPending} onClick={() => confirm.mutate()}>
+              {t('payments.reports.confirmSubmit')}
+            </Button>
+            <Button variant="secondary" onClick={() => setMode(null)}>
+              {t('common.cancel')}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+      {mode === 'reject' && !reject.isSuccess ? (
+        <div className="flex flex-col gap-3 rounded-lg bg-neutral-50 p-3 dark:bg-neutral-900">
+          <Field id={`rr-reason-${report.id}`} label={t('payments.reports.reason')} hint={t('payments.reports.reasonHint')}>
+            <Input id={`rr-reason-${report.id}`} value={f.reason} maxLength={500} onChange={(e) => setF({ ...f, reason: e.target.value })} />
+          </Field>
+          <div className="flex gap-2">
+            <Button disabled={f.reason.trim().length < 5 || reject.isPending} onClick={() => reject.mutate()}>
+              {t('payments.reports.rejectSubmit')}
+            </Button>
+            <Button variant="secondary" onClick={() => setMode(null)}>
+              {t('common.cancel')}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+      {error ? <Alert tone="danger">{errorText(t, error)}</Alert> : null}
+      {confirm.isSuccess ? <Alert tone={confirm.data.result === 'activated' ? 'success' : 'warning'}>{t(`payments.manual.result.${confirm.data.result}`, { defaultValue: confirm.data.result })}</Alert> : null}
+      {reject.isSuccess ? <Alert tone="info">{t('payments.reports.rejected')}</Alert> : null}
+    </li>
+  );
+}
+
+function PaymentReports() {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const list = useInfiniteQuery({
+    queryKey: [...REPORTS_KEY, 'waiting'],
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) => api<{ items: PaymentReport[]; nextCursor: string | null }>(`/payment-reports${cursorQuery({ status: 'waiting', cursor: pageParam, limit: '50' })}`),
+    getNextPageParam: (l) => l.nextCursor,
+  });
+  // Rows stay on screen after a decision (showing its result) until the list is refetched.
+  const done = () => {
+    void qc.invalidateQueries({ queryKey: [...REPORTS_KEY, 'summary'] });
+    void qc.invalidateQueries({ queryKey: ['payments'] });
+  };
+  const items = list.data?.pages.flatMap((p) => p.items) ?? [];
+  return (
+    <>
+      <p className="text-sm text-neutral-600 dark:text-neutral-400">{t('payments.reports.intro')}</p>
+      {list.isPending ? <Skeleton className="h-40" /> : null}
+      {list.isError ? <Alert tone="danger">{errorText(t, list.error)}</Alert> : null}
+      {list.isSuccess && !items.length ? <p className="text-neutral-500">{t('payments.reports.empty')}</p> : null}
+      <ul className="flex flex-col divide-y divide-neutral-200 rounded-xl border border-neutral-200 text-sm dark:divide-neutral-700 dark:border-neutral-700">
+        {items.map((r) => (
+          <ReportRow key={r.id} report={r} onDone={done} />
+        ))}
+      </ul>
+      {list.hasNextPage ? (
+        <Button variant="secondary" onClick={() => void list.fetchNextPage()}>
+          {t('common.more')}
+        </Button>
+      ) : null}
+    </>
+  );
+}
 
 function ManualPayment({ onDone }: { onDone: () => void }) {
   const { t, i18n } = useTranslation();
@@ -247,13 +385,13 @@ function Events() {
 export function Payments() {
   const { t, i18n } = useTranslation();
   const qc = useQueryClient();
-  const [tab, setTab] = useState<Tab>('needs_review');
+  const [tab, setTab] = useState<Tab>('to_confirm');
   const [manual, setManual] = useState(false);
   const [refunding, setRefunding] = useState<Payment | null>(null);
   const statuses = tab === 'refunds' ? ['partially_refunded', 'refunded'] : [tab];
   const list = useInfiniteQuery({
     queryKey: ['payments', tab],
-    enabled: tab !== 'events',
+    enabled: tab !== 'events' && tab !== 'to_confirm',
     initialPageParam: null as string | null,
     queryFn: async ({ pageParam }) => {
       // One request per status for the refunds tab (two statuses); others use one status.
@@ -277,7 +415,9 @@ export function Payments() {
         />
       ) : null}
       <Tabs label={t('nav.payments')} value={tab} onChange={setTab} tabs={TABS.map((id) => ({ id, label: t(`payments.tabs.${id}`) }))} />
-      {tab === 'events' ? (
+      {tab === 'to_confirm' ? (
+        <PaymentReports />
+      ) : tab === 'events' ? (
         <Events />
       ) : (
         <>

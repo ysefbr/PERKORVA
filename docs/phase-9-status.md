@@ -37,6 +37,13 @@ stamp), PDF served, invoice and payment emails queued; admin console login with 
   refund with CN credit note, invoice immutability.
 - [x] Downgrade refused when the program uses a removed earning model.
 
+## Manual payment reports (2026-12-08, ADR 0022)
+
+- Online payment hidden behind `billing.gateway_enabled` (off): `billing.test.ts` "hides online payment until the platform enables it".
+- Owners report transfers ("I've paid"); admins confirm (payment recorded, account activated) or reject (owner emailed):
+  `billing.test.ts` "manual payment reports" (4 tests), cross-tenant probe in `route-matrix.test.ts`,
+  owner-screen logic in `apps/web/test/billing-report.test.ts`.
+
 ## Waiting on others (class C)
 
 - **DEC-03 / EXT-05:** real invoices need the legal entity, the seller identity and confirmed tax rules (VAT,

@@ -19,7 +19,7 @@ const fr = {
     UNAUTHENTICATED: 'Session expirée. Reconnectez-vous.', REAUTH_REQUIRED: 'Confirmez votre identité pour continuer.', INVALID_MFA_CODE: 'Code incorrect.', MFA_REQUIRED: 'Code requis.',
     ACCOUNT_LOCKED: 'Compte temporairement bloqué.', RATE_LIMITED: 'Trop de tentatives. Patientez.', VALIDATION_FAILED: 'Vérifiez les champs.', ENTITLEMENT_INVALID: 'Droits invalides : vérifiez les valeurs signalées.',
     PLAN_NOT_FOUND: 'Offre introuvable.', SUBSCRIPTION_NOT_FOUND: 'Abonnement introuvable.', INVOICE_NOT_FOUND: 'Facture introuvable.', INVOICE_NOT_OPEN: 'Cette facture n’est pas (ou plus) ouverte.',
-    PAYMENT_REFERENCE_EXISTS: 'Cette référence est déjà enregistrée pour cette entreprise.', PAYMENT_NOT_REFUNDABLE: 'Ce paiement ne peut pas être remboursé.', REFUND_EXCEEDS_AMOUNT: 'Montant supérieur au remboursable.',
+    PAYMENT_REFERENCE_EXISTS: 'Cette référence est déjà enregistrée pour cette entreprise.', PAYMENT_REPORT_NOT_WAITING: 'Ce signalement a déjà été traité.', PAYMENT_REPORT_NOT_FOUND: 'Signalement introuvable.', PAYMENT_NOT_REFUNDABLE: 'Ce paiement ne peut pas être remboursé.', REFUND_EXCEEDS_AMOUNT: 'Montant supérieur au remboursable.',
     REFUND_NOT_APPLICABLE: 'Remboursement par la passerelle indisponible : choisissez un remboursement manuel.', CREDIT_EXCEEDS_INVOICE: 'Montant supérieur au maximum de l’avoir.',
     TAX_RULES_UNCONFIRMED: 'Règles fiscales ou identité du vendeur non confirmées : documents bloqués (EXT-05, DEC-03).', DOWNGRADE_EXCEEDS_USAGE: 'L’utilisation dépasse cette offre ({{key}}).',
     INVALID_TRANSITION: 'Impossible dans l’état actuel.', NAME_TAKEN: 'Ce code existe déjà.', PAYMENT_EVENT_NOT_FOUND: 'Événement introuvable.',
@@ -44,11 +44,18 @@ const fr = {
   },
   payments: {
     amount: 'Montant (TND)', method: 'Moyen', reference: 'Référence', referenceHint: 'Référence du virement, du reçu ou du chèque.', receivedAt: 'Reçu le',
-    tabs: { needs_review: 'À vérifier', pending: 'En cours', failed: 'Échoués', succeeded: 'Reçus', refunds: 'Remboursements', events: 'Notifications passerelle' },
+    tabs: { to_confirm: 'À confirmer', needs_review: 'À vérifier', pending: 'En cours', failed: 'Échoués', succeeded: 'Reçus', refunds: 'Remboursements', events: 'Notifications passerelle' },
     manual: {
       open: 'Enregistrer un paiement', title: 'Paiement manuel', invoice: 'Numéro de facture', invoiceHint: 'Ex. INV-2027-000042 (référence du virement).', notFound: 'Aucune facture trouvée.',
       due: 'reste à payer {{amount}}', mismatch: 'Le montant diffère du reste à payer : le paiement sera placé « à vérifier » sans activer le compte.', submit: 'Enregistrer le paiement',
       result: { activated: 'Paiement enregistré : facture payée, compte actif.', needs_review: 'Paiement enregistré mais à vérifier (montant ou facture).', already_settled: 'Déjà réglé.', not_found: 'Paiement introuvable.' },
+    },
+    reports: {
+      intro: 'Virements signalés par les entreprises (« J’ai payé »). Vérifiez-les sur le relevé bancaire, puis confirmez ou refusez.',
+      empty: 'Aucun virement à confirmer.', due: 'montant dû {{amount}}', line: 'Virement du {{date}} · réf. {{reference}} · signalé par {{by}} le {{at}}',
+      amountDiffers: 'Le montant signalé diffère du montant dû : corrigez-le d’après le relevé avant de confirmer.', notOpen: 'Cette facture n’est plus ouverte : refusez le signalement.',
+      confirm: 'Confirmer', reject: 'Refuser', confirmHint: 'Saisissez le montant, la référence et la date figurant sur le relevé bancaire.', confirmSubmit: 'Confirmer le paiement',
+      reason: 'Motif', reasonHint: 'Envoyé à l’entreprise (au moins 5 caractères).', rejectSubmit: 'Refuser le signalement', rejected: 'Signalement refusé ; l’entreprise est prévenue.',
     },
     refund: {
       action: 'Rembourser', title: 'Rembourser — {{number}}', max: 'Remboursable : {{amount}}.', note: 'Un avoir (série CN) est émis. Le statut du compte et les données de fidélité ne changent pas.',
@@ -85,7 +92,7 @@ const en: Messages = {
     UNAUTHENTICATED: 'Session expired. Sign in again.', REAUTH_REQUIRED: 'Confirm your identity to continue.', INVALID_MFA_CODE: 'Incorrect code.', MFA_REQUIRED: 'Code required.',
     ACCOUNT_LOCKED: 'Account temporarily locked.', RATE_LIMITED: 'Too many attempts. Please wait.', VALIDATION_FAILED: 'Check the fields.', ENTITLEMENT_INVALID: 'Invalid entitlements: check the highlighted values.',
     PLAN_NOT_FOUND: 'Plan not found.', SUBSCRIPTION_NOT_FOUND: 'Subscription not found.', INVOICE_NOT_FOUND: 'Invoice not found.', INVOICE_NOT_OPEN: 'This invoice is not (or no longer) open.',
-    PAYMENT_REFERENCE_EXISTS: 'This reference is already recorded for this business.', PAYMENT_NOT_REFUNDABLE: 'This payment cannot be refunded.', REFUND_EXCEEDS_AMOUNT: 'Amount above what can be refunded.',
+    PAYMENT_REFERENCE_EXISTS: 'This reference is already recorded for this business.', PAYMENT_REPORT_NOT_WAITING: 'This report was already handled.', PAYMENT_REPORT_NOT_FOUND: 'Report not found.', PAYMENT_NOT_REFUNDABLE: 'This payment cannot be refunded.', REFUND_EXCEEDS_AMOUNT: 'Amount above what can be refunded.',
     REFUND_NOT_APPLICABLE: 'Gateway refund unavailable: choose a manual refund.', CREDIT_EXCEEDS_INVOICE: 'Amount above the credit note maximum.',
     TAX_RULES_UNCONFIRMED: 'Tax rules or seller identity not confirmed: documents blocked (EXT-05, DEC-03).', DOWNGRADE_EXCEEDS_USAGE: 'Usage exceeds this plan ({{key}}).',
     INVALID_TRANSITION: 'Not possible in the current state.', NAME_TAKEN: 'This code already exists.', PAYMENT_EVENT_NOT_FOUND: 'Event not found.',
@@ -110,11 +117,18 @@ const en: Messages = {
   },
   payments: {
     amount: 'Amount (TND)', method: 'Method', reference: 'Reference', referenceHint: 'Transfer, receipt or cheque reference.', receivedAt: 'Received on',
-    tabs: { needs_review: 'Needs review', pending: 'Pending', failed: 'Failed', succeeded: 'Received', refunds: 'Refunds', events: 'Gateway notifications' },
+    tabs: { to_confirm: 'To confirm', needs_review: 'Needs review', pending: 'Pending', failed: 'Failed', succeeded: 'Received', refunds: 'Refunds', events: 'Gateway notifications' },
     manual: {
       open: 'Record a payment', title: 'Manual payment', invoice: 'Invoice number', invoiceHint: 'E.g. INV-2027-000042 (the transfer reference).', notFound: 'No invoice found.',
       due: 'amount due {{amount}}', mismatch: 'The amount differs from the amount due: the payment will need review and the account will not be activated.', submit: 'Record payment',
       result: { activated: 'Payment recorded: invoice paid, account active.', needs_review: 'Payment recorded but needs review (amount or invoice).', already_settled: 'Already settled.', not_found: 'Payment not found.' },
+    },
+    reports: {
+      intro: 'Transfers reported by businesses (“I’ve paid”). Check them against the bank statement, then confirm or reject.',
+      empty: 'No transfers to confirm.', due: 'amount due {{amount}}', line: 'Transfer on {{date}} · ref. {{reference}} · reported by {{by}} on {{at}}',
+      amountDiffers: 'The reported amount differs from the amount due: correct it from the statement before confirming.', notOpen: 'This invoice is no longer open: reject the report.',
+      confirm: 'Confirm', reject: 'Reject', confirmHint: 'Enter the amount, reference and date shown on the bank statement.', confirmSubmit: 'Confirm payment',
+      reason: 'Reason', reasonHint: 'Sent to the business (at least 5 characters).', rejectSubmit: 'Reject report', rejected: 'Report rejected; the business is notified.',
     },
     refund: {
       action: 'Refund', title: 'Refund — {{number}}', max: 'Refundable: {{amount}}.', note: 'A credit note (CN series) is issued. The account status and loyalty data do not change.',
@@ -149,7 +163,7 @@ const ar: Messages = {
     UNAUTHENTICATED: 'انتهت الجلسة. سجّل الدخول من جديد.', REAUTH_REQUIRED: 'أكّد هويتك للمتابعة.', INVALID_MFA_CODE: 'رمز غير صحيح.', MFA_REQUIRED: 'الرمز مطلوب.',
     ACCOUNT_LOCKED: 'الحساب مقفل مؤقتًا.', RATE_LIMITED: 'محاولات كثيرة. انتظر قليلًا.', VALIDATION_FAILED: 'تحقق من الحقول.', ENTITLEMENT_INVALID: 'صلاحيات غير صالحة: تحقق من القيم المشار إليها.',
     PLAN_NOT_FOUND: 'الباقة غير موجودة.', SUBSCRIPTION_NOT_FOUND: 'الاشتراك غير موجود.', INVOICE_NOT_FOUND: 'الفاتورة غير موجودة.', INVOICE_NOT_OPEN: 'هذه الفاتورة غير مفتوحة.',
-    PAYMENT_REFERENCE_EXISTS: 'هذا المرجع مسجّل مسبقًا لهذه المؤسسة.', PAYMENT_NOT_REFUNDABLE: 'لا يمكن استرجاع هذه الدفعة.', REFUND_EXCEEDS_AMOUNT: 'المبلغ أكبر من القابل للاسترجاع.',
+    PAYMENT_REFERENCE_EXISTS: 'هذا المرجع مسجّل مسبقًا لهذه المؤسسة.', PAYMENT_REPORT_NOT_WAITING: 'تمت معالجة هذا الإبلاغ مسبقًا.', PAYMENT_REPORT_NOT_FOUND: 'الإبلاغ غير موجود.', PAYMENT_NOT_REFUNDABLE: 'لا يمكن استرجاع هذه الدفعة.', REFUND_EXCEEDS_AMOUNT: 'المبلغ أكبر من القابل للاسترجاع.',
     REFUND_NOT_APPLICABLE: 'الاسترجاع عبر البوابة غير متاح: اختر استرجاعًا يدويًا.', CREDIT_EXCEEDS_INVOICE: 'المبلغ أكبر من الحد الأقصى للمذكرة الدائنة.',
     TAX_RULES_UNCONFIRMED: 'القواعد الجبائية أو هوية البائع غير مؤكدة: الوثائق محجوبة (EXT-05، DEC-03).', DOWNGRADE_EXCEEDS_USAGE: 'الاستخدام يتجاوز هذه الباقة ({{key}}).',
     INVALID_TRANSITION: 'غير ممكن في الحالة الحالية.', NAME_TAKEN: 'هذا الرمز موجود مسبقًا.', PAYMENT_EVENT_NOT_FOUND: 'الإشعار غير موجود.',
@@ -174,11 +188,18 @@ const ar: Messages = {
   },
   payments: {
     amount: 'المبلغ (د.ت)', method: 'الوسيلة', reference: 'المرجع', referenceHint: 'مرجع التحويل أو الوصل أو الشيك.', receivedAt: 'تاريخ الاستلام',
-    tabs: { needs_review: 'للتحقق', pending: 'قيد المعالجة', failed: 'فاشلة', succeeded: 'مستلمة', refunds: 'استرجاعات', events: 'إشعارات البوابة' },
+    tabs: { to_confirm: 'للتأكيد', needs_review: 'للتحقق', pending: 'قيد المعالجة', failed: 'فاشلة', succeeded: 'مستلمة', refunds: 'استرجاعات', events: 'إشعارات البوابة' },
     manual: {
       open: 'تسجيل دفعة', title: 'دفعة يدوية', invoice: 'رقم الفاتورة', invoiceHint: 'مثل INV-2027-000042 (مرجع التحويل).', notFound: 'لم يُعثر على فاتورة.',
       due: 'المبلغ المتبقي {{amount}}', mismatch: 'المبلغ يختلف عن المتبقي: ستوضع الدفعة للتحقق دون تفعيل الحساب.', submit: 'تسجيل الدفعة',
       result: { activated: 'سُجّلت الدفعة: الفاتورة مدفوعة والحساب نشط.', needs_review: 'سُجّلت الدفعة لكنها تحتاج تحققًا (المبلغ أو الفاتورة).', already_settled: 'مسدّدة مسبقًا.', not_found: 'الدفعة غير موجودة.' },
+    },
+    reports: {
+      intro: 'تحويلات أبلغت عنها المؤسسات («لقد دفعت»). تحقّق منها في كشف الحساب البنكي ثم أكّد أو ارفض.',
+      empty: 'لا توجد تحويلات للتأكيد.', due: 'المبلغ المستحق {{amount}}', line: 'تحويل بتاريخ {{date}} · المرجع {{reference}} · أبلغ عنه {{by}} في {{at}}',
+      amountDiffers: 'المبلغ المُبلَّغ عنه يختلف عن المبلغ المستحق: صحّحه حسب الكشف قبل التأكيد.', notOpen: 'هذه الفاتورة لم تعد مفتوحة: ارفض الإبلاغ.',
+      confirm: 'تأكيد', reject: 'رفض', confirmHint: 'أدخل المبلغ والمرجع والتاريخ الظاهرة في كشف الحساب البنكي.', confirmSubmit: 'تأكيد الدفعة',
+      reason: 'السبب', reasonHint: 'يُرسَل إلى المؤسسة (5 أحرف على الأقل).', rejectSubmit: 'رفض الإبلاغ', rejected: 'تم رفض الإبلاغ وإعلام المؤسسة.',
     },
     refund: {
       action: 'استرجاع', title: 'استرجاع — {{number}}', max: 'القابل للاسترجاع: {{amount}}.', note: 'تصدر مذكرة دائنة (سلسلة CN). لا تتغير حالة الحساب ولا بيانات الولاء.',

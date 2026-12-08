@@ -112,6 +112,7 @@ const BODY: Record<string, () => object> = {
   'POST /rewards/:id/redeem': () => ({ branchId: A.branchId }),
   'POST /rewards/:id/cancel': () => ({ reason: 'cross-tenant probe' }),
   'POST /customers/:id/loyalty-adjustments': () => ({ points: 1, kind: 'goodwill', reason: 'cross-tenant probe' }),
+  'POST /billing/invoices/:id/payment-reports': () => ({ amountMinor: 1000, paidOn: '2026-01-02', reference: 'PROBE-1' }),
 };
 
 const send = (route: RouteEntry, path: string, s: { cookie: string; csrf: string }) => {

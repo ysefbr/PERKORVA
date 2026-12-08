@@ -596,7 +596,7 @@ export function Operations() {
 // ───────────────────────────── A-13 configuration ─────────────────────────────
 
 const NUMERIC = ['billing.grace_days', 'billing.trial_notice_days', 'billing.renewal_notice_days', 'billing.checkout_due_days', 'billing.gateway_pending_fail_hours', 'lifecycle.suspended_to_cancelled_days', 'lifecycle.cancelled_readonly_days', 'lifecycle.archive_to_purge_days', 'lifecycle.pending_timeout_days', 'trial.default_days'];
-const FLAGS = ['wallet.apple.enabled', 'wallet.google.enabled', 'loyalty.per_amount.enabled'];
+const FLAGS = ['billing.gateway_enabled', 'wallet.apple.enabled', 'wallet.google.enabled', 'loyalty.per_amount.enabled'];
 
 function ConfigRow({ item, onSaved }: { item: { key: string; value: unknown; updatedAt: string; updatedBy: string | null }; onSaved: () => void }) {
   const { t, i18n } = useTranslation();

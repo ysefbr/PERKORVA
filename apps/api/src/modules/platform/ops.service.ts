@@ -214,6 +214,7 @@ export const CONFIG_REGISTRY = {
   'billing.renewal_notice_days': days(30),
   'billing.checkout_due_days': days(60),
   'billing.gateway_pending_fail_hours': days(240),
+  'billing.gateway_enabled': z.boolean(),
   'lifecycle.suspended_to_cancelled_days': days(365),
   'lifecycle.cancelled_readonly_days': days(365),
   'lifecycle.archive_to_purge_days': z.number().int().min(30).max(3650),

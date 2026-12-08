@@ -5,8 +5,8 @@ import { isoWeek, scheduleOutsideQuietHours } from '../../src/modules/notificati
 /** §16: templates per locale, opt-out on customer messages, quiet hours, digest week key. */
 describe('email templates', () => {
   it('every template exists in fr, ar and en with a subject, lines and no unreplaced placeholder', () => {
-    expect(TEMPLATE_KEYS).toHaveLength(12);
-    const params = { business: 'Atlas', firstName: 'Sami', reward: 'Free wash', date: '12 Dec 2026', untilDate: '12 Dec 2026', count: '3', old: '2', invoiceNumber: 'INV-2026-000001', totalMinor: '71210', currency: 'TND', name: 'Amel', businessName: 'Salon', category: '—', phone: '—', email: 'a@b.tn', locale: 'fr', message: 'Bonjour' };
+    expect(TEMPLATE_KEYS).toHaveLength(13);
+    const params = { business: 'Atlas', firstName: 'Sami', reward: 'Free wash', date: '12 Dec 2026', untilDate: '12 Dec 2026', count: '3', old: '2', invoiceNumber: 'INV-2026-000001', totalMinor: '71210', currency: 'TND', name: 'Amel', businessName: 'Salon', category: '—', phone: '—', email: 'a@b.tn', locale: 'fr', message: 'Bonjour', reason: 'Aucun virement reçu' };
     for (const locale of ['fr', 'ar', 'en'] as const) {
       for (const key of TEMPLATE_KEYS) {
         expect(COPIES[locale][key].subject.length, `${locale} ${key}`).toBeGreaterThan(3);
@@ -17,6 +17,7 @@ describe('email templates', () => {
       }
     }
     expect(renderEmail('billing_invoice_issued', 'fr', 'l', params).text).toContain('71,210 TND');
+    expect(renderEmail('billing_payment_report_rejected', 'en', 'l', params).text).toContain('Reason: Aucun virement reçu');
   });
 
   it('customer messages say how to stop them; staff messages do not; HTML escapes parameters', () => {

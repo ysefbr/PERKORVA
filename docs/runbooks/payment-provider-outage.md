@@ -17,8 +17,10 @@ on the gateway. Until DEC-12/EXT-04 are complete production runs with `PAYMENT_P
 1. Check the provider's status page and the worker logs for `gateway payments reconciled` and
    `payment event processed`.
 2. **Provider down:** nothing to do in our data. Reconciliation retries every 15 minutes; tell owners to
-   wait or pay by bank transfer (the checkout page offers it). If the outage is long, set
-   `PAYMENT_PROVIDER=none` on api and worker to hide gateway checkout, and switch back afterwards.
+   wait or pay by bank transfer (the checkout page offers it). If the outage is long, turn off
+   `billing.gateway_enabled` (admin → Configuration, audited) to hide online payment, and turn it back on
+   afterwards. Owners then report their transfers with "I've paid"; confirm them in admin → Payments →
+   To confirm (ADR 0022).
 3. **Webhooks not arriving** but the provider is up: verify the webhook URL
    (`PUBLIC_API_URL/webhooks/payments/<provider>`) and secret at the provider. Reconciliation still
    confirms payments; no action is lost.

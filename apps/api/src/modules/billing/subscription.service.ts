@@ -12,6 +12,7 @@ import type { TenantContext } from '../../core/tenancy/index.js';
 import type { BillingDeps } from './activation.js';
 import { issuanceBlockers, issuanceRejection, issueDocument, openInvoices, snapshotOf, voidInvoice, type PlanSnapshot } from './documents.js';
 import { renderInvoicePdf } from './invoice-pdf.js';
+import { latestReports } from './report-views.js';
 import { addDays, addInterval, billingSettings, tunisDate } from './settings.js';
 import { checkDowngrade, currentUsage, earningModelInUse, LIMIT_KEYS, planEntitlements } from './usage.js';
 
@@ -100,6 +101,7 @@ export async function getSubscription(deps: BillingDeps, t: TenantContext, userI
       .limit(5)
       .execute();
     const settings = await billingSettings(tx);
+    const reports = await latestReports(tx, t.tenantId, open.map((i) => i.id));
     return ok({
       tenantStatus: tenant.status,
       graceEndsAt: tenant.grace_ends_at,
@@ -131,6 +133,7 @@ export async function getSubscription(deps: BillingDeps, t: TenantContext, userI
         currency: i.currency,
         dueAt: i.due_at,
         issuedAt: i.issued_at,
+        report: reports.get(i.id) ?? null,
       })),
       recentPayments: payments.map((p) => ({
         id: p.id,
@@ -142,7 +145,7 @@ export async function getSubscription(deps: BillingDeps, t: TenantContext, userI
         succeededAt: p.succeeded_at,
         invoiceNumber: p.invoice_number,
       })),
-      gatewayAvailable: deps.provider !== null,
+      gatewayAvailable: deps.provider !== null && settings.gatewayEnabled,
       invoicesBlocked: issuanceBlockers(taxRuleOn(settings.taxRules, tunisDate(now)), settings.seller).length > 0 && !deps.allowUnconfirmedTax,
       specimenInvoices: deps.allowUnconfirmedTax && issuanceBlockers(taxRuleOn(settings.taxRules, tunisDate(now)), settings.seller).length > 0,
     });
@@ -355,6 +358,8 @@ async function invoiceToPay(tx: Tx, deps: BillingDeps, t: TenantContext, userId:
 /** POST /t/{slug}/billing/checkout (IK, §15.6 step 1). The redirect never confirms a payment. */
 export async function checkout(deps: BillingDeps, t: TenantContext, userId: string, key: string, body: CheckoutBody): Promise<Outcome<Record<string, unknown>>> {
   const step1 = await withTenantTx(deps.db, ctx(t, userId), async (tx, now) => {
+    // ADR 0022: online payment is refused (before any invoice is issued) unless configured AND switched on.
+    if (body.method === 'gateway' && (!deps.provider || !(await billingSettings(tx)).gatewayEnabled)) throw new ProblemError('GATEWAY_UNAVAILABLE');
     const inv = await invoiceToPay(tx, deps, t, userId, body, now);
     if (inv.kind === 'rejected') return inv;
     const row = await tx.selectFrom('invoices').selectAll().where('tenant_id', '=', t.tenantId).where('id', '=', inv.body.id).executeTakeFirstOrThrow();

@@ -1,3 +1,4 @@
+import { sql } from 'kysely';
 import pg from 'pg';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
@@ -16,6 +17,7 @@ import {
   platformApp,
   post,
   reauth,
+  setGatewayFlag,
   STRONG_PASSWORD,
   tenantApp,
   trialBusiness,
@@ -30,8 +32,10 @@ let p: TestApp;
 beforeAll(async () => {
   t = tenantApp();
   p = platformApp();
+  await setGatewayFlag(true);
 });
 afterAll(async () => {
+  await setGatewayFlag(false);
   await t.handle.close();
   await p.handle.close();
 });
@@ -86,6 +90,24 @@ async function platformLogin(role: 'super_admin' | 'billing_admin' | 'support' =
 function admin(s: Session, method: 'get' | 'post' | 'patch' | 'put', path: string) {
   return request(p.app)[method](`/api/v1/platform${path}`).set('Origin', ADMIN_ORIGIN).set('Cookie', s.cookie).set('X-CSRF-Token', s.csrf);
 }
+
+describe('online payment switch (ADR 0022)', () => {
+  afterEach(() => setGatewayFlag(true));
+  it('hides online payment until the platform enables it', async () => {
+    await setGatewayFlag(false);
+    const biz = await trialBusiness(t, 'pro');
+    const view = () => call(t.app, 'get', `/api/v1/t/${biz.slug}/billing/subscription`, biz.u);
+    const off = await view();
+    expect(off.status).toBe(200);
+    expect(off.body.gatewayAvailable).toBe(false);
+    const gw = await call(t.app, 'post', `/api/v1/t/${biz.slug}/billing/checkout`, biz.u).set('Idempotency-Key', idemKey()).send({ method: 'gateway', planCode: 'pro', interval: 'month' });
+    expect(gw.status).toBe(503);
+    expect(gw.body.code).toBe('GATEWAY_UNAVAILABLE');
+    expect((await tenantState(biz.tenantId)).invoices).toHaveLength(0);
+    await setGatewayFlag(true);
+    expect((await view()).body.gatewayAvailable).toBe(true);
+  });
+});
 
 describe('checkout and webhook verification (§15.6, §26.9)', () => {
   it('activates a trial on a verified gateway payment, once, never from the redirect', async () => {
@@ -535,6 +557,119 @@ describe('refunds, credit notes, voids and platform permissions (§15.7, A-07, A
   });
 });
 
+describe('manual payment reports (ADR 0022)', () => {
+  const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Tunis' });
+  type Biz = Awaited<ReturnType<typeof trialBusiness>>;
+  async function openInvoice(planCode = 'pro') {
+    const biz = await trialBusiness(t, planCode);
+    const co = await call(t.app, 'post', `/api/v1/t/${biz.slug}/billing/checkout`, biz.u).set('Idempotency-Key', idemKey()).send({ method: 'manual_transfer', planCode, interval: 'month' });
+    expect(co.status, JSON.stringify(co.body)).toBe(200);
+    return { biz, invoiceId: co.body.invoiceId as string, dueMinor: co.body.amountDueMinor as number };
+  }
+  const report = (biz: Biz, invoiceId: string, body: Record<string, unknown>) => call(t.app, 'post', `/api/v1/t/${biz.slug}/billing/invoices/${invoiceId}/payment-reports`, biz.u).send(body);
+  const openInvoiceView = async (biz: Biz) => (await call(t.app, 'get', `/api/v1/t/${biz.slug}/billing/subscription`, biz.u)).body.openInvoices[0] as { report: Record<string, unknown> | null };
+  const reportRow = (tenantId: string, id: string) => withTenantTx(t.handle.db, sys(tenantId), (tx) => tx.selectFrom('payment_reports').selectAll().where('id', '=', id).executeTakeFirstOrThrow());
+  const ref = () => `VIR-${crypto.randomUUID().slice(0, 8)}`;
+
+  it('owner reports a transfer and an admin confirms it', async () => {
+    const adminS = await platformLogin();
+    const { biz, invoiceId, dueMinor } = await openInvoice();
+    const reference = ref();
+    const r = await report(biz, invoiceId, { amountMinor: dueMinor, paidOn: today(), reference });
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    expect(r.body.status).toBe('waiting');
+    expect((await openInvoiceView(biz)).report).toMatchObject({ status: 'waiting', reference, amountMinor: dueMinor, paidOn: today(), rejectReason: null });
+    // Double click: one waiting report per invoice.
+    const again = await report(biz, invoiceId, { amountMinor: dueMinor, paidOn: today(), reference });
+    expect(again.status).toBe(409);
+    expect(again.body.code).toBe('PAYMENT_REPORT_EXISTS');
+    let s = await tenantState(biz.tenantId);
+    expect(s.tenant.status).toBe('trial');
+    expect(s.payments).toHaveLength(0);
+
+    const list = await admin(adminS, 'get', '/payment-reports?status=waiting&limit=100');
+    expect(list.status, JSON.stringify(list.body)).toBe(200);
+    const item = (list.body.items as { id: string; reportedBy: string }[]).find((i) => i.id === r.body.id);
+    expect(item).toMatchObject({ status: 'waiting', amountMinor: dueMinor, paidOn: today(), reference, tenant: { id: biz.tenantId }, invoice: { id: invoiceId, status: 'issued', amountDueMinor: dueMinor } });
+    expect(item!.reportedBy).toContain('@');
+    const summary = await admin(adminS, 'get', '/payment-reports/summary');
+    expect(summary.body.waiting).toBeGreaterThanOrEqual(1);
+
+    const ok = await admin(adminS, 'post', `/payment-reports/${r.body.id}/confirm`).send({ amountMinor: dueMinor, receivedAt: new Date().toISOString(), reference });
+    expect(ok.status, JSON.stringify(ok.body)).toBe(200);
+    expect(ok.body.result).toBe('activated');
+    s = await tenantState(biz.tenantId);
+    expect(s.tenant.status).toBe('active');
+    expect(s.payments[0]).toMatchObject({ method: 'manual_transfer', manual_reference: reference, status: 'succeeded' });
+    const row = await reportRow(biz.tenantId, r.body.id as string);
+    expect(row.status).toBe('confirmed');
+    expect(row.payment_id).toBe(s.payments[0]!.id);
+    expect(row.reviewed_by_user_id).toBeTruthy();
+    expect(auditActions(s.audit)).toEqual(expect.arrayContaining(['billing.payment_reported', 'billing.payment_report_confirmed', 'billing.payment_succeeded']));
+  });
+
+  it('a confirmed amount that needs review keeps the report on the open invoice (owner is told it is being checked)', async () => {
+    const adminS = await platformLogin();
+    const { biz, invoiceId, dueMinor } = await openInvoice();
+    const reference = ref();
+    const r = await report(biz, invoiceId, { amountMinor: dueMinor, paidOn: today(), reference });
+    const ok = await admin(adminS, 'post', `/payment-reports/${r.body.id}/confirm`).send({ amountMinor: dueMinor - 1000, receivedAt: new Date().toISOString(), reference });
+    expect(ok.status, JSON.stringify(ok.body)).toBe(200);
+    expect(ok.body.result).toBe('needs_review');
+    expect((await openInvoiceView(biz)).report).toMatchObject({ id: r.body.id, status: 'confirmed', reference });
+  });
+
+  it('admin rejects a report and the owner can report again', async () => {
+    const adminS = await platformLogin();
+    const { biz, invoiceId, dueMinor } = await openInvoice();
+    const reference = ref();
+    const r = await report(biz, invoiceId, { amountMinor: dueMinor, paidOn: today(), reference });
+    expect(r.status).toBe(201);
+    expect((await admin(adminS, 'post', `/payment-reports/${r.body.id}/reject`).send({ reason: 'no' })).status).toBe(400);
+    const rej = await admin(adminS, 'post', `/payment-reports/${r.body.id}/reject`).send({ reason: 'No transfer with this reference' });
+    expect(rej.status, JSON.stringify(rej.body)).toBe(200);
+    expect((await openInvoiceView(biz)).report).toMatchObject({ status: 'rejected', rejectReason: 'No transfer with this reference' });
+    const late = await admin(adminS, 'post', `/payment-reports/${r.body.id}/confirm`).send({ amountMinor: dueMinor, receivedAt: new Date().toISOString(), reference });
+    expect(late.status).toBe(409);
+    expect(late.body.code).toBe('PAYMENT_REPORT_NOT_WAITING');
+    const { rows } = await sql<{ data: Record<string, string> }>`select data from pgboss.job where name = 'billing.notify' and data @> ${JSON.stringify({ kind: 'payment_report_rejected', invoiceId })}::jsonb`.execute(t.handle.db);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.data.reason).toBe('No transfer with this reference');
+    const again = await report(biz, invoiceId, { amountMinor: dueMinor, paidOn: today(), reference });
+    expect(again.status, JSON.stringify(again.body)).toBe(201);
+    const s = await tenantState(biz.tenantId);
+    expect(s.payments).toHaveLength(0);
+    expect(auditActions(s.audit)).toContain('billing.payment_report_rejected');
+  });
+
+  it("refuses reports on another business's invoice or with a future date", async () => {
+    const a = await openInvoice();
+    const b = await openInvoice();
+    const other = await report(a.biz, b.invoiceId, { amountMinor: b.dueMinor, paidOn: today(), reference: ref() });
+    expect(other.status).toBe(404);
+    expect(other.body.code).toBe('INVOICE_NOT_FOUND');
+    const tomorrow = new Date(Date.now() + 2 * DAY).toLocaleDateString('en-CA', { timeZone: 'Africa/Tunis' });
+    const future = await report(a.biz, a.invoiceId, { amountMinor: a.dueMinor, paidOn: tomorrow, reference: ref() });
+    expect(future.status, JSON.stringify(future.body)).toBe(400);
+    expect(future.body.field).toBe("paidOn");
+    expect((await openInvoiceView(a.biz)).report).toBeNull();
+  });
+
+  it('refuses to confirm when the invoice was already paid', async () => {
+    const adminS = await platformLogin();
+    const { biz, invoiceId, dueMinor } = await openInvoice();
+    const r = await report(biz, invoiceId, { amountMinor: dueMinor, paidOn: today(), reference: ref() });
+    expect(r.status).toBe(201);
+    const direct = await admin(adminS, 'post', '/payments/manual').send({ invoiceId, amountMinor: dueMinor, method: 'manual_transfer', reference: ref(), receivedAt: new Date().toISOString() });
+    expect(direct.body.result).toBe('activated');
+    const late = await admin(adminS, 'post', `/payment-reports/${r.body.id}/confirm`).send({ amountMinor: dueMinor, receivedAt: new Date().toISOString(), reference: ref() });
+    expect(late.status).toBe(409);
+    expect(late.body.code).toBe('INVOICE_NOT_OPEN');
+    expect((await reportRow(biz.tenantId, r.body.id as string)).status).toBe('waiting');
+    expect((await tenantState(biz.tenantId)).payments).toHaveLength(1);
+  });
+});
+
 describe('grants (§5.5)', () => {
   it('lp_platform cannot write raw payment events; lp_app cannot delete billing documents', async () => {
     const c = new pg.Client({ connectionString: TEST_DB.owner });
@@ -546,6 +681,12 @@ describe('grants (§5.5)', () => {
       expect(await priv('lp_app', 'invoices', 'DELETE')).toBe(false);
       expect(await priv('lp_app', 'invoice_lines', 'UPDATE')).toBe(false);
       expect(await priv('lp_platform', 'payments', 'DELETE')).toBe(false);
+      // Payment reports (ADR 0022): owners create, the billing team reviews; nobody deletes.
+      expect(await priv('lp_app', 'payment_reports', 'SELECT, INSERT')).toBe(true);
+      expect(await priv('lp_app', 'payment_reports', 'UPDATE')).toBe(false);
+      expect(await priv('lp_platform', 'payment_reports', 'SELECT, UPDATE')).toBe(true);
+      expect(await priv('lp_platform', 'payment_reports', 'INSERT')).toBe(false);
+      expect(await priv('lp_app', 'payment_reports', 'DELETE')).toBe(false);
     } finally {
       await c.end();
     }

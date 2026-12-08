@@ -68,5 +68,11 @@ export const ManualPaymentBody = z.strictObject({
   reference: z.string().trim().min(3).max(100),
   receivedAt: z.iso.datetime({ offset: true }),
 });
+// ADR 0022: owner payment reports and their review.
+const tunisDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((d) => !Number.isNaN(Date.parse(`${d}T00:00:00Z`)), 'invalid date');
+export const PaymentReportBody = z.strictObject({ amountMinor: millimes, paidOn: tunisDay, reference: z.string().trim().min(3).max(60) });
+export const ReportsQuery = ListQuery.extend({ status: z.enum(['waiting', 'confirmed', 'rejected']).optional() });
+export const ConfirmReportBody = z.strictObject({ amountMinor: millimes, receivedAt: z.iso.datetime({ offset: true }), reference: z.string().trim().min(3).max(100) });
+export const RejectReportBody = z.strictObject({ reason });
 export const RefundBody = z.strictObject({ amountMinor: millimes, reason, method: z.enum(['provider', 'manual_transfer', 'manual_cash']) });
 export const EventsQuery = ListQuery.extend({ verification: z.enum(['pending', 'verified', 'rejected', 'unmatched']).optional() });

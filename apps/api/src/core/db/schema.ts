@@ -806,6 +806,26 @@ export interface RefundsTable {
   updated_at: Generated<Date>;
 }
 
+/** Owner-reported bank transfers awaiting an admin (ADR 0022). `paid_on` is read with to_char (YYYY-MM-DD). */
+export interface PaymentReportsTable {
+  id: string;
+  tenant_id: string;
+  invoice_id: string;
+  amount_minor: Money;
+  currency: string;
+  paid_on: ColumnType<Date, string, string>;
+  reference: string;
+  status: WithDefault<'waiting' | 'confirmed' | 'rejected'>;
+  reported_by_user_id: string;
+  reported_at: Generated<Date>;
+  reviewed_by_user_id: Nullable<string>;
+  reviewed_at: Nullable<Date>;
+  reject_reason: Nullable<string>;
+  payment_id: Nullable<string>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
 export interface PaymentEventsTable {
   id: string;
   provider: string;
@@ -1015,6 +1035,7 @@ export interface Database {
   invoice_lines: InvoiceLinesTable;
   payments: PaymentsTable;
   refunds: RefundsTable;
+  payment_reports: PaymentReportsTable;
   payment_events: PaymentEventsTable;
   usage_records: UsageRecordsTable;
   platform_approvals: PlatformApprovalsTable;

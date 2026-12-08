@@ -7,6 +7,7 @@ import { requireAnyPlatformPermission, requirePlatformPermission } from '../../p
 import type { BillingDeps } from './activation.js';
 import * as s from './billing.schemas.js';
 import { ingestWebhook } from './jobs.js';
+import * as reports from './payment-reports.js';
 import * as platform from './platform.service.js';
 import { FakeProvider, type RawWebhook } from './provider.js';
 import * as svc from './subscription.service.js';
@@ -46,6 +47,10 @@ export function tenantBillingRouter(deps: BillingDeps): Router {
   r.get('/invoices/:id/pdf', requirePermission('billing:read'), async (req, res) => {
     const { id } = parseWith(s.IdParam, req.params);
     sendPdf(res, await svc.invoicePdf(deps, { tenantId: tenantOf(req).tenantId, userId: uid(req), actorType: 'user' }, id));
+  });
+  r.post('/invoices/:id/payment-reports', requirePermission('billing:manage'), async (req, res) => {
+    const { id } = parseWith(s.IdParam, req.params);
+    sendOutcome(res, await reports.createPaymentReport(deps, tenantOf(req), uid(req), id, parseWith(s.PaymentReportBody, req.body)));
   });
   r.get('/payments', requirePermission('billing:read'), async (req, res) => {
     sendOutcome(res, await svc.listPayments(deps, tenantOf(req), uid(req), parseWith(s.ListQuery, req.query)));
@@ -149,6 +154,16 @@ export function platformBillingRouter(deps: BillingDeps): Router {
   r.post('/payments/manual', billing, async (req, res) => sendOutcome(res, await platform.recordManualPayment(deps, uid(req), parseWith(s.ManualPaymentBody, req.body))));
   r.post('/payments/:id/refund', billing, requireRecentReauth(), async (req, res) =>
     sendOutcome(res, await platform.refundPayment(deps, uid(req), parseWith(s.IdParam, req.params).id, parseWith(s.RefundBody, req.body))),
+  );
+
+  // ADR 0022: owner-reported transfers ("To confirm").
+  r.get('/payment-reports', billing, async (req, res) => sendOutcome(res, await reports.listPaymentReports(deps, parseWith(s.ReportsQuery, req.query))));
+  r.get('/payment-reports/summary', billing, async (_req, res) => sendOutcome(res, await reports.paymentReportsSummary(deps)));
+  r.post('/payment-reports/:id/confirm', billing, async (req, res) =>
+    sendOutcome(res, await reports.confirmPaymentReport(deps, uid(req), parseWith(s.IdParam, req.params).id, parseWith(s.ConfirmReportBody, req.body))),
+  );
+  r.post('/payment-reports/:id/reject', billing, async (req, res) =>
+    sendOutcome(res, await reports.rejectPaymentReport(deps, uid(req), parseWith(s.IdParam, req.params).id, parseWith(s.RejectReportBody, req.body))),
   );
 
   r.get('/payment-events', billing, async (req, res) => sendOutcome(res, await platform.listPaymentEvents(deps, parseWith(s.EventsQuery, req.query))));
