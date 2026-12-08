@@ -529,7 +529,7 @@ export interface BillingView {
 /** Latest owner report of an open invoice ("I've paid", ADR 0022), shown while waiting or after a rejection. */
 export interface PaymentReport {
   id: string;
-  status: 'waiting' | 'rejected';
+  status: 'waiting' | 'confirmed' | 'rejected';
   amountMinor: number;
   paidOn: string;
   reference: string;

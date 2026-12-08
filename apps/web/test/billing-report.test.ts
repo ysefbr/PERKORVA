@@ -11,6 +11,9 @@ describe('invoiceReportState', () => {
   it('hides both while a report waits for the billing team', () => {
     expect(invoiceReportState(waiting)).toEqual({ canPay: false, canReport: false, notice: 'waiting' });
   });
+  it('hides both and says the transfer is being checked when the confirmed payment did not settle the invoice', () => {
+    expect(invoiceReportState({ ...waiting, status: 'confirmed' })).toEqual({ canPay: false, canReport: false, notice: 'checking' });
+  });
   it('shows the rejection and lets the owner report again', () => {
     expect(invoiceReportState(rejectedReport)).toEqual({ canPay: true, canReport: true, notice: 'rejected' });
   });

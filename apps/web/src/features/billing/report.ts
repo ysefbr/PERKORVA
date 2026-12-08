@@ -5,11 +5,13 @@ import type { PaymentReport } from '../../lib/types.js';
 export interface ReportState {
   canPay: boolean;
   canReport: boolean;
-  notice: 'waiting' | 'rejected' | null;
+  notice: 'waiting' | 'checking' | 'rejected' | null;
 }
 
 export function invoiceReportState(report: PaymentReport | null): ReportState {
   if (report?.status === 'waiting') return { canPay: false, canReport: false, notice: 'waiting' };
+  // Confirmed but the invoice is still open: the payment is with the billing team for review.
+  if (report?.status === 'confirmed') return { canPay: false, canReport: false, notice: 'checking' };
   return { canPay: true, canReport: true, notice: report?.status === 'rejected' ? 'rejected' : null };
 }
 

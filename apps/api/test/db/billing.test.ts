@@ -608,6 +608,17 @@ describe('manual payment reports (ADR 0022)', () => {
     expect(auditActions(s.audit)).toEqual(expect.arrayContaining(['billing.payment_reported', 'billing.payment_report_confirmed', 'billing.payment_succeeded']));
   });
 
+  it('a confirmed amount that needs review keeps the report on the open invoice (owner is told it is being checked)', async () => {
+    const adminS = await platformLogin();
+    const { biz, invoiceId, dueMinor } = await openInvoice();
+    const reference = ref();
+    const r = await report(biz, invoiceId, { amountMinor: dueMinor, paidOn: today(), reference });
+    const ok = await admin(adminS, 'post', `/payment-reports/${r.body.id}/confirm`).send({ amountMinor: dueMinor - 1000, receivedAt: new Date().toISOString(), reference });
+    expect(ok.status, JSON.stringify(ok.body)).toBe(200);
+    expect(ok.body.result).toBe('needs_review');
+    expect((await openInvoiceView(biz)).report).toMatchObject({ id: r.body.id, status: 'confirmed', reference });
+  });
+
   it('admin rejects a report and the owner can report again', async () => {
     const adminS = await platformLogin();
     const { biz, invoiceId, dueMinor } = await openInvoice();
@@ -670,6 +681,12 @@ describe('grants (§5.5)', () => {
       expect(await priv('lp_app', 'invoices', 'DELETE')).toBe(false);
       expect(await priv('lp_app', 'invoice_lines', 'UPDATE')).toBe(false);
       expect(await priv('lp_platform', 'payments', 'DELETE')).toBe(false);
+      // Payment reports (ADR 0022): owners create, the billing team reviews; nobody deletes.
+      expect(await priv('lp_app', 'payment_reports', 'SELECT, INSERT')).toBe(true);
+      expect(await priv('lp_app', 'payment_reports', 'UPDATE')).toBe(false);
+      expect(await priv('lp_platform', 'payment_reports', 'SELECT, UPDATE')).toBe(true);
+      expect(await priv('lp_platform', 'payment_reports', 'INSERT')).toBe(false);
+      expect(await priv('lp_app', 'payment_reports', 'DELETE')).toBe(false);
     } finally {
       await c.end();
     }

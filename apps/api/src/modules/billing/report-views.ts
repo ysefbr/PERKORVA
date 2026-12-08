@@ -15,7 +15,10 @@ export interface ReportView {
   rejectReason: string | null;
 }
 
-/** Latest report of each invoice, shown to the owner only while it is waiting or after a rejection. */
+/**
+ * Latest report of each open invoice. A confirmed one only shows while its invoice is still open, which
+ * means the recorded payment went to review (for example a different amount): the owner sees it is being checked.
+ */
 export async function latestReports(tx: Tx, tenantId: string, invoiceIds: string[]): Promise<Map<string, ReportView>> {
   if (!invoiceIds.length) return new Map();
   const rows = await tx
@@ -31,7 +34,6 @@ export async function latestReports(tx: Tx, tenantId: string, invoiceIds: string
     if (out.has(r.invoice_id)) continue;
     out.set(r.invoice_id, { id: r.id, status: r.status, amountMinor: Number(r.amount_minor), paidOn: r.paid_on, reference: r.reference, reportedAt: r.reported_at, rejectReason: r.reject_reason });
   }
-  for (const [k, v] of out) if (v.status === 'confirmed') out.delete(k);
   return out;
 }
 

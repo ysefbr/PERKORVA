@@ -1212,6 +1212,7 @@ export const en: Messages = {
       submit: 'Send',
       sent: 'Thank you. The billing team will confirm your transfer.',
       waiting: 'Transfer reported for {{date}} (ref. {{reference}}), waiting for confirmation by the billing team.',
+      checking: 'Transfer received (ref. {{reference}}): the billing team is checking the amount and will contact you if needed.',
       rejected: 'Your transfer report was not confirmed: {{reason}}',
       errors: { reference: 'Enter the reference (at least 3 characters).', missing: 'Enter the transfer date.', future: 'The date cannot be in the future.', amount: 'Enter an amount such as 71.210.' },
     },

@@ -1212,6 +1212,7 @@ export const fr = {
       submit: 'Envoyer',
       sent: 'Merci. L’équipe facturation va confirmer votre virement.',
       waiting: 'Virement signalé pour le {{date}} (réf. {{reference}}), en attente de confirmation par l’équipe facturation.',
+      checking: 'Virement reçu (réf. {{reference}}) : l’équipe facturation vérifie le montant et vous contactera si nécessaire.',
       rejected: 'Votre virement n’a pas été confirmé : {{reason}}',
       errors: { reference: 'Saisissez la référence (au moins 3 caractères).', missing: 'Saisissez la date du virement.', future: 'La date ne peut pas être dans le futur.', amount: 'Saisissez un montant, par exemple 71.210.' },
     },

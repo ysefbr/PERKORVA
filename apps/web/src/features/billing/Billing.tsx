@@ -558,6 +558,7 @@ export function Billing() {
               {state.notice === 'waiting' && i.report ? (
                 <Alert tone="info">{t('billing.report.waiting', { date: formatDate(i.report.paidOn, i18n.language), reference: i.report.reference })}</Alert>
               ) : null}
+              {state.notice === 'checking' && i.report ? <Alert tone="info">{t('billing.report.checking', { reference: i.report.reference })}</Alert> : null}
               {state.notice === 'rejected' && i.report ? <Alert tone="warning">{t('billing.report.rejected', { reason: i.report.rejectReason ?? '' })}</Alert> : null}
             </div>
           );

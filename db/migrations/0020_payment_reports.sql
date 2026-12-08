@@ -34,4 +34,6 @@ create unique index payment_reports_one_waiting on payment_reports (invoice_id) 
 create index payment_reports_invoice on payment_reports (tenant_id, invoice_id, reported_at desc);
 create index payment_reports_waiting on payment_reports (reported_at) where status = 'waiting';
 
-grant select, insert, update on payment_reports to lp_app, lp_platform;
+-- Owners create reports; the billing team reviews them. Nobody deletes one.
+grant select, insert on payment_reports to lp_app;
+grant select, update on payment_reports to lp_platform;
