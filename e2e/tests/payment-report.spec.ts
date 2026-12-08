@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { WEB } from '../env.js';
 import type { Page } from '@playwright/test';
-import { apiBusinessWithCustomer, apiCall, openContext, PASSWORD, q } from '../helpers.js';
+import { apiBusinessWithCustomer, apiCall, expectDialogCentred, openContext, PASSWORD, q } from '../helpers.js';
 
 async function signIn(page: Page, email: string) {
   await page.goto(`${WEB}/sign-in`);
@@ -28,6 +28,7 @@ test('owner reports a bank transfer (fr), sees the rejection (ar)', async ({ bro
   await fr.page.goto(`${WEB}/t/${b.slug}/billing`);
   await expect(fr.page.getByText('bientôt', { exact: false })).toHaveCount(0);
   await fr.page.getByRole('button', { name: 'J’ai payé' }).click();
+  await expectDialogCentred(fr.page);
   await fr.page.locator('#rp-reference').fill(`VIR-${inv!.number}`);
   await fr.page.locator('#rp-amount').fill('1');
   await fr.page.getByRole('button', { name: 'Envoyer' }).click();

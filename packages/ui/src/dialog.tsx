@@ -23,7 +23,7 @@ export function Dialog({ title, onClose, children }: { title: ReactNode; onClose
       onClick={(e) => {
         if (e.target === ref.current) onClose();
       }}
-      className="fixed inset-x-0 bottom-0 top-auto m-0 max-h-[90dvh] w-full max-w-none flex-col overflow-hidden rounded-t-2xl rounded-b-none border border-b-0 border-charcoal/10 bg-white p-0 text-charcoal shadow-2xl open:flex backdrop:bg-charcoal/60 sm:inset-auto sm:m-auto sm:w-[min(32rem,calc(100vw-2rem))] sm:rounded-2xl sm:border-b dark:border-white/10 dark:bg-[#252932] dark:text-[#f4f4f5]"
+      className="fixed inset-x-0 bottom-0 top-auto m-0 max-h-[90dvh] w-full max-w-none flex-col overflow-hidden rounded-t-2xl rounded-b-none border border-b-0 border-charcoal/10 bg-white p-0 text-charcoal shadow-2xl open:flex backdrop:bg-charcoal/60 sm:inset-0 sm:m-auto sm:w-[min(32rem,calc(100vw-2rem))] sm:rounded-2xl sm:border-b dark:border-white/10 dark:bg-[#252932] dark:text-[#f4f4f5]"
     >
       <div className="flex items-center justify-between gap-3 border-b border-charcoal/10 px-5 py-3.5 dark:border-white/10">
         <h2 id={titleId} className="min-w-0 truncate text-lg font-semibold">
