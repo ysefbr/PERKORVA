@@ -7,10 +7,11 @@ const i18nLocale = () => i18next.language;
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Navigate, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router';
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router';
 import { isApiError } from '../lib/api.js';
 import { can, forgetOtherTenants, useLogout, useMe, useTenant } from '../lib/queries.js';
 import type { TenantDetails } from '../lib/types.js';
+import { shellMode } from './shell-mode.js';
 
 /** B-00 app shell for `/t/:slug/*`: header, navigation, tenant switcher, status banner. */
 export function Shell() {
@@ -28,15 +29,39 @@ export function Shell() {
 
   const logout = useLogout();
 
-  if (tenant.isPending) return <Spinner label={t('common.loading')} />;
+  if (tenant.isPending) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center p-6">
+        <Spinner label={t('common.loading')} />
+      </div>
+    );
+  }
   if (tenant.isError) {
     if (isApiError(tenant.error, 'TENANT_NOT_FOUND')) return <Navigate to="/" replace />;
-    return <Alert tone="danger">{t('errors.generic')}</Alert>;
+    // Never a dead end: retry, go to another business, or sign out.
+    return (
+      <div className="flex min-h-dvh items-center justify-center p-6">
+        <div className="flex w-full max-w-md flex-col items-center gap-4 rounded-2xl border border-charcoal/10 bg-white p-6 text-center dark:border-white/10 dark:bg-charcoal-soft">
+          <PerkorvaMark className="size-8 text-brand-600 dark:text-accent-cyan" />
+          <p role="alert">{t('banner.loadFailed')}</p>
+          <div className="flex flex-wrap justify-center gap-2">
+            <button type="button" className="inline-flex min-h-11 items-center rounded-xl bg-brand-600 px-4 text-sm font-medium text-white transition hover:bg-brand-700 disabled:opacity-60" disabled={tenant.isFetching} onClick={() => void tenant.refetch()}>
+              {t('common.retry')}
+            </button>
+            <Link to="/businesses" className="inline-flex min-h-11 items-center rounded-xl border border-charcoal/15 px-4 text-sm font-medium transition hover:bg-charcoal/5 dark:border-white/15 dark:hover:bg-white/10">
+              {t('banner.myBusinesses')}
+            </Link>
+            <button type="button" className="inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-medium opacity-80 transition hover:bg-current/10 hover:opacity-100" onClick={() => logout.mutate()}>
+              {t('nav.signOut')}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
   }
   const d = tenant.data;
-  // A pending business belongs in setup; billing stays reachable for a first purchase without a trial.
-  const inOnboarding = location.pathname.startsWith(`/t/${slug}/onboarding`) || location.pathname.startsWith(`/t/${slug}/billing`);
-  if (d.tenant.status === 'pending' && d.membership.role === 'owner' && !inOnboarding) return <Navigate to={`/t/${slug}/onboarding`} replace />;
+  const mode = shellMode(location.pathname, slug, d.tenant.status, d.membership.role);
+  if (mode.toOnboarding) return <Navigate to={`/t/${slug}/onboarding`} replace />;
 
   const nav = [
     { to: `/t/${slug}`, label: t('nav.home'), end: true, show: true, icon: 'M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z' },
@@ -51,7 +76,7 @@ export function Shell() {
     { to: `/t/${slug}/settings`, label: t('nav.settings'), end: true, show: can(d, 'tenant:update'), icon: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.78 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z' },
     { to: `/t/${slug}/audit`, label: t('nav.audit'), end: true, show: can(d, 'audit:read'), icon: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h6' },
     { to: `/t/${slug}/billing`, label: t('nav.billing'), end: false, show: can(d, 'billing:read'), icon: 'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7zM3 10h18' },
-  ].filter((n) => n.show && !inOnboarding);
+  ].filter((n) => n.show && !mode.hideNav);
 
   const brandBlock = (
     <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
@@ -150,10 +175,10 @@ export function Shell() {
             {brandBlock}
           </div>
           <div className="hidden items-center gap-2 lg:flex">
-            {nav.length <= 1 ? brandBlock : <span className="text-xs font-semibold uppercase tracking-widest text-neutral-500 dark:text-neutral-400">PERKORVA · {d.tenant.slug}</span>}
+            {nav.length <= 1 ? brandBlock : null}
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            {can(d, 'qr:resolve') && !inOnboarding ? (
+            {can(d, 'qr:resolve') && !mode.hideNav ? (
               <NavLink
                 to={`/t/${slug}/scan`}
                 className="hidden min-h-10 items-center gap-2 rounded-xl bg-brand-600 px-3.5 text-sm font-medium text-white shadow-xs transition hover:bg-brand-700 sm:inline-flex"
@@ -267,9 +292,15 @@ function StatusBanner({ details }: { details: TenantDetails }) {
   const billing = can(details, 'billing:read') ? <NavLink className="ms-2 font-semibold underline" to={`/t/${details.tenant.slug}/billing`}>{t('banner.payNow')}</NavLink> : null;
   const { status, trialEndsAt } = details.tenant;
   if (status === 'trial' && trialEndsAt) {
+    // A slim line, not a card: the trial is good news, it should not push the page down.
     return (
-      <div className="px-4 pt-4">
-        <Alert tone="info">{t('banner.trial', { date: new Date(trialEndsAt).toLocaleDateString(i18n.language) })}</Alert>
+      <div className="border-b border-brand-600/15 bg-brand-50 px-4 py-1.5 text-center text-sm text-brand-700 dark:border-accent-cyan/20 dark:bg-white/5 dark:text-offwhite">
+        {t('banner.trial', { date: new Date(trialEndsAt).toLocaleDateString(i18n.language) })}
+        {can(details, 'billing:read') ? (
+          <NavLink className="ms-2 font-semibold underline" to={`/t/${details.tenant.slug}/billing`}>
+            {t('banner.choosePlan')}
+          </NavLink>
+        ) : null}
       </div>
     );
   }

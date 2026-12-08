@@ -1,6 +1,6 @@
 import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LOCALES, type Locale } from './i18n.js';
+import { isLocale, localeShortName, LOCALES, type Locale } from './i18n.js';
 
 type Variant = 'primary' | 'secondary' | 'danger';
 
@@ -31,10 +31,18 @@ const LOCALE_NAMES: Record<Locale, string> = { fr: 'Français', ar: 'العرب�
 export function LanguageSwitcher({ label }: { label?: ReactNode }) {
   const { i18n, t } = useTranslation();
   return (
-    <label className="inline-flex items-center gap-2 text-sm">
+    <label className="relative inline-flex items-center gap-2 text-sm">
       <span className="sr-only sm:not-sr-only">{label ?? t('common.language')}</span>
+      {/* Phones show a short code (FR / AR / EN); the native select sits invisibly on top of it. */}
+      <span aria-hidden="true" className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-xl border border-current/20 px-2 text-xs font-semibold sm:hidden">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="size-3.5">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+        </svg>
+        {isLocale(i18n.language) ? localeShortName(i18n.language) : i18n.language.toUpperCase()}
+      </span>
       <select
-        className="min-h-11 rounded-xl border border-current/20 bg-white px-2.5 text-base text-charcoal sm:min-h-12 sm:text-sm dark:bg-charcoal-soft dark:text-offwhite"
+        className="absolute inset-0 min-h-11 w-full cursor-pointer rounded-xl border border-current/20 bg-white px-2.5 text-base text-charcoal opacity-0 sm:static sm:min-h-12 sm:w-auto sm:text-sm sm:opacity-100 dark:bg-charcoal-soft dark:text-offwhite"
         value={i18n.language}
         onChange={(e) => void i18n.changeLanguage(e.target.value)}
       >
@@ -124,7 +132,16 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
       onClick={toggle}
       className={`inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-xl border border-current/20 px-2.5 text-sm font-medium transition hover:bg-current/10 sm:min-h-12 sm:min-w-12 ${className}`}
     >
-      {dark ? '☀' : '☾'}
+      {dark ? (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="size-5" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+        </svg>
+      ) : (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="size-5" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+        </svg>
+      )}
     </button>
   );
 }

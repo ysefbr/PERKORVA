@@ -28,9 +28,10 @@ function ReviewActions({ visit, onVoid }: { visit: Visit; onVoid: () => void }) 
       <Button disabled={accept.isPending} onClick={() => accept.mutate()}>
         {t('review.accept')}
       </Button>
-      <Button variant="danger" onClick={onVoid}>
+      {/* Voiding is rare and needs a reason in the next step: a quiet text action, not a red block. */}
+      <button type="button" className="inline-flex min-h-11 cursor-pointer items-center rounded-xl px-3 text-sm font-medium text-danger-600 transition hover:bg-danger-600/10 dark:text-red-400" onClick={onVoid}>
         {t('void.submit')}
-      </Button>
+      </button>
       {accept.isError ? <span className="text-sm text-danger-600">{errorMessage(t, accept.error)}</span> : null}
     </span>
   );
@@ -185,9 +186,9 @@ export function Visits() {
               <div className="flex flex-wrap gap-2">
                 {v.reviewStatus === 'pending' && reviewer ? <ReviewActions visit={v} onVoid={() => setDialog({ kind: 'void', visit: v })} /> : null}
                 {v.reviewStatus !== 'pending' && can(d, 'visits:void') ? (
-                  <Button variant="secondary" onClick={() => setDialog({ kind: 'void', visit: v })}>
+                  <button type="button" className="inline-flex min-h-11 cursor-pointer items-center rounded-xl px-3 text-sm font-medium text-danger-600 transition hover:bg-danger-600/10 dark:text-red-400" onClick={() => setDialog({ kind: 'void', visit: v })}>
                     {t('void.submit')}
-                  </Button>
+                  </button>
                 ) : null}
                 {v.eligibleAmountMinor !== null && can(d, 'loyalty:adjust') ? (
                   <Button variant="secondary" onClick={() => setDialog({ kind: 'refund', visit: v })}>

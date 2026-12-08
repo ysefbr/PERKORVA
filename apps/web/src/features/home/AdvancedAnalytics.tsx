@@ -20,13 +20,15 @@ interface Reviews {
 interface Staff { members: { id: string; name: string; visits: number; voids: number; redemptions: number; amountOverrides: number }[]; roster: { id: string; name: string; visits: number }[] }
 
 const PERIODS = [30, 90, 365] as const;
-const pct = (x: number | null) => (x === null ? '—' : `${Math.round(x * 1000) / 10} %`);
+const pct = (x: number | null) => (x === null ? null : `${Math.round(x * 1000) / 10} %`);
 
+/** A figure with its label; `null` means there is not enough data yet, said in words rather than a dash. */
 function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: string | undefined }) {
+  const { t } = useTranslation();
   return (
     <div>
       <dt className="text-xs text-neutral-500">{label}</dt>
-      <dd className="text-xl font-semibold">{value}</dd>
+      {value === null || value === undefined ? <dd className="py-1 text-sm text-neutral-500">{t('dashboard.adv.noData')}</dd> : <dd className="text-xl font-semibold">{value}</dd>}
       {hint ? <p className="text-xs text-neutral-500">{hint}</p> : null}
     </div>
   );
@@ -58,7 +60,7 @@ export function AdvancedAnalytics({ advanced, retention90d }: { advanced: boolea
       </Card>
     );
   }
-  const money = (m: number | null | undefined, currency = 'TND') => (m === null || m === undefined ? '—' : formatMillimes(m, i18n.language, currency));
+  const money = (m: number | null | undefined, currency = 'TND') => (m === null || m === undefined ? null : formatMillimes(m, i18n.language, currency));
   const failed = [customers, spend, rewards, reviews].find((q) => q.isError);
   return (
     <section className="flex flex-col gap-3" aria-label={t('dashboard.adv.title')}>
@@ -73,14 +75,14 @@ export function AdvancedAnalytics({ advanced, retention90d }: { advanced: boolea
         </Select>
       </div>
       {failed ? <Alert tone="danger">{errorMessage(t, failed.error)}</Alert> : null}
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 md:grid-cols-2">
         <Card>
           <h3 className="mb-2 font-semibold">{t('dashboard.adv.loyalty')}</h3>
           {customers.data ? (
             <dl className="grid grid-cols-2 gap-3">
               <Stat label={t('dashboard.adv.retention')} value={pct(retention90d)} hint={t('dashboard.adv.retentionHint')} />
-              <Stat label={t('dashboard.adv.returning')} value={customers.data.returning ?? '—'} />
-              <Stat label={t('dashboard.adv.frequency')} value={customers.data.medianDaysBetweenVisits === null ? '—' : t('dashboard.adv.daysValue', { n: customers.data.medianDaysBetweenVisits })} />
+              <Stat label={t('dashboard.adv.returning')} value={customers.data.returning} />
+              <Stat label={t('dashboard.adv.frequency')} value={customers.data.medianDaysBetweenVisits === null ? null : t('dashboard.adv.daysValue', { n: customers.data.medianDaysBetweenVisits })} />
               <Stat label={t('dashboard.adv.newCustomers')} value={customers.data.new} />
             </dl>
           ) : (
@@ -106,7 +108,9 @@ export function AdvancedAnalytics({ advanced, retention90d }: { advanced: boolea
         </Card>
         <Card>
           <h3 className="mb-2 font-semibold">{t('dashboard.adv.rewards')}</h3>
-          {rewards.data ? (
+          {rewards.data && rewards.data.issued === 0 && rewards.data.redeemed === 0 ? (
+            <p className="text-sm text-neutral-500">{t('dashboard.adv.noRewards')}</p>
+          ) : rewards.data ? (
             <dl className="grid grid-cols-2 gap-3">
               <Stat label={t('dashboard.adv.redemptionRate')} value={pct(rewards.data.redemptionRate)} hint={t('dashboard.adv.redemptionHint')} />
               <Stat label={t('dashboard.adv.valueGiven')} value={money(rewards.data.valueGivenMinor)} />
@@ -119,11 +123,13 @@ export function AdvancedAnalytics({ advanced, retention90d }: { advanced: boolea
         </Card>
         <Card>
           <h3 className="mb-2 font-semibold">{t('dashboard.adv.reviews')}</h3>
-          {reviews.data ? (
+          {reviews.data && reviews.data.pending === 0 && reviews.data.medianHoursToReview === null && !reviews.data.overrides?.total ? (
+            <p className="text-sm text-neutral-500">{t('dashboard.adv.noReviews')}</p>
+          ) : reviews.data ? (
             <dl className="grid grid-cols-2 gap-3">
               <Stat label={t('dashboard.adv.pending')} value={reviews.data.pending} hint={reviews.data.pendingOlderThan7d ? t('dashboard.adv.olderThan7', { n: reviews.data.pendingOlderThan7d }) : undefined} />
-              <Stat label={t('dashboard.adv.reviewTime')} value={reviews.data.medianHoursToReview === null ? '—' : t('dashboard.adv.hoursValue', { n: reviews.data.medianHoursToReview })} />
-              <Stat label={t('dashboard.adv.overrides')} value={reviews.data.overrides ? `▲ ${reviews.data.overrides.increased} · ▼ ${reviews.data.overrides.decreased}` : '—'} />
+              <Stat label={t('dashboard.adv.reviewTime')} value={reviews.data.medianHoursToReview === null ? null : t('dashboard.adv.hoursValue', { n: reviews.data.medianHoursToReview })} />
+              <Stat label={t('dashboard.adv.overrides')} value={reviews.data.overrides ? `▲ ${reviews.data.overrides.increased} · ▼ ${reviews.data.overrides.decreased}` : null} />
               <Stat label={t('dashboard.adv.flaggedRate')} value={pct(reviews.data.overrides?.flaggedAmountRate ?? null)} />
             </dl>
           ) : (
@@ -132,9 +138,25 @@ export function AdvancedAnalytics({ advanced, retention90d }: { advanced: boolea
         </Card>
       </div>
       {staffAllowed && staff.data ? (
-        <Card className="overflow-x-auto">
+        <Card>
           <h3 className="mb-2 font-semibold">{t('dashboard.adv.staff')}</h3>
-          <table className="w-full text-sm">
+          {/* Phones: one block per member; wider screens: the table. */}
+          <ul className="flex flex-col divide-y divide-charcoal/10 text-sm sm:hidden dark:divide-white/10">
+            {staff.data.members.map((m) => (
+              <li key={m.id} className="py-2 first:pt-0">
+                <p className="font-medium">{m.name}</p>
+                <dl className="mt-1 grid grid-cols-2 gap-x-3 gap-y-0.5 text-xs">
+                  {([['visits', m.visits], ['redemptions', m.redemptions], ['voids', m.voids], ['overrides', m.amountOverrides]] as const).map(([k, v]) => (
+                    <div key={k} className="flex justify-between gap-2">
+                      <dt className="text-neutral-500">{t(`dashboard.adv.col.${k}`)}</dt>
+                      <dd className="tabular-nums">{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </li>
+            ))}
+          </ul>
+          <table className="hidden w-full text-sm sm:table">
             <thead>
               <tr className="text-neutral-500">
                 {(['member', 'visits', 'redemptions', 'voids', 'overrides'] as const).map((k) => (

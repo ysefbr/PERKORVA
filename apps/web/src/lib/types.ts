@@ -466,6 +466,9 @@ export interface RewardRow extends RewardDetail {
 
 export interface Overview {
   unitLabelPlural: string | null;
+  unitLabelSingular: string | null;
+  /** One point per visit: the points total repeats the visit count, so it is not shown. */
+  pointsAreVisits: boolean;
   inactiveDays: number;
   customers: number;
   newCustomers30d: number;

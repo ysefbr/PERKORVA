@@ -384,33 +384,33 @@ function InvoicesTable() {
           <table className="w-full text-sm">
             <thead className="text-start text-neutral-500">
               <tr>
-                <th className="py-2 text-start font-medium">{t('billing.invoices.number')}</th>
-                <th className="py-2 text-start font-medium">{t('billing.invoices.date')}</th>
-                <th className="py-2 text-start font-medium">{t('billing.invoices.what')}</th>
-                <th className="py-2 text-end font-medium">{t('billing.invoices.total')}</th>
-                <th className="py-2 text-start font-medium">{t('billing.invoices.status')}</th>
-                <th className="py-2" />
+                <th className="px-3 py-2 first:ps-0 last:pe-0 text-start font-medium">{t('billing.invoices.number')}</th>
+                <th className="px-3 py-2 first:ps-0 last:pe-0 text-start font-medium">{t('billing.invoices.date')}</th>
+                <th className="px-3 py-2 first:ps-0 last:pe-0 text-start font-medium">{t('billing.invoices.what')}</th>
+                <th className="px-3 py-2 first:ps-0 last:pe-0 text-end font-medium whitespace-nowrap">{t('billing.invoices.total')}</th>
+                <th className="px-3 py-2 first:ps-0 last:pe-0 text-start font-medium">{t('billing.invoices.status')}</th>
+                <th className="px-3 py-2 first:ps-0 last:pe-0" />
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-200 dark:divide-neutral-700">
               {items.map((i) => (
                 <tr key={i.id}>
-                  <td className="py-2 font-mono" dir="ltr">
+                  <td className="px-3 py-2 first:ps-0 last:pe-0 font-mono" dir="ltr">
                     {i.number}
                   </td>
-                  <td className="py-2">{formatDate(i.issuedAt, i18n.language)}</td>
-                  <td className="py-2">
+                  <td className="px-3 py-2 first:ps-0 last:pe-0">{formatDate(i.issuedAt, i18n.language)}</td>
+                  <td className="px-3 py-2 first:ps-0 last:pe-0">
                     {i.documentType === 'credit_note' ? t('billing.invoices.creditNote', { number: i.correctsNumber ?? '' }) : t(`billing.kind.${i.kind}`, { plan: i.planName ?? '' })}
                     {i.periodStart && i.periodEnd ? <span className="block text-xs text-neutral-500">{`${formatDate(i.periodStart, i18n.language)} → ${formatDate(i.periodEnd, i18n.language)}`}</span> : null}
                     {i.specimen ? <span className="block text-xs text-neutral-500">{t('billing.invoices.specimen')}</span> : null}
                   </td>
-                  <td className="py-2 text-end" dir="ltr">
+                  <td className="px-3 py-2 first:ps-0 last:pe-0 text-end" dir="ltr">
                     {money(i.totalMinor, i18n.language, i.currency)}
                   </td>
-                  <td className="py-2">
+                  <td className="px-3 py-2 first:ps-0 last:pe-0">
                     <Badge tone={statusTone(i.status)}>{t(`billing.invoiceStatus.${i.status}`)}</Badge>
                   </td>
-                  <td className="py-2 text-end">
+                  <td className="px-3 py-2 first:ps-0 last:pe-0 text-end">
                     <a className="underline" href={`${API_BASE}/api/v1/t/${d.tenant.slug}/billing/invoices/${i.id}/pdf`} download>
                       {t('billing.invoices.pdf')}
                     </a>

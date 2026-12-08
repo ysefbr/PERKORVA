@@ -27,10 +27,18 @@ async function tenantFacts(tx: Tx, tenantId: string) {
   const unit = await tx
     .selectFrom('loyalty_programs as p')
     .innerJoin('loyalty_program_versions as v', (j) => j.onRef('v.tenant_id', '=', 'p.tenant_id').onRef('v.id', '=', 'p.current_version_id'))
-    .select(['v.unit_label_plural'])
+    .select(['v.unit_label_plural', 'v.unit_label_singular', 'v.earning_model', 'v.points_per_visit'])
     .where('p.tenant_id', '=', tenantId)
     .executeTakeFirst();
-  return { tz: t.timezone, settings: readSettings(t.settings), currency: t.currency, unitLabelPlural: unit?.unit_label_plural ?? null };
+  return {
+    tz: t.timezone,
+    settings: readSettings(t.settings),
+    currency: t.currency,
+    unitLabelPlural: unit?.unit_label_plural ?? null,
+    unitLabelSingular: unit?.unit_label_singular ?? null,
+    /** One point per visit: the points total is the visit count again, so the home page leaves it out. */
+    pointsAreVisits: unit?.earning_model === 'per_visit' && unit.points_per_visit === 1,
+  };
 }
 
 /** Start of the business's current day / month / a day offset, as timestamptz. */
@@ -74,6 +82,8 @@ export function overview(db: Kysely<Database>, t: TenantContext, userId: string)
     }
     return ok({
       unitLabelPlural: f.unitLabelPlural,
+      unitLabelSingular: f.unitLabelSingular,
+      pointsAreVisits: f.pointsAreVisits,
       inactiveDays: f.settings.inactiveCustomerDays,
       customers: n(r.customers),
       newCustomers30d: n(r.new_customers_30d),

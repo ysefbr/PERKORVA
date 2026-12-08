@@ -7,6 +7,9 @@ export type Locale = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = 'fr';
 const RTL_LOCALES: ReadonlySet<Locale> = new Set(['ar']);
 
+/** Two-letter name for the compact language switcher on phones. */
+export const localeShortName = (locale: Locale): string => locale.toUpperCase();
+
 export const isLocale = (v: unknown): v is Locale => typeof v === 'string' && (LOCALES as readonly string[]).includes(v);
 
 export function directionOf(locale: Locale): 'rtl' | 'ltr' {
