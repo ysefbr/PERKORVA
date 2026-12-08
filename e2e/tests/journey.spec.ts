@@ -65,9 +65,17 @@ async function onboard(page: Page, cat: Category): Promise<{ slug: string; tenan
   expect(services.map((s) => s.name)).toEqual(expect.arrayContaining([`${templateName} (edited)`, 'House special']));
   if (cat.attribute) expect(services.find((s) => s.name === `${templateName} (edited)`)!.attrs).toBe(1);
 
-  // Plan: the trial of a plan that includes every earning model.
-  await page.locator('div').filter({ has: page.getByRole('heading', { name: 'Pro', exact: true }) }).getByRole('button').last().click();
+  // Plan: the trial of a plan that includes every earning model, with no payment (online payment is off).
+  await page.locator('[data-plan="pro"]').getByRole('button', { name: /free trial/ }).click();
   await page.waitForURL(/onboarding\/loyalty/);
+  const [billing] = await q<{ status: string; sub: string; invoices: number; payments: number }>(
+    `select t.status, s.status as sub,
+            (select count(*)::int from invoices i where i.tenant_id = t.id) as invoices,
+            (select count(*)::int from payments p where p.tenant_id = t.id) as payments
+       from tenants t join subscriptions s on s.tenant_id = t.id where t.id = $1`,
+    [t!.id],
+  );
+  expect(billing).toEqual({ status: 'trial', sub: 'trialing', invoices: 0, payments: 0 });
 
   // 4. Loyalty: the category template, threshold edited, preview shown, saved.
   await page.locator('button').filter({ hasText: '→' }).first().click();
