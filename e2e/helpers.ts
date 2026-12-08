@@ -128,7 +128,7 @@ async function call(path: string, init: { method?: string; body?: unknown; s?: A
  * A live per-visit business with one customer, created through the API (fast setup for tests that are
  * not about onboarding). `required` sets the reward threshold (dots up to 20, a bar above).
  */
-export async function apiBusinessWithCustomer(required = 8): Promise<{ s: ApiSession; slug: string; tenantId: string; customerId: string; cardLinkUrl: string }> {
+export async function apiBusinessWithCustomer(required = 8): Promise<{ s: ApiSession; email: string; slug: string; tenantId: string; customerId: string; cardLinkUrl: string }> {
   const email = `api-${uid()}@example.com`;
   await call('/auth/register', { method: 'POST', body: { fullName: 'API Owner', email, password: PASSWORD, locale: 'en' } });
   const token = decodeURIComponent((await lastEmail(email, 'email_verify')).link.split('#token=')[1]!);
@@ -151,9 +151,9 @@ export async function apiBusinessWithCustomer(required = 8): Promise<{ s: ApiSes
   await call(`/t/${slug}/loyalty/program/activate`, { method: 'POST', s });
   const c = await call(`/t/${slug}/customers`, { method: 'POST', s, idem: true, body: { firstName: 'Nour', phone: phone(), marketingConsent: { granted: false } } });
   void svc;
-  return { s, slug, tenantId: (t.json.tenant as { id: string }).id, customerId: (c.json.customer as { id: string }).id, cardLinkUrl: c.json.cardLinkUrl as string };
+  return { s, email, slug, tenantId: (t.json.tenant as { id: string }).id, customerId: (c.json.customer as { id: string }).id, cardLinkUrl: c.json.cardLinkUrl as string };
 }
 
-export async function apiCall(path: string, s: ApiSession, method = 'POST', body: unknown = {}) {
-  return (await call(path, { method, s, body })).json;
+export async function apiCall(path: string, s: ApiSession, method = 'POST', body: unknown = {}, idem = false) {
+  return (await call(path, { method, s, body, idem })).json;
 }
