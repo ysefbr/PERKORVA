@@ -157,3 +157,13 @@ export async function apiBusinessWithCustomer(required = 8): Promise<{ s: ApiSes
 export async function apiCall(path: string, s: ApiSession, method = 'POST', body: unknown = {}, idem = false) {
   return (await call(path, { method, s, body, idem })).json;
 }
+
+/** The open modal dialog sits in the middle of a desktop window: equal gaps left/right and top/bottom. */
+export async function expectDialogCentred(page: Page) {
+  const dialog = page.locator('dialog[open]');
+  await expect(dialog).toBeVisible();
+  const box = (await dialog.boundingBox())!;
+  const vp = page.viewportSize()!;
+  expect(Math.abs(box.x - (vp.width - box.x - box.width))).toBeLessThanOrEqual(2);
+  expect(Math.abs(box.y - (vp.height - box.y - box.height))).toBeLessThanOrEqual(2);
+}
