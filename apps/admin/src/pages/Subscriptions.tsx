@@ -2,6 +2,7 @@ import { Alert, Badge, Button, Card, Field, Input, Select, Skeleton, TableWrap }
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { statusTone } from '../lib/status-tone.js';
 import { api, ApiError, cursorQuery, errorText } from '../lib/api.js';
 import { date, isoToLocal, localToIso, tnd } from '../lib/format.js';
 import { EntitlementEditor, entitlementErrors, type Ents } from './EntitlementEditor.js';
@@ -35,7 +36,7 @@ interface PlanItem {
 }
 
 const STATUSES = ['incomplete', 'trialing', 'active', 'past_due', 'suspended', 'cancelled'] as const;
-export const statusTone = (s: string) => (['active', 'paid', 'succeeded', 'verified'].includes(s) ? 'success' : ['trialing', 'issued', 'pending', 'incomplete'].includes(s) ? 'brand' : ['past_due', 'needs_review', 'partially_refunded', 'unmatched'].includes(s) ? 'warning' : ['suspended', 'failed', 'void', 'rejected', 'uncollectible', 'cancelled'].includes(s) ? 'danger' : 'neutral');
+export { statusTone };
 
 function Editor({ id, onClose }: { id: string; onClose: () => void }) {
   const { t, i18n } = useTranslation();

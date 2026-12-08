@@ -8,6 +8,7 @@ import { date, dateTime } from '../lib/format.js';
 import { REAUTH_CANCELLED, useMe, useReauth } from '../Shell.js';
 import { ReasonDialog } from './common.js';
 import { statusTone } from './Subscriptions.js';
+import { groupConfig } from '../lib/config-groups.js';
 
 /** A-09 users, A-10 support, A-11 audit, A-12 operations, A-13 configuration, A-14 approvals, A-16 loyalty monitor. */
 const errOf = (t: Parameters<typeof errorText>[0], e: unknown) => (e && !(e instanceof ApiError && e.code === REAUTH_CANCELLED) ? errorText(t, e) : null);
@@ -634,7 +635,8 @@ function ConfigRow({ item, onSaved }: { item: { key: string; value: unknown; upd
       ) : isNum ? (
         <Input className="w-32" type="number" dir="ltr" aria-label={item.key} value={text} onChange={(e) => setText(e.target.value)} />
       ) : (
-        <textarea className="min-h-32 rounded-lg border border-neutral-300 p-2 font-mono text-xs dark:border-neutral-600 dark:bg-neutral-900" dir="ltr" aria-label={item.key} value={text} onChange={(e) => setText(e.target.value)} />
+        // Sized to its content up to 12 lines, then it scrolls; the admin can drag it taller.
+        <textarea rows={Math.min(12, Math.max(3, text.split('\n').length))} className="max-h-[32rem] w-full resize-y rounded-lg border border-neutral-300 p-2 font-mono text-xs dark:border-neutral-600 dark:bg-neutral-900" dir="ltr" aria-label={item.key} value={text} onChange={(e) => setText(e.target.value)} />
       )}
       {item.key === 'billing.tax_rules' ? <p className="text-xs text-neutral-500">{t('config.taxNote')}</p> : null}
       {parseError ? <Alert tone="danger">{t('config.json')}</Alert> : null}
@@ -654,14 +656,25 @@ export function Config() {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['config'], queryFn: () => api<{ items: { key: string; value: unknown; updatedAt: string; updatedBy: string | null }[] }>('/config') });
+  const [search, setSearch] = useState('');
+  const groups = groupConfig(q.data?.items ?? [], search, (key) => t(`config.help.${key.replace(/\./g, '_')}`, { defaultValue: '' }));
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-2xl font-semibold">{t('nav.config')}</h1>
       <Alert tone="info">{t('config.note')}</Alert>
+      <Input type="search" aria-label={t('config.search')} placeholder={t('config.search')} value={search} onChange={(e) => setSearch(e.target.value)} className="max-w-md" />
       {q.isPending ? <Skeleton className="h-48" /> : null}
       {q.isError ? <Alert tone="danger">{errorText(t, q.error)}</Alert> : null}
-      {q.data?.items.map((i) => (
-        <ConfigRow key={`${i.key}-${i.updatedAt}`} item={i} onSaved={() => void qc.invalidateQueries({ queryKey: ['config'] })} />
+      {q.data && groups.length === 0 ? <p className="text-sm text-neutral-500">{t('config.none')}</p> : null}
+      {groups.map((g) => (
+        <section key={g.group} className="flex flex-col gap-3" aria-labelledby={`config-${g.group}`}>
+          <h2 id={`config-${g.group}`} className="text-lg font-semibold">
+            {t(`config.groups.${g.group}`, { defaultValue: g.group })}
+          </h2>
+          {g.items.map((i) => (
+            <ConfigRow key={`${i.key}-${i.updatedAt}`} item={i} onSaved={() => void qc.invalidateQueries({ queryKey: ['config'] })} />
+          ))}
+        </section>
       ))}
     </div>
   );

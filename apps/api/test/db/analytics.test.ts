@@ -17,6 +17,13 @@ afterAll(async () => {
 const get = (b: { slug: string; u: { cookie: string; csrf: string } }, path: string, as?: { cookie: string; csrf: string }) => call(t.app, 'get', `/api/v1/t/${b.slug}${path}`, as ?? b.u);
 
 describe('analytics', () => {
+  it('overview says when points only count visits (per visit, one each), so the home page does not repeat them', async () => {
+    const one = await loyaltyBusiness(t, { rules: perVisit() });
+    expect((await get(one, '/analytics/overview')).body).toMatchObject({ pointsAreVisits: true, unitLabelSingular: 'wash', unitLabelPlural: 'washes' });
+    const two = await loyaltyBusiness(t, { rules: perVisit({ pointsPerVisit: 2 }) });
+    expect((await get(two, '/analytics/overview')).body.pointsAreVisits).toBe(false);
+  });
+
   it('overview counts today’s visits, points, rewards, reviews, write-offs and uses the unit label', async () => {
     const b = await loyaltyBusiness(t, { services: [{ name: 'Care', priceType: 'variable' }], rules: perAmount({ requiredPoints: 100, amountReviewThresholdMinor: 150000, unitLabelPlural: 'stars' }) });
     const c1 = await addCustomer(t, b);
@@ -30,6 +37,8 @@ describe('analytics', () => {
     expect(o.status).toBe(200);
     expect(o.body).toMatchObject({
       unitLabelPlural: 'stars',
+      unitLabelSingular: 'point',
+      pointsAreVisits: false,
       customers: 2,
       newCustomers30d: 2,
       visitsToday: 1, // the voided visit no longer counts

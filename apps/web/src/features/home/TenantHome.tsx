@@ -11,14 +11,15 @@ import { can, useBranches } from '../../lib/queries.js';
 import type { Overview, RewardRow, Visit } from '../../lib/types.js';
 import { VisitsChart, type SeriesPoint } from './VisitsChart.js';
 import { AdvancedAnalytics } from './AdvancedAnalytics.js';
+import { customerCtaKey, unitLabel } from './display.js';
 
 /** B-03 Dashboard (`/t/:slug`, analytics:read). Staff-role users land on the scanner. */
 function Tile({ title, badge, children }: { title: string; badge?: ReactNode; children: ReactNode }) {
   return (
-    <Card className="relative flex flex-col justify-between gap-2 overflow-hidden">
+    <Card className="relative flex flex-col gap-2 overflow-hidden">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">{title}</h2>
-        {badge ?? <span className="size-2 rounded-full bg-brand-600 dark:bg-accent-cyan" aria-hidden="true" />}
+        {badge ?? null}
       </div>
       {children}
     </Card>
@@ -47,7 +48,8 @@ export function TenantHome() {
 
   if (d.membership.role === 'staff') return <Navigate to={`/t/${slug}/scan`} replace />;
   const o = overview.data;
-  const unit = o?.unitLabelPlural ?? t('dashboard.points');
+  // Points are shown only when they say something the visit count does not.
+  const pointsUnit = o && !o.pointsAreVisits ? { singular: o.unitLabelSingular, plural: o.unitLabelPlural ?? t('dashboard.points') } : null;
   const trend = o ? o.visitsToday - o.visitsSameDayLastWeek : 0;
   const activity = [
     ...(recent.data?.items ?? []).map((v) => ({
@@ -76,7 +78,7 @@ export function TenantHome() {
           ) : null}
           {can(d, 'customers:create') ? (
             <Link to={`/t/${slug}/customers/new`} className="inline-flex min-h-12 flex-1 items-center justify-center rounded-xl border border-charcoal/15 bg-white px-4 text-sm font-medium transition hover:bg-charcoal/5 sm:flex-initial dark:border-white/15 dark:bg-charcoal-soft dark:hover:bg-white/10">
-              {t('home.nextCustomer')}
+              {t(customerCtaKey(o?.customers))}
             </Link>
           ) : null}
         </div>
@@ -124,22 +126,24 @@ export function TenantHome() {
             >
               <div>
                 <Big n={o.visitsToday} />
-                <p className="text-xs font-medium text-neutral-500">{t('dashboard.visitsWord')}</p>
+                <p className="text-xs font-medium text-neutral-500">{t('dashboard.visitsWord', { count: o.visitsToday })}</p>
               </div>
-              <p className="text-xs text-neutral-500">{trend === 0 ? t('dashboard.sameAsLastWeek') : t(trend > 0 ? 'dashboard.upVsLastWeek' : 'dashboard.downVsLastWeek', { n: Math.abs(trend) })}</p>
+              <p className="mt-auto text-xs text-neutral-500">{trend === 0 ? t('dashboard.sameAsLastWeek') : t(trend > 0 ? 'dashboard.upVsLastWeek' : 'dashboard.downVsLastWeek', { n: Math.abs(trend) })}</p>
             </Tile>
             <Tile title={t('dashboard.month')}>
               <div>
                 <Big n={o.visitsMonth} />
-                <p className="text-xs font-medium text-neutral-500">{t('dashboard.visitsWord')}</p>
+                <p className="text-xs font-medium text-neutral-500">{t('dashboard.visitsWord', { count: o.visitsMonth })}</p>
               </div>
-              <p className="text-xs text-neutral-500">
-                {o.pointsMonth.toLocaleString()} {unit}
-              </p>
+              {pointsUnit ? (
+                <p className="mt-auto text-xs text-neutral-500">
+                  {o.pointsMonth.toLocaleString()} {unitLabel(o.pointsMonth, pointsUnit.singular, pointsUnit.plural)}
+                </p>
+              ) : null}
             </Tile>
             <Tile title={t('nav.customers')} badge={o.newCustomers30d > 0 ? <Badge tone="brand">+{o.newCustomers30d}</Badge> : undefined}>
               <Big n={o.customers} />
-              <div className="flex flex-col gap-0.5 text-xs text-neutral-500">
+              <div className="mt-auto flex flex-col gap-0.5 text-xs text-neutral-500">
                 <p>{t('dashboard.new30', { n: o.newCustomers30d })}</p>
                 {o.retention90d !== null ? <p>{t('dashboard.retention', { pct: Math.round(o.retention90d * 100) })}</p> : null}
               </div>
@@ -149,7 +153,7 @@ export function TenantHome() {
                 <Big n={o.rewardsAvailable} />
                 <p className="text-xs font-medium text-neutral-500">{t('dashboard.available')}</p>
               </div>
-              <p className="text-xs text-neutral-500">{t('dashboard.redeemed30', { n: o.rewardsRedeemed30d })}</p>
+              <p className="mt-auto text-xs text-neutral-500">{t('dashboard.redeemed30', { n: o.rewardsRedeemed30d })}</p>
             </Tile>
           </div>
           <Card className="flex flex-col gap-2">
@@ -167,7 +171,7 @@ export function TenantHome() {
             ) : null}
             {series.isPending ? <Skeleton className="h-40" /> : null}
             {series.isError ? <Alert tone="danger">{errorMessage(t, series.error)}</Alert> : null}
-            {series.data ? <VisitsChart series={series.data.series} title={t('dashboard.chartTitle')} unit={unit} /> : null}
+            {series.data ? <VisitsChart series={series.data.series} title={t('dashboard.chartTitle')} pointsUnit={pointsUnit} /> : null}
           </Card>
           <div className="grid gap-4 lg:grid-cols-2">
             <Card className="flex flex-col gap-3">

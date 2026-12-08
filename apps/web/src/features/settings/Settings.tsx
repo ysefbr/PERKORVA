@@ -29,9 +29,9 @@ function useSectionSave<T extends FieldValues>(form: UseFormReturn<T>, toBody: (
   });
 }
 
-function Section({ title, children, status }: { title: string; children: ReactNode; status?: ReactNode }) {
+function Section({ id, title, children, status }: { id: string; title: string; children: ReactNode; status?: ReactNode }) {
   return (
-    <Card className="flex flex-col gap-4">
+    <Card id={id} className="flex scroll-mt-20 flex-col gap-4">
       <h2 className="text-lg font-semibold">{title}</h2>
       {status}
       {children}
@@ -93,7 +93,7 @@ function ProfileSection() {
     </Field>
   );
   return (
-    <Section title={t('settings.profile')} status={<SaveStatus m={save} />}>
+    <Section id="settings-profile" title={t('settings.profile')} status={<SaveStatus m={save} />}>
       <form className="grid gap-4 sm:grid-cols-2" noValidate onSubmit={form.handleSubmit((v) => save.mutate(v))}>
         {text('name', t('fields.businessName'))}
         {text('legalName', t('fields.legalName'))}
@@ -212,7 +212,7 @@ function BrandingSection() {
     form.setValue('labelColor', theme.labelColor, { shouldDirty: true });
   };
   return (
-    <Section title={t('settings.branding')} status={<SaveStatus m={save} />}>
+    <Section id="settings-branding" title={t('settings.branding')} status={<SaveStatus m={save} />}>
       {!entitled ? <Alert tone="info">{t('settings.brandingLocked')}</Alert> : null}
       <div className="flex flex-col gap-3 rounded-xl border border-charcoal/10 p-4 dark:border-white/10">
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -264,7 +264,7 @@ function BrandingSection() {
         <div className="flex flex-col gap-2">
           <p className="text-sm font-medium">{t('settings.themes')}</p>
           {themeGroups.length > 1 ? (
-            <div role="group" aria-label={t('settings.themes')} className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+            <div role="group" aria-label={t('settings.themes')} className="flex flex-wrap gap-2">
               {themeGroups.map((g) => (
                 <button
                   key={g}
@@ -412,7 +412,7 @@ function CardAndRulesSection() {
     },
   }));
   return (
-    <Section title={t('settings.cardAndRules')} status={<SaveStatus m={save} />}>
+    <Section id="settings-card" title={t('settings.cardAndRules')} status={<SaveStatus m={save} />}>
       <form className="flex flex-col gap-2" onSubmit={form.handleSubmit((v) => save.mutate(v))}>
         <Checkbox label={t('settings.showPhone')} {...form.register('showPhone')} />
         <Checkbox label={t('settings.showAddress')} {...form.register('showAddress')} />
@@ -454,7 +454,7 @@ function NotificationsSection() {
     },
   }));
   return (
-    <Section title={t('settings.notifications.title')} status={<SaveStatus m={save} />}>
+    <Section id="settings-notifications" title={t('settings.notifications.title')} status={<SaveStatus m={save} />}>
       {!entitled ? <Alert tone="info">{t('settings.notifications.locked')}</Alert> : null}
       <form className="flex flex-col gap-2" onSubmit={form.handleSubmit((v) => save.mutate(v))}>
         <Checkbox label={t('settings.notifications.rewardUnlocked')} disabled={!entitled} {...form.register('rewardUnlocked')} />
@@ -500,8 +500,24 @@ export function Settings() {
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold">{t('settings.title')}</h1>
+      {/* A long page with one Save per section: links to jump straight to the part you want. */}
+      <nav aria-label={t('settings.jumpTo')} className="sticky top-16 z-10 -mx-1 flex gap-2 overflow-x-auto bg-[#f5f5f5]/95 px-1 py-2 backdrop-blur dark:bg-[#14161b]/95">
+        {(
+          [
+            ['settings-profile', t('settings.profile')],
+            ['settings-category', t('categoryChange.title')],
+            ['settings-branding', t('settings.branding')],
+            ['settings-card', t('settings.cardAndRules')],
+            ['settings-notifications', t('settings.notifications.title')],
+          ] as const
+        ).map(([id, label]) => (
+          <a key={id} href={`#${id}`} className="inline-flex min-h-10 shrink-0 items-center rounded-full border border-charcoal/15 bg-white px-3.5 text-sm font-medium whitespace-nowrap transition hover:bg-charcoal/5 dark:border-white/15 dark:bg-charcoal-soft dark:hover:bg-white/10">
+            {label}
+          </a>
+        ))}
+      </nav>
       <ProfileSection />
-      <Card className="flex flex-wrap items-center justify-between gap-3">
+      <Card id="settings-category" className="flex scroll-mt-20 flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <CategoryIcon iconKey={d.category.iconKey} className="size-7 text-brand-600" />
           <div>

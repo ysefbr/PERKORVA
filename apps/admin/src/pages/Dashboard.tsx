@@ -1,4 +1,4 @@
-import { Alert, Badge, Card, CategoryIcon, Select, Skeleton } from '@lp/ui';
+import { Alert, Badge, Card, CategoryIcon, Select, Skeleton, TableWrap } from '@lp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -56,18 +56,36 @@ export function Dashboard() {
         <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Kpi label={t('dash.newSubs')} value={r.newSubscriptions} />
           <Kpi label={t('dash.cancellations')} value={r.cancellations} />
-          <Kpi label={t('dash.churn')} value={r.logoChurn === null ? '—' : `${(r.logoChurn * 100).toFixed(1)} %`} />
+          <Kpi label={t('dash.churn')} value={r.logoChurn === null ? '—' : `${(r.logoChurn * 100).toFixed(1)} %`} hint={t('dash.churnHint')} />
           <Kpi label={t('dash.failedPayments')} value={r.failedPayments} />
         </section>
       ) : null}
       {r && r.mrrTrend.length ? (
         <Card className="flex flex-col gap-3">
-          <h2 className="font-semibold tracking-tight">{t('dash.mrrTrend')}</h2>
-          {/* One series: bars ≤ 24 px with a 2 px gap and a rounded top; exact values in the table below. */}
-          <div className="flex h-36 items-end gap-1 border-b border-charcoal/10 pb-1 dark:border-white/10" role="img" aria-label={t('dash.mrrTrend')}>
-            {r.mrrTrend.map((p) => (
-              <div key={p.date} title={`${date(p.date, i18n.language)} · ${tnd(p.mrrMinor, i18n.language)}`} className="w-full max-w-6 rounded-t bg-brand-600 transition hover:opacity-80 dark:bg-accent-cyan" style={{ height: `${Math.max(4, (p.mrrMinor / maxMrr) * 100)}%` }} />
-            ))}
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="font-semibold tracking-tight">{t('dash.mrrTrend')}</h2>
+            <span className="text-sm text-neutral-500" dir="auto">
+              {t('dash.latest', { value: tnd(r.mrrTrend.at(-1)!.mrrMinor, i18n.language, r.currency) })}
+            </span>
+          </div>
+          {/* One series: bars ≤ 24 px with a 2 px gap and a rounded top; the top value and the first and last
+              dates label the axes, exact values are in the table below. */}
+          <div className="flex gap-2">
+            <div className="flex h-36 flex-col justify-between text-end text-[11px] text-neutral-500 tabular-nums" dir="ltr" aria-hidden="true">
+              <span>{tnd(maxMrr, i18n.language, r.currency)}</span>
+              <span>0</span>
+            </div>
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <div className="flex h-36 items-end gap-1 border-b border-charcoal/10 pb-1 dark:border-white/10" role="img" aria-label={t('dash.mrrTrend')}>
+                {r.mrrTrend.map((p) => (
+                  <div key={p.date} title={`${date(p.date, i18n.language)} · ${tnd(p.mrrMinor, i18n.language)}`} className="w-full max-w-6 rounded-t bg-brand-600 transition hover:opacity-80 dark:bg-accent-cyan" style={{ height: `${Math.max(4, (p.mrrMinor / maxMrr) * 100)}%` }} />
+                ))}
+              </div>
+              <div className="flex justify-between text-[11px] text-neutral-500" aria-hidden="true">
+                <span>{date(r.mrrTrend[0]!.date, i18n.language)}</span>
+                {r.mrrTrend.length > 1 ? <span>{date(r.mrrTrend.at(-1)!.date, i18n.language)}</span> : null}
+              </div>
+            </div>
           </div>
           <details className="text-sm">
             <summary className="cursor-pointer font-medium text-neutral-600 dark:text-neutral-300">{t('dash.table')}</summary>
@@ -84,10 +102,11 @@ export function Dashboard() {
           </details>
         </Card>
       ) : null}
-      <Card className="flex flex-col gap-3">
+      <Card className="flex min-w-0 flex-col gap-3">
         <h2 className="font-semibold tracking-tight">{t('dash.byCategory')}</h2>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+        {/* Seven columns do not fit a phone: the table scrolls sideways inside the card, not the page. */}
+        <TableWrap>
+          <table className="w-full min-w-[36rem] text-sm">
             <thead className="border-b border-charcoal/10 text-xs uppercase tracking-wider text-neutral-500 dark:border-white/10 dark:text-neutral-400">
               <tr>
                 <th className="py-2.5 text-start font-semibold">{t('p10.category')}</th>
@@ -118,7 +137,7 @@ export function Dashboard() {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableWrap>
       </Card>
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="flex flex-col gap-3">

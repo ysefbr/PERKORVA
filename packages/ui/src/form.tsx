@@ -81,9 +81,9 @@ export function Alert({ tone = 'info', children }: { tone?: Tone; children: Reac
   );
 }
 
-export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
+export function Card({ children, className = '', id }: { children: ReactNode; className?: string; id?: string }) {
   return (
-    <section className={`rounded-2xl border border-charcoal/10 bg-white p-4 shadow-xs sm:p-6 dark:border-white/[0.08] dark:bg-charcoal-soft ${className}`}>
+    <section id={id} className={`rounded-2xl border border-charcoal/10 bg-white p-4 shadow-xs sm:p-6 dark:border-white/[0.08] dark:bg-charcoal-soft ${className}`}>
       {children}
     </section>
   );
