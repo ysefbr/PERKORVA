@@ -348,6 +348,10 @@ describe('audit, config, operations, overview and loyalty monitor (A-02, A-11–
     expect(metrics.some((m) => m.metric === 'tenants' && m.dims_key.startsWith('category='))).toBe(true);
     const rootView = await adminCall(p, root, 'get', '/overview?period=30');
     expect(rootView.body.revenue).toMatchObject({ currency: 'TND', mrrTrend: expect.any(Array) });
+    // Trend days are calendar dates (YYYY-MM-DD) the console can read, ending with today's snapshot.
+    const { rows: today } = await sql<{ d: string }>`select to_char(current_date, 'YYYY-MM-DD') as d`.execute(t.handle.db);
+    for (const pt of rootView.body.revenue.mrrTrend) expect(pt.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(rootView.body.revenue.mrrTrend.at(-1).date).toBe(today[0]!.d);
     expect(rootView.body.tenantsByCategory.length).toBeGreaterThan(0);
     const viewer = await platformAdmin(p, 'support');
     const supportView = await adminCall(p, viewer, 'get', '/overview');

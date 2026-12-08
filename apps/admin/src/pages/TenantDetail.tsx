@@ -340,10 +340,14 @@ export function TenantDetail() {
       {tab === 'overview' ? (
         <div className="grid gap-4 md:grid-cols-2">
           <Card className="flex flex-col gap-1 text-sm">
-            <p>{t('tenant.legal', { name: d.legalName ?? '—', tax: d.taxIdentifier ?? '—' })}</p>
-            <p dir="ltr">{d.phone ?? '—'}</p>
-            <p>{d.contactEmail ?? d.billingEmail ?? '—'}</p>
-            <p>{t('tenant.created', { date: date(d.createdAt, i18n.language), step: t(`onboardingStep.${d.onboardingStep}`, { defaultValue: d.onboardingStep }) })}</p>
+            <p>{t('tenant.legal', { name: d.legalName ?? t('tenant.notGiven'), tax: d.taxIdentifier ?? t('tenant.notGiven') })}</p>
+            <p>
+              {t('tenant.phone', { value: '' })}
+              <span dir="ltr">{d.phone ?? t('tenant.notGiven')}</span>
+            </p>
+            <p>{t('tenant.email', { value: d.contactEmail ?? d.billingEmail ?? t('tenant.notGiven') })}</p>
+            <p>{t('tenant.created', { date: date(d.createdAt, i18n.language) })}</p>
+            <p>{d.onboardingStep === 'done' ? t('tenant.setupDone') : t('tenant.setupAt', { step: t(`onboardingStep.${d.onboardingStep}`, { defaultValue: d.onboardingStep }) })}</p>
             <h3 className="mt-2 font-semibold">{t('tenant.owners')}</h3>
             {d.owners.map((o) => (
               <p key={o.userId}>
@@ -352,10 +356,25 @@ export function TenantDetail() {
             ))}
           </Card>
           <Card className="flex flex-col gap-2 text-sm">
-            <h3 className="font-semibold">{t('tenant.usage')}</h3>
+            <h3 className="font-semibold">
+              {t('tenant.usage')}
+              {d.subscription ? null : <span className="ms-2 text-xs font-normal text-neutral-500">({t('tenant.noPlan')})</span>}
+            </h3>
+            {/* "0 / 0" said nothing: without a plan only the count is shown (the heading says "no plan"); a zero allowance is named. */}
             {Object.entries(d.usage).map(([k, u]) => (
               <p key={k}>
-                {t(`ent.${k}_limit`)}: <span dir="ltr">{u.current} / {u.limit ?? '∞'}</span>
+                {t(`ent.${k}_limit`)}:{' '}
+                {!d.subscription ? (
+                  <span dir="ltr">{u.current}</span>
+                ) : u.limit === 0 ? (
+                  <span className="text-neutral-500">
+                    <span dir="ltr">{u.current}</span> · {t('tenant.notIncluded')}
+                  </span>
+                ) : (
+                  <span dir="ltr">
+                    {u.current} / {u.limit ?? '∞'}
+                  </span>
+                )}
               </p>
             ))}
           </Card>

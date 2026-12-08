@@ -53,7 +53,8 @@ export async function overview(deps: PlatformDeps, perms: ReadonlySet<PlatformPe
   const r = rows[0]!;
   const trend = await deps.db
     .selectFrom('platform_daily_metrics')
-    .select(['metric_date', 'value'])
+    // The calendar day as text: a `date` column arrives as a JS Date, and String(Date) is "Tue Dec 08 …".
+    .select([sql<string>`to_char(metric_date, 'YYYY-MM-DD')`.as('day'), 'value'])
     .where('metric', '=', 'mrr_minor')
     .where('dims_key', '=', '')
     .where('metric_date', '>=', since.toISOString().slice(0, 10))
@@ -71,7 +72,7 @@ export async function overview(deps: PlatformDeps, perms: ReadonlySet<PlatformPe
       cancellations: r.cancellations,
       logoChurn: startPaid ? Math.round((r.cancellations / startPaid) * 1000) / 1000 : null,
       failedPayments: r.failed,
-      mrrTrend: trend.map((p) => ({ date: String(p.metric_date).slice(0, 10), mrrMinor: Number(p.value) })),
+      mrrTrend: trend.map((p) => ({ date: p.day, mrrMinor: Number(p.value) })),
     },
   });
 }

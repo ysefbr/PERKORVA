@@ -6,15 +6,12 @@ import { useTranslation } from 'react-i18next';
 
 export function Kpi({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) {
   return (
-    <div className="flex flex-col justify-between gap-2 rounded-2xl border border-charcoal/10 bg-white p-5 shadow-xs dark:border-white/10 dark:bg-charcoal-soft">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">{label}</span>
-        <span className="size-2 rounded-full bg-brand-600 dark:bg-accent-cyan" aria-hidden="true" />
-      </div>
+    <div className="flex flex-col gap-2 rounded-2xl border border-charcoal/10 bg-white p-5 shadow-xs dark:border-white/10 dark:bg-charcoal-soft">
+      <span className="text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">{label}</span>
       <span className="text-3xl font-bold tracking-tight tabular-nums" dir="ltr">
         {value}
       </span>
-      {hint ? <span className="text-xs text-neutral-500 dark:text-neutral-400">{hint}</span> : null}
+      {hint ? <span className="mt-auto text-xs text-neutral-500 dark:text-neutral-400">{hint}</span> : null}
     </div>
   );
 }

@@ -174,43 +174,43 @@ export function Plans() {
       {plans.isError ? <Alert tone="danger">{errorText(t, plans.error)}</Alert> : null}
       {plans.data ? (
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full text-sm whitespace-nowrap">
             <thead className="text-neutral-500">
               <tr>
-                <th className="py-2 text-start font-medium">{t('plans.name')}</th>
-                <th className="py-2 text-end font-medium">{t('plans.monthly')}</th>
-                <th className="py-2 text-end font-medium">{t('plans.annual')}</th>
-                <th className="py-2 text-end font-medium">{t('plans.trialDays')}</th>
+                <th className="px-3 py-2 text-start font-medium">{t('plans.name')}</th>
+                <th className="px-3 py-2 text-end font-medium">{t('plans.monthly')}</th>
+                <th className="px-3 py-2 text-end font-medium">{t('plans.annual')}</th>
+                <th className="px-3 py-2 text-end font-medium">{t('plans.trialDays')}</th>
                 {ALL_KEYS.map((k) => (
-                  <th key={k} className="px-1 py-2 text-start text-xs font-medium">
+                  <th key={k} className="px-3 py-2 text-start text-xs font-medium">
                     {t(`ent.${k}`)}
                   </th>
                 ))}
-                <th className="py-2 text-end font-medium">{t('plans.live')}</th>
-                <th />
+                <th className="px-3 py-2 text-end font-medium">{t('plans.live')}</th>
+                <th className="px-3 py-2" />
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-200 dark:divide-neutral-700">
               {plans.data.items.map((p) => (
                 <tr key={p.id}>
-                  <td className="py-2">
+                  <td className="px-3 py-2">
                     {p.name} <span className="text-xs text-neutral-500">({p.code})</span> {p.status === 'retired' ? <Badge tone="danger">{t('plans.retired')}</Badge> : null}
                     {!p.isPublic ? <Badge>{t('plans.hidden')}</Badge> : null}
                   </td>
-                  <td className="py-2 text-end" dir="ltr">
+                  <td className="px-3 py-2 text-end" dir="ltr">
                     {tnd(p.priceMonthlyMinor, i18n.language, p.currency)}
                   </td>
-                  <td className="py-2 text-end" dir="ltr">
+                  <td className="px-3 py-2 text-end" dir="ltr">
                     {tnd(p.priceAnnualMinor, i18n.language, p.currency)}
                   </td>
-                  <td className="py-2 text-end">{p.trialDays}</td>
+                  <td className="px-3 py-2 text-end">{p.trialDays}</td>
                   {ALL_KEYS.map((k) => (
-                    <td key={k} className="px-1 py-2 text-xs">
+                    <td key={k} className="px-3 py-2 text-xs">
                       {display(t, k, p.entitlements[k])}
                     </td>
                   ))}
-                  <td className="py-2 text-end">{p.liveSubscriptions}</td>
-                  <td className="py-2 text-end">
+                  <td className="px-3 py-2 text-end">{p.liveSubscriptions}</td>
+                  <td className="px-3 py-2 text-end">
                     <Button variant="secondary" onClick={() => setEditing(p)}>
                       {t('common.edit')}
                     </Button>

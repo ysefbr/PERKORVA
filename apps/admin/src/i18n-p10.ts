@@ -4,7 +4,7 @@ const fr = {
   nav: { dashboard: 'Tableau de bord', tenants: 'Entreprises', categories: 'Activités', monitor: 'Suivi fidélité', approvals: 'Validations', support: 'Support', users: 'Utilisateurs plateforme', audit: 'Journal', operations: 'Exploitation', config: 'Configuration' },
   dash: {
     period: 'Période', days_one: '{{count}} jour', days_other: '{{count}} jours', active: 'Entreprises actives', trial: 'En essai', trialsSoon: '{{count}} essai(s) se terminent sous 7 jours', pastDue: 'En retard ou suspendues', pastDueHint: 'paiement attendu',
-    mrr: 'Revenu mensuel récurrent', paid: '{{count}} entreprises payantes', revenue: 'Revenus', revenueHidden: 'non visible pour votre rôle', newSubs: 'Nouveaux abonnements', cancellations: 'Résiliations', churn: 'Attrition (entreprises)', failedPayments: 'Paiements échoués',
+    mrr: 'Revenu mensuel récurrent', paid: '{{count}} entreprises payantes', revenue: 'Revenus', revenueHidden: 'non visible pour votre rôle', newSubs: 'Nouveaux abonnements', cancellations: 'Résiliations', churn: 'Entreprises perdues', churnHint: 'part des entreprises payantes qui ont résilié sur la période', latest: 'Dernier : {{value}}', failedPayments: 'Paiements échoués',
     mrrTrend: 'Évolution du revenu mensuel', table: 'Voir le tableau', byCategory: 'Entreprises par activité', total: 'Total', trialsEnding: 'Essais se terminant sous 7 jours',
   },
   tenantStatus: { pending: 'en création', trial: 'essai', active: 'active', past_due: 'en retard', suspended: 'suspendue', cancelled: 'résiliée', archived: 'archivée' },
@@ -12,7 +12,7 @@ const fr = {
   tenants: { searchHint: 'Nom, adresse, e-mail du propriétaire, téléphone', trialEnding: 'Fin d’essai sous', empty: 'Aucune entreprise.', program: 'Programme', created: 'Créée le', purged: 'données purgées' },
   tenant: {
     tabs: { overview: 'Vue d’ensemble', loyalty: 'Fidélité', billing: 'Abonnement et factures', capabilities: 'Fonctions', history: 'Historique', wallet: 'Wallet', data: 'Données (motif)', actions: 'Actions' },
-    legal: 'Raison sociale : {{name}} · matricule fiscal : {{tax}}', created: 'Créée le {{date}} · étape : {{step}}', owners: 'Propriétaires', usage: 'Utilisation',
+    legal: 'Raison sociale : {{name}} · matricule fiscal : {{tax}}', created: 'Créée le {{date}}', setupAt: 'Configuration non terminée : étape « {{step}} »', setupDone: 'Configuration terminée', phone: 'Téléphone : {{value}}', email: 'E-mail : {{value}}', notGiven: 'non renseigné', noPlan: 'aucune offre', notIncluded: 'non inclus dans l’offre', owners: 'Propriétaires', usage: 'Utilisation',
     loyalty: { status: 'Programme', rates: '30 derniers jours : {{visits}} visites · montants modifiés {{override}} · délai ignoré {{cooldown}} · signalées {{review}} · gros ajustements {{adj}} · pertes {{wo}}', noActivity: 'Aucune activité sur 30 jours.', current: 'en vigueur' },
     noSubscription: 'Aucun abonnement.', statusHistory: 'Statuts', categoryHistory: 'Changements d’activité',
     data: {
@@ -31,7 +31,7 @@ const fr = {
   capability: { service_attributes: 'Détails des services', appointments: 'Rendez-vous', vehicles: 'Véhicules', prepaid_packages: 'Forfaits prépayés', product_sales: 'Vente de produits' },
   catStatus: { active: 'active', hidden: 'masquée', retired: 'retirée' },
   customerStatus: { active: 'actif', deactivated: 'désactivé', anonymized: 'anonymisé' },
-  onboardingStep: { category: 'activité', business_details: 'informations', services: 'services', plan: 'offre', loyalty: 'fidélité', staff: 'équipe', activate: 'activation', done: 'terminée' },
+  onboardingStep: { category: 'Activité', business_details: 'Informations', services: 'Services', plan: 'Offre', loyalty: 'Fidélité', staff: 'Équipe', activate: 'Activation', done: 'Terminée' },
   flags: { high_override_rate: 'montants souvent modifiés', high_cooldown_override_rate: 'délai souvent ignoré', high_review_rate: 'beaucoup de visites signalées', large_adjustments: 'gros ajustements', many_write_offs: 'pertes fréquentes' },
   cat: {
     new: 'Nouvelle activité', note: 'Les activités sont des données : les modifications s’appliquent aux prochaines inscriptions sans déploiement. Le code ne change plus après la création.',
@@ -74,12 +74,14 @@ const fr = {
   ops: { flag: 'Activé', deadLetters: 'Tâches en échec ({{count}})', none: 'Aucune tâche en échec.', retries: '{{count}} essai(s)', retry: 'Relancer', retried: 'Tâche relancée.' },
   config: {
     note: 'Chaque clé est validée ; toute modification demande une confirmation d’identité et un motif.', updated: 'modifiée le {{date}} par {{who}}', json: 'JSON invalide.',
+    search: 'Rechercher une clé ou une description', none: 'Aucune clé ne correspond.',
+    groups: { billing: 'Facturation', lifecycle: 'Cycle de vie des entreprises', trial: 'Essai', wallet: 'Wallet', loyalty: 'Fidélité', platform: 'Plateforme' },
     taxNote: 'Les règles fiscales doivent être confirmées par un expert-comptable tunisien (EXT-05) : renseignez « confirmed », « confirmedBy » et « confirmedAt ».',
     help: {
       billing_tax_rules: 'TVA, timbre, arrondi, mentions (datées)', billing_seller: 'Identité du vendeur sur les factures', billing_bank_details: 'Coordonnées pour les virements', billing_grace_days: 'Délai de grâce (jours)',
-      billing_trial_notice_days: 'Facture avant la fin de l’essai (jours)', billing_renewal_notice_days: 'Facture avant le renouvellement (jours)', billing_checkout_due_days: 'Échéance des factures (jours)', billing_gateway_pending_fail_hours: 'Paiement en ligne en attente → échec (heures)',
+      billing_trial_notice_days: 'Prévenir avant la fin de l’essai (jours) : e-mail pour l’offre Essai, facture pour l’essai d’une offre payante', billing_renewal_notice_days: 'Facture avant le renouvellement (jours)', billing_checkout_due_days: 'Échéance des factures (jours)', billing_gateway_pending_fail_hours: 'Paiement en ligne en attente → échec (heures)',
       lifecycle_suspended_to_cancelled_days: 'Suspendue → résiliée (jours)', lifecycle_cancelled_readonly_days: 'Résiliée → archivée (jours)', lifecycle_archive_to_purge_days: 'Archivée → purge possible (jours)', lifecycle_pending_timeout_days: 'Création abandonnée → archivée (jours)',
-      trial_default_days: 'Durée d’essai par défaut des nouvelles offres', billing_gateway_enabled: 'Paiement en ligne proposé aux entreprises (désactivé : virement uniquement)', wallet_apple_enabled: 'Apple Wallet', wallet_google_enabled: 'Google Wallet', loyalty_per_amount_enabled: 'Règle « par montant »', platform_maintenance_banner: 'Bandeau de maintenance (fr, ar, en) ou null',
+      trial_default_days: 'Non utilisé : chaque offre fixe sa propre durée d’essai (l’offre Essai donne celle des nouvelles entreprises)', billing_gateway_enabled: 'Paiement en ligne proposé aux entreprises (désactivé : virement uniquement)', wallet_apple_enabled: 'Apple Wallet', wallet_google_enabled: 'Google Wallet', loyalty_per_amount_enabled: 'Règle « par montant »', platform_maintenance_banner: 'Bandeau de maintenance (fr, ar, en) ou null',
     },
   },
 };
@@ -91,7 +93,7 @@ const en: M = {
   nav: { dashboard: 'Dashboard', tenants: 'Businesses', categories: 'Categories', monitor: 'Loyalty monitor', approvals: 'Approvals', support: 'Support', users: 'Platform users', audit: 'Audit log', operations: 'Operations', config: 'Configuration' },
   dash: {
     period: 'Period', days_one: '{{count}} day', days_other: '{{count}} days', active: 'Active businesses', trial: 'In trial', trialsSoon: '{{count}} trial(s) end within 7 days', pastDue: 'Overdue or suspended', pastDueHint: 'payment expected',
-    mrr: 'Monthly recurring revenue', paid: '{{count}} paying businesses', revenue: 'Revenue', revenueHidden: 'not visible for your role', newSubs: 'New subscriptions', cancellations: 'Cancellations', churn: 'Logo churn', failedPayments: 'Failed payments',
+    mrr: 'Monthly recurring revenue', paid: '{{count}} paying businesses', revenue: 'Revenue', revenueHidden: 'not visible for your role', newSubs: 'New subscriptions', cancellations: 'Cancellations', churn: 'Businesses lost', churnHint: 'share of paying businesses that cancelled in the period', latest: 'Latest: {{value}}', failedPayments: 'Failed payments',
     mrrTrend: 'Monthly revenue trend', table: 'Show the table', byCategory: 'Businesses by category', total: 'Total', trialsEnding: 'Trials ending within 7 days',
   },
   tenantStatus: { pending: 'setting up', trial: 'trial', active: 'active', past_due: 'overdue', suspended: 'suspended', cancelled: 'cancelled', archived: 'archived' },
@@ -99,7 +101,7 @@ const en: M = {
   tenants: { searchHint: 'Name, address, owner email, phone', trialEnding: 'Trial ends within', empty: 'No businesses.', program: 'Program', created: 'Created', purged: 'data purged' },
   tenant: {
     tabs: { overview: 'Overview', loyalty: 'Loyalty', billing: 'Subscription and invoices', capabilities: 'Capabilities', history: 'History', wallet: 'Wallet', data: 'Data (reason)', actions: 'Actions' },
-    legal: 'Legal name: {{name}} · tax id: {{tax}}', created: 'Created {{date}} · step: {{step}}', owners: 'Owners', usage: 'Usage',
+    legal: 'Legal name: {{name}} · tax id: {{tax}}', created: 'Created {{date}}', setupAt: 'Setup not finished: at the “{{step}}” step', setupDone: 'Setup finished', phone: 'Phone: {{value}}', email: 'Email: {{value}}', notGiven: 'not given', noPlan: 'no plan', notIncluded: 'not included in the plan', owners: 'Owners', usage: 'Usage',
     loyalty: { status: 'Program', rates: 'Last 30 days: {{visits}} visits · amounts changed {{override}} · cooldown overridden {{cooldown}} · flagged {{review}} · large adjustments {{adj}} · write-offs {{wo}}', noActivity: 'No activity in 30 days.', current: 'current' },
     noSubscription: 'No subscription.', statusHistory: 'Status changes', categoryHistory: 'Category changes',
     data: {
@@ -118,7 +120,7 @@ const en: M = {
   capability: { service_attributes: 'Service details', appointments: 'Appointments', vehicles: 'Vehicles', prepaid_packages: 'Prepaid packages', product_sales: 'Product sales' },
   catStatus: { active: 'active', hidden: 'hidden', retired: 'retired' },
   customerStatus: { active: 'active', deactivated: 'deactivated', anonymized: 'anonymized' },
-  onboardingStep: { category: 'category', business_details: 'details', services: 'services', plan: 'plan', loyalty: 'loyalty', staff: 'team', activate: 'activation', done: 'done' },
+  onboardingStep: { category: 'Category', business_details: 'Details', services: 'Services', plan: 'Plan', loyalty: 'Loyalty', staff: 'Team', activate: 'Activation', done: 'Done' },
   flags: { high_override_rate: 'amounts often changed', high_cooldown_override_rate: 'cooldown often overridden', high_review_rate: 'many flagged visits', large_adjustments: 'large adjustments', many_write_offs: 'frequent write-offs' },
   cat: {
     new: 'New category', note: 'Categories are data: changes apply to the next sign-ups without a deployment. The code cannot change after creation.',
@@ -161,12 +163,14 @@ const en: M = {
   ops: { flag: 'Enabled', deadLetters: 'Failed jobs ({{count}})', none: 'No failed jobs.', retries: '{{count}} attempt(s)', retry: 'Retry', retried: 'Job queued again.' },
   config: {
     note: 'Every key is validated; each change needs an identity check and a reason.', updated: 'changed {{date}} by {{who}}', json: 'Invalid JSON.',
+    search: 'Search a key or a description', none: 'No key matches.',
+    groups: { billing: 'Billing', lifecycle: 'Business lifecycle', trial: 'Trial', wallet: 'Wallet', loyalty: 'Loyalty', platform: 'Platform' },
     taxNote: 'Tax rules must be confirmed by a Tunisian accountant (EXT-05): fill in “confirmed”, “confirmedBy” and “confirmedAt”.',
     help: {
       billing_tax_rules: 'VAT, stamp duty, rounding, mentions (dated)', billing_seller: 'Seller identity on invoices', billing_bank_details: 'Details for bank transfers', billing_grace_days: 'Grace period (days)',
-      billing_trial_notice_days: 'Invoice before the trial ends (days)', billing_renewal_notice_days: 'Invoice before renewal (days)', billing_checkout_due_days: 'Invoice due period (days)', billing_gateway_pending_fail_hours: 'Pending online payment → failed (hours)',
+      billing_trial_notice_days: 'Notice before a trial ends (days): an email for the Trial plan, an invoice for a paid plan’s trial', billing_renewal_notice_days: 'Invoice before renewal (days)', billing_checkout_due_days: 'Invoice due period (days)', billing_gateway_pending_fail_hours: 'Pending online payment → failed (hours)',
       lifecycle_suspended_to_cancelled_days: 'Suspended → cancelled (days)', lifecycle_cancelled_readonly_days: 'Cancelled → archived (days)', lifecycle_archive_to_purge_days: 'Archived → purge allowed (days)', lifecycle_pending_timeout_days: 'Abandoned setup → archived (days)',
-      trial_default_days: 'Default trial length for new plans', billing_gateway_enabled: 'Online payment offered to businesses (off: bank transfer only)', wallet_apple_enabled: 'Apple Wallet', wallet_google_enabled: 'Google Wallet', loyalty_per_amount_enabled: '“Per amount” rule', platform_maintenance_banner: 'Maintenance banner (fr, ar, en) or null',
+      trial_default_days: 'Not used: each plan sets its own trial length (the Trial plan sets it for new businesses)', billing_gateway_enabled: 'Online payment offered to businesses (off: bank transfer only)', wallet_apple_enabled: 'Apple Wallet', wallet_google_enabled: 'Google Wallet', loyalty_per_amount_enabled: '“Per amount” rule', platform_maintenance_banner: 'Maintenance banner (fr, ar, en) or null',
     },
   },
 };
@@ -176,7 +180,7 @@ const ar: M = {
   nav: { dashboard: 'لوحة القيادة', tenants: 'المؤسسات', categories: 'الأنشطة', monitor: 'متابعة الولاء', approvals: 'الموافقات', support: 'الدعم', users: 'مستخدمو المنصة', audit: 'السجل', operations: 'التشغيل', config: 'الإعدادات' },
   dash: {
     period: 'الفترة', days_one: 'يوم واحد', days_other: '{{count}} يومًا', active: 'المؤسسات النشطة', trial: 'في الفترة التجريبية', trialsSoon: '{{count}} فترة تجريبية تنتهي خلال 7 أيام', pastDue: 'متأخرة أو معلّقة', pastDueHint: 'في انتظار الدفع',
-    mrr: 'الإيراد الشهري المتكرر', paid: '{{count}} مؤسسة تدفع', revenue: 'الإيرادات', revenueHidden: 'غير ظاهرة لدورك', newSubs: 'اشتراكات جديدة', cancellations: 'إلغاءات', churn: 'نسبة المغادرة', failedPayments: 'مدفوعات فاشلة',
+    mrr: 'الإيراد الشهري المتكرر', paid: '{{count}} مؤسسة تدفع', revenue: 'الإيرادات', revenueHidden: 'غير ظاهرة لدورك', newSubs: 'اشتراكات جديدة', cancellations: 'إلغاءات', churn: 'المؤسسات المفقودة', churnHint: 'نسبة المؤسسات الدافعة التي ألغت خلال الفترة', latest: 'الأخير: {{value}}', failedPayments: 'مدفوعات فاشلة',
     mrrTrend: 'تطور الإيراد الشهري', table: 'عرض الجدول', byCategory: 'المؤسسات حسب النشاط', total: 'المجموع', trialsEnding: 'فترات تجريبية تنتهي خلال 7 أيام',
   },
   tenantStatus: { pending: 'قيد الإنشاء', trial: 'تجريبي', active: 'نشطة', past_due: 'متأخرة', suspended: 'معلّقة', cancelled: 'ملغاة', archived: 'مؤرشفة' },
@@ -184,7 +188,7 @@ const ar: M = {
   tenants: { searchHint: 'الاسم، العنوان، بريد المالك، الهاتف', trialEnding: 'تنتهي التجربة خلال', empty: 'لا توجد مؤسسات.', program: 'البرنامج', created: 'تاريخ الإنشاء', purged: 'بيانات محذوفة' },
   tenant: {
     tabs: { overview: 'نظرة عامة', loyalty: 'الولاء', billing: 'الاشتراك والفواتير', capabilities: 'الوظائف', history: 'السجل', wallet: 'Wallet', data: 'البيانات (بسبب)', actions: 'الإجراءات' },
-    legal: 'الاسم القانوني: {{name}} · المعرف الجبائي: {{tax}}', created: 'أُنشئت في {{date}} · المرحلة: {{step}}', owners: 'المالكون', usage: 'الاستخدام',
+    legal: 'الاسم القانوني: {{name}} · المعرف الجبائي: {{tax}}', created: 'أُنشئت في {{date}}', setupAt: 'الإعداد غير مكتمل: مرحلة «{{step}}»', setupDone: 'اكتمل الإعداد', phone: 'الهاتف: {{value}}', email: 'البريد الإلكتروني: {{value}}', notGiven: 'غير مُدخل', noPlan: 'لا توجد باقة', notIncluded: 'غير مشمول في الباقة', owners: 'المالكون', usage: 'الاستخدام',
     loyalty: { status: 'البرنامج', rates: 'آخر 30 يومًا: {{visits}} زيارة · مبالغ معدّلة {{override}} · تجاوز المهلة {{cooldown}} · مُبلغ عنها {{review}} · تعديلات كبيرة {{adj}} · خسائر {{wo}}', noActivity: 'لا نشاط خلال 30 يومًا.', current: 'الحالية' },
     noSubscription: 'لا يوجد اشتراك.', statusHistory: 'تغييرات الحالة', categoryHistory: 'تغييرات النشاط',
     data: {
@@ -246,12 +250,14 @@ const ar: M = {
   ops: { flag: 'مفعّل', deadLetters: 'مهام فاشلة ({{count}})', none: 'لا توجد مهام فاشلة.', retries: '{{count}} محاولة', retry: 'إعادة التشغيل', retried: 'أُعيدت المهمة إلى الطابور.' },
   config: {
     note: 'يُتحقق من كل مفتاح؛ كل تعديل يتطلب تأكيد الهوية وسببًا.', updated: 'عُدّل في {{date}} بواسطة {{who}}', json: 'JSON غير صالح.',
+    search: 'ابحث عن مفتاح أو وصف', none: 'لا يوجد مفتاح مطابق.',
+    groups: { billing: 'الفوترة', lifecycle: 'دورة حياة الأنشطة', trial: 'التجربة', wallet: 'Wallet', loyalty: 'الولاء', platform: 'المنصة' },
     taxNote: 'يجب أن يؤكد خبير محاسب تونسي القواعد الجبائية (EXT-05): املأ «confirmed» و«confirmedBy» و«confirmedAt».',
     help: {
       billing_tax_rules: 'الأداء على القيمة المضافة، الطابع، التقريب، البيانات (مؤرخة)', billing_seller: 'هوية البائع على الفواتير', billing_bank_details: 'معطيات التحويل البنكي', billing_grace_days: 'مهلة السماح (أيام)',
-      billing_trial_notice_days: 'الفاتورة قبل نهاية التجربة (أيام)', billing_renewal_notice_days: 'الفاتورة قبل التجديد (أيام)', billing_checkout_due_days: 'أجل الفواتير (أيام)', billing_gateway_pending_fail_hours: 'دفعة إلكترونية معلّقة ← فاشلة (ساعات)',
+      billing_trial_notice_days: 'التنبيه قبل نهاية التجربة (أيام): بريد إلكتروني لباقة التجربة، وفاتورة لتجربة باقة مدفوعة', billing_renewal_notice_days: 'الفاتورة قبل التجديد (أيام)', billing_checkout_due_days: 'أجل الفواتير (أيام)', billing_gateway_pending_fail_hours: 'دفعة إلكترونية معلّقة ← فاشلة (ساعات)',
       lifecycle_suspended_to_cancelled_days: 'معلّقة ← ملغاة (أيام)', lifecycle_cancelled_readonly_days: 'ملغاة ← مؤرشفة (أيام)', lifecycle_archive_to_purge_days: 'مؤرشفة ← الحذف ممكن (أيام)', lifecycle_pending_timeout_days: 'إنشاء متروك ← مؤرشفة (أيام)',
-      trial_default_days: 'مدة التجربة الافتراضية للباقات الجديدة', billing_gateway_enabled: 'الدفع عبر الإنترنت متاح للمؤسسات (عند التعطيل: تحويل بنكي فقط)', wallet_apple_enabled: 'Apple Wallet', wallet_google_enabled: 'Google Wallet', loyalty_per_amount_enabled: 'قاعدة «حسب المبلغ»', platform_maintenance_banner: 'شريط الصيانة (fr، ar، en) أو null',
+      trial_default_days: 'غير مستعمل: كل باقة تحدد مدة تجربتها (باقة التجربة تحددها للأنشطة الجديدة)', billing_gateway_enabled: 'الدفع عبر الإنترنت متاح للمؤسسات (عند التعطيل: تحويل بنكي فقط)', wallet_apple_enabled: 'Apple Wallet', wallet_google_enabled: 'Google Wallet', loyalty_per_amount_enabled: 'قاعدة «حسب المبلغ»', platform_maintenance_banner: 'شريط الصيانة (fr، ar، en) أو null',
     },
   },
 };
