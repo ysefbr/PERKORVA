@@ -12,6 +12,8 @@ import { useTenantDetails } from '../../lib/outlet.js';
 import { can, useInvalidateTenant, usePlans } from '../../lib/queries.js';
 import { isCancelled, useReauth } from '../../lib/reauth.js';
 import type { BillingView, InvoiceRow, PaymentRow, TransferInstructions } from '../../lib/types.js';
+import { signupHint } from '../../lib/signup-hints.js';
+import { billingActions, defaultPlanChoice, TRIAL_PLAN } from './plan.js';
 import { invoiceReportState, readReportForm, tunisToday, type ReportFormErrors } from './report.js';
 
 /** B-16 Subscription and invoices (`/t/:slug/billing`, billing:read; actions billing:manage). */
@@ -120,7 +122,7 @@ function PayDialog({ view, invoiceId, onClose, onReport, initial }: { view: Bill
   const plans = usePlans();
   const qc = useQueryClient();
   const key = useRef(newIdempotencyKey());
-  const [planCode, setPlanCode] = useState(initial?.planCode ?? view.plan?.code ?? 'starter');
+  const [planCode, setPlanCode] = useState(initial?.planCode ?? defaultPlanChoice(view.plan?.code, signupHint('plan')));
   const [interval, setInterval] = useState<Interval>(initial?.interval ?? view.subscription?.interval ?? 'month');
   const [transfer, setTransfer] = useState<TransferInstructions | null>(null);
   const pay = useMutation({
@@ -478,8 +480,9 @@ export function Billing() {
   }
   const v = view.data;
   const sub = v.subscription;
-  const subscribable = !sub || sub.status === 'trialing' || sub.status === 'incomplete' || sub.status === 'cancelled' || sub.status === 'expired';
-  const openAsked = asked !== undefined && manage && subscribable && !v.openInvoices.length && dialog === null;
+  const onTrialPlan = v.plan?.code === TRIAL_PLAN;
+  const actions = billingActions(sub ? { status: sub.status, planCode: v.plan?.code, openInvoices: v.openInvoices.length } : null);
+  const openAsked = asked !== undefined && manage && actions.choosePlan && dialog === null;
   const closeDialog = () => {
     setDialog(null);
     if (asked) setParams({}, { replace: true });
@@ -513,9 +516,9 @@ export function Billing() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="flex items-center gap-2 text-lg font-semibold">
-              {v.plan?.name ?? t('billing.noPlan')} {sub ? <Badge tone={sub.status === 'active' || sub.status === 'trialing' ? 'success' : 'warning'}>{t(`billing.subStatus.${sub.status}`)}</Badge> : null}
+              {onTrialPlan ? t('billing.trialPlan') : (v.plan?.name ?? t('billing.noPlan'))} {sub ? <Badge tone={sub.status === 'active' || sub.status === 'trialing' ? 'success' : 'warning'}>{t(`billing.subStatus.${sub.status}`)}</Badge> : null}
             </p>
-            {sub ? (
+            {sub && onTrialPlan ? (periodLine ? <p className="text-sm text-neutral-600 dark:text-neutral-400">{periodLine}</p> : null) : sub ? (
               <p className="text-sm text-neutral-600 dark:text-neutral-400">
                 <span dir="ltr">{money(sub.priceMinor, i18n.language, sub.currency)}</span> {t(`onboarding.plan.per_${sub.interval}`)} · {t('billing.exclTax')}
                 {periodLine ? ` · ${periodLine}` : ''}
@@ -525,8 +528,8 @@ export function Billing() {
           </div>
           {manage ? (
             <div className="flex flex-wrap gap-2">
-              {subscribable && !v.openInvoices.length ? <Button onClick={() => setDialog({ kind: 'pay', invoiceId: null })}>{sub?.status === 'trialing' ? t('billing.subscribe.now') : t('billing.subscribe.choose')}</Button> : null}
-              {sub && ['trialing', 'active', 'incomplete'].includes(sub.status) ? (
+              {actions.choosePlan ? <Button onClick={() => setDialog({ kind: 'pay', invoiceId: null })}>{sub?.status === 'trialing' && !onTrialPlan ? t('billing.subscribe.now') : t('billing.subscribe.choose')}</Button> : null}
+              {actions.changePlan ? (
                 <Button variant="secondary" onClick={() => setDialog({ kind: 'change' })}>
                   {t('billing.change.action')}
                 </Button>

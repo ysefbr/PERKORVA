@@ -96,7 +96,7 @@ describe('§26.14 test_generic_service: an admin-created category used end to en
     const created = await api('post', '/onboarding/services').send({ fromTemplates: fromTemplates({ session_minutes: 45, outdoor: false }), custom: [] });
     expect(created.status, JSON.stringify(created.body)).toBe(201);
     expect(created.body.services[0].attributes).toEqual({ session_minutes: 45, outdoor: false });
-    expect((await api('post', '/onboarding/start-trial').send({ planCode: 'pro', billingInterval: 'month' })).status).toBe(200);
+    expect((await api('post', '/onboarding/start-trial').send({})).status).toBe(200);
 
     // 3. The suggested template produces a valid version; every field stays editable.
     const loyaltyTpl = (await api('get', '/loyalty/templates?locale=en')).body.items[0];

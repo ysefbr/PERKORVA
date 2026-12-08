@@ -138,7 +138,7 @@ export async function apiBusinessWithCustomer(required = 8): Promise<{ s: ApiSes
   const s = { cookie, csrf: login.json.csrfToken as string };
   const slug = `pwa-${uid()}`;
   const t = await call('/onboarding/tenants', { method: 'POST', s, body: { name: `PWA ${slug}`, slug, phone: phone(), city: 'Tunis', locale: 'en', categoryCode: 'barbershop' } });
-  await call(`/t/${slug}/onboarding/start-trial`, { method: 'POST', s, body: { planCode: 'pro' } });
+  await call(`/t/${slug}/onboarding/start-trial`, { method: 'POST', s, body: {} });
   const svc = await call(`/t/${slug}/services`, { method: 'POST', s, body: { name: 'Cut', priceType: 'fixed', priceMinor: 15000 } });
   await call(`/t/${slug}/loyalty/program`, {
     method: 'PUT',

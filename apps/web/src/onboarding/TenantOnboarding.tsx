@@ -15,7 +15,7 @@ import { describeRules } from '../features/loyalty/LoyaltySettings.js';
 import { Stepper } from './Stepper.js';
 import { AbandonBusiness } from './AbandonBusiness.js';
 import { nextStep } from './flow.js';
-import { clearSignupHint, signupHint } from '../lib/signup-hints.js';
+import { signupHint } from '../lib/signup-hints.js';
 
 /** `/t/:slug/onboarding`: resume at the first unfinished step (B-02 "resume at onboarding_step"). */
 export function OnboardingResume() {
@@ -120,7 +120,10 @@ function Price({ money, per }: { money: Money | null; per: string }) {
 const FEATURE_KEYS = ['custom_branding', 'apple_wallet', 'google_wallet', 'analytics_advanced', 'notifications', 'export'] as const;
 const LIMIT_KEYS = ['customers_limit', 'seats_limit', 'branches_limit'] as const;
 
-/** B-02 step 5: plan cards → POST …/start-trial. */
+/**
+ * Plan page, no longer a setup step (ADR 0023): saving the services starts the Trial plan. It opens when
+ * no trial is left (plan cards → subscribe from Billing) or when starting the trial failed (retry).
+ */
 export function PlanStep() {
   const { t } = useTranslation();
   const d = useTenantDetails();
@@ -132,9 +135,8 @@ export function PlanStep() {
   // P15.3: the plan chosen on the website is highlighted when it exists (a hint, never a choice made for the owner).
   const hintedPlan = signupHint('plan');
   const start = useMutation({
-    mutationFn: (planCode: string) => api(`/t/${d.tenant.slug}/onboarding/start-trial`, { method: 'POST', body: { planCode, billingInterval: interval } }),
+    mutationFn: () => api(`/t/${d.tenant.slug}/onboarding/start-trial`, { method: 'POST', body: {} }),
     onSuccess: async () => {
-      clearSignupHint('plan');
       await invalidate();
       void navigate(`/t/${d.tenant.slug}/onboarding/loyalty`, { replace: true });
     },
@@ -149,6 +151,19 @@ export function PlanStep() {
   const billing = `/t/${d.tenant.slug}/billing`;
   // First purchase without a trial: the Billing page takes the payment (gateway or bank transfer).
   const subscribe = (planCode: string) => void navigate(`${billing}?plan=${encodeURIComponent(planCode)}&interval=${interval}`);
+  if (trialAvailable) {
+    return (
+      <>
+        <Stepper current="plan" slug={d.tenant.slug} status={d.tenant.status} />
+        <h1 className="mb-2 text-2xl font-semibold">{t('onboarding.plan.trialTitle')}</h1>
+        <p className="mb-4 text-neutral-600 dark:text-neutral-400">{t('onboarding.plan.trialText')}</p>
+        {start.isError ? <Alert tone="danger">{errorMessage(t, start.error)}</Alert> : null}
+        <Button className="w-fit" disabled={start.isPending} onClick={() => start.mutate()}>
+          {t('onboarding.plan.trialStart')}
+        </Button>
+      </>
+    );
+  }
   if (status.data?.paymentPending) {
     return (
       <>
@@ -167,7 +182,9 @@ export function PlanStep() {
     <>
       <Stepper current="plan" slug={d.tenant.slug} status={d.tenant.status} />
       <h1 className="mb-2 text-2xl font-semibold">{t('onboarding.plan.title')}</h1>
-      {trialAvailable ? <p className="mb-4 text-neutral-600">{t('onboarding.plan.subtitle')}</p> : <div className="mb-4"><Alert tone="info">{t('onboarding.plan.trialUsed')}</Alert></div>}
+      <div className="mb-4">
+        <Alert tone="info">{t('onboarding.plan.trialUsed')}</Alert>
+      </div>
       <div role="radiogroup" aria-label={t('onboarding.plan.interval')} className="mb-4 inline-flex rounded-lg border border-neutral-300 p-1">
         {(['month', 'year'] as const).map((i) => (
           <button
@@ -200,15 +217,9 @@ export function PlanStep() {
                 <li key={k}>✓ {t(`entitlements.${k}`)}</li>
               ))}
             </ul>
-            {trialAvailable && p.trialDays > 0 ? (
-              <Button className="mt-auto" disabled={start.isPending} onClick={() => start.mutate(p.code)}>
-                {t('onboarding.plan.startTrial', { days: p.trialDays })}
-              </Button>
-            ) : (
-              <Button className="mt-auto" onClick={() => subscribe(p.code)}>
-                {t('onboarding.plan.subscribe')}
-              </Button>
-            )}
+            <Button className="mt-auto" onClick={() => subscribe(p.code)}>
+              {t('onboarding.plan.subscribe')}
+            </Button>
           </Card>
           </div>
         ))}

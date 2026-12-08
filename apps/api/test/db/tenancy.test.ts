@@ -24,8 +24,10 @@ async function trialBusiness(planCode = 'pro') {
   const u = await signedInUser(t);
   const { res, slug } = await createBusiness(t, u);
   expect(res.status).toBe(201);
-  const trial = await call(t.app, 'post', `/api/v1/t/${slug}/onboarding/start-trial`, u).send({ planCode });
+  const trial = await call(t.app, 'post', `/api/v1/t/${slug}/onboarding/start-trial`, u).send({});
   expect(trial.status).toBe(200);
+  expect(trial.body.subscription.planCode).toBe('trial');
+  if (planCode !== 'trial') expect((await call(t.app, 'post', `/api/v1/t/${slug}/billing/change-plan`, u).send({ planCode, interval: 'month' })).status).toBe(200);
   return { u, slug, tenantId: res.body.tenant.id as string };
 }
 
@@ -141,20 +143,25 @@ describe('onboarding', () => {
     expect(res.body.reason).toBe('account_separation');
   });
 
-  it('starts one trial per owner email: pending → trial, trialing subscription, checklist updated', async () => {
-    const { u, slug, tenantId } = await trialBusiness('starter');
+  it('starts one trial per owner email on the Trial plan: pending → trial, trialing subscription, no invoice, checklist updated', async () => {
+    const { u, slug, tenantId } = await trialBusiness('trial');
     const tenant = await call(t.app, 'get', `/api/v1/t/${slug}`, u);
     expect(tenant.body.tenant.status).toBe('trial');
-    expect(tenant.body.entitlements).toMatchObject({ planCode: 'starter', subscriptionStatus: 'trialing' });
+    expect(tenant.body.entitlements).toMatchObject({ planCode: 'trial', subscriptionStatus: 'trialing' });
+    // The Trial plan has Pro's limits and features.
+    const pro = (await call(t.app, 'get', '/api/v1/plans')).body.items.find((p: { code: string }) => p.code === 'pro');
+    expect(tenant.body.entitlements.values).toEqual(pro.entitlements);
+    const view = await call(t.app, 'get', `/api/v1/t/${slug}/billing/subscription`, u);
+    expect(view.body.openInvoices).toHaveLength(0);
     const checklist = await call(t.app, 'get', `/api/v1/t/${slug}/onboarding`, u);
     expect(checklist.body.checklist.find((c: { key: string }) => c.key === 'plan').done).toBe(true);
 
     // Already in trial: the onboarding policy blocks a second start.
-    const again = await call(t.app, 'post', `/api/v1/t/${slug}/onboarding/start-trial`, u).send({ planCode: 'pro' });
+    const again = await call(t.app, 'post', `/api/v1/t/${slug}/onboarding/start-trial`, u).send({});
     expect(again.body.code).toBe('TENANT_STATUS_BLOCKED');
     // A second business of the same owner cannot get another trial.
     const second = await createBusiness(t, u);
-    const reused = await call(t.app, 'post', `/api/v1/t/${second.slug}/onboarding/start-trial`, u).send({ planCode: 'pro' });
+    const reused = await call(t.app, 'post', `/api/v1/t/${second.slug}/onboarding/start-trial`, u).send({});
     expect(reused.status).toBe(409);
     expect(reused.body.code).toBe('TRIAL_ALREADY_USED');
     expect((await call(t.app, 'get', `/api/v1/t/${second.slug}`, u)).body.tenant.status).toBe('pending');
@@ -165,11 +172,14 @@ describe('onboarding', () => {
     expect(audit.find((a) => a.action === 'tenant.status_changed')?.metadata).toEqual({ from: 'pending', to: 'trial' });
   });
 
-  it('refuses an unknown plan', async () => {
+  it('takes no plan choice: the trial is always the Trial plan', async () => {
     const u = await signedInUser(t);
     const { slug } = await createBusiness(t, u);
-    const res = await call(t.app, 'post', `/api/v1/t/${slug}/onboarding/start-trial`, u).send({ planCode: 'platinum' });
-    expect(res.body.code).toBe('PLAN_NOT_FOUND');
+    const res = await call(t.app, 'post', `/api/v1/t/${slug}/onboarding/start-trial`, u).send({ planCode: 'pro' });
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('VALIDATION_FAILED');
+    // Not offered in the public catalog.
+    expect((await call(t.app, 'get', '/api/v1/plans')).body.items.map((p: { code: string }) => p.code)).not.toContain('trial');
   });
 });
 

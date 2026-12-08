@@ -56,7 +56,8 @@ async function onboard(page: Page, cat: Category): Promise<{ slug: string; tenan
   await page.locator('input[id$="-name"]').last().fill('House special');
   await page.locator('input[id$="-price"]').last().fill('25');
   await page.getByRole('button', { name: /^Save services/ }).click();
-  await page.waitForURL(/onboarding\/plan/);
+  // No plan step (ADR 0023): saving the services starts the free trial on the Trial plan and opens loyalty.
+  await page.waitForURL(/onboarding\/loyalty/);
   const services = await q<{ id: string; name: string; attrs: number }>(
     `select s.id, s.name, (select count(*)::int from service_attribute_values v where v.service_id = s.id) as attrs
        from services s where s.tenant_id = $1 order by s.created_at, s.name`,
@@ -65,17 +66,16 @@ async function onboard(page: Page, cat: Category): Promise<{ slug: string; tenan
   expect(services.map((s) => s.name)).toEqual(expect.arrayContaining([`${templateName} (edited)`, 'House special']));
   if (cat.attribute) expect(services.find((s) => s.name === `${templateName} (edited)`)!.attrs).toBe(1);
 
-  // Plan: the trial of a plan that includes every earning model, with no payment (online payment is off).
-  await page.locator('[data-plan="pro"]').getByRole('button', { name: /free trial/ }).click();
-  await page.waitForURL(/onboarding\/loyalty/);
-  const [billing] = await q<{ status: string; sub: string; invoices: number; payments: number }>(
-    `select t.status, s.status as sub,
+  // The trial needed no payment.
+  await expect(page.locator('ol li', { hasText: /^\d+\. Plan$/ })).toHaveCount(0);
+  const [billing] = await q<{ status: string; plan: string; sub: string; invoices: number; payments: number }>(
+    `select t.status, p.code as plan, s.status as sub,
             (select count(*)::int from invoices i where i.tenant_id = t.id) as invoices,
             (select count(*)::int from payments p where p.tenant_id = t.id) as payments
-       from tenants t join subscriptions s on s.tenant_id = t.id where t.id = $1`,
+       from tenants t join subscriptions s on s.tenant_id = t.id join plans p on p.id = s.plan_id where t.id = $1`,
     [t!.id],
   );
-  expect(billing).toEqual({ status: 'trial', sub: 'trialing', invoices: 0, payments: 0 });
+  expect(billing).toEqual({ status: 'trial', plan: 'trial', sub: 'trialing', invoices: 0, payments: 0 });
 
   // 4. Loyalty: the category template, threshold edited, preview shown, saved.
   await page.locator('button').filter({ hasText: '→' }).first().click();

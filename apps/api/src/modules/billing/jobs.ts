@@ -8,7 +8,7 @@ import { transitionTenant } from '../tenants/tenant-status.js';
 import { settlePayment, type BillingDeps } from './activation.js';
 import { issueDocument, openInvoices, voidInvoice } from './documents.js';
 import type { PaymentProvider, RawWebhook } from './provider.js';
-import { addDays, addHours, addInterval, billingSettings } from './settings.js';
+import { addDays, addHours, addInterval, billingSettings, TRIAL_PLAN_CODE } from './settings.js';
 import { afterIssue, invoicePdf, issueFirstPeriodInvoice, planSnapshot, subscriptionLine } from './subscription.service.js';
 import { checkDowngrade, planEntitlements } from './usage.js';
 
@@ -200,6 +200,13 @@ export async function runLifecycle(deps: BillingDeps, tenantId: string): Promise
     if (addDays(sub.trial_ends_at, -s.trialNoticeDays) > now) return false;
     if ((await openInvoices(tx, tenantId, sub.id, 'first_period')).length) return false;
     const plan = await tx.selectFrom('plans').selectAll().where('id', '=', sub.plan_id).executeTakeFirstOrThrow();
+    if (plan.code === TRIAL_PLAN_CODE) {
+      // Nothing chosen yet, so nothing to invoice (ADR 0023): one "choose a plan" email.
+      if (sub.trial_notified_at) return false;
+      await tx.updateTable('subscriptions').set({ trial_notified_at: now }).where('tenant_id', '=', tenantId).where('id', '=', sub.id).execute();
+      await deps.jobs?.enqueue(tx, 'billing.notify', { tenantId, kind: 'trial_ending' });
+      return true;
+    }
     const snap = planSnapshot(plan, sub.billing_interval);
     if (!snap) return false;
     const due = sub.trial_ends_at > now ? sub.trial_ends_at : addDays(now, s.checkoutDueDays);

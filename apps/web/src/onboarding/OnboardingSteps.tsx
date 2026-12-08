@@ -91,11 +91,22 @@ export function ServicesStep() {
     );
   }
 
+  // Saving the services starts the free trial on the Trial plan (ADR 0023): no plan step. With no trial
+  // left (or if starting it fails), the plan page lets the owner subscribe or retry.
   const save = useMutation({
-    mutationFn: (body: unknown) => api(`/t/${d.tenant.slug}/onboarding/services`, { method: 'POST', body }),
-    onSuccess: async () => {
+    mutationFn: async (body: unknown): Promise<'loyalty' | 'plan'> => {
+      await api(`/t/${d.tenant.slug}/onboarding/services`, { method: 'POST', body });
+      if (status.data?.trialAvailable === false) return 'plan';
+      try {
+        await api(`/t/${d.tenant.slug}/onboarding/start-trial`, { method: 'POST', body: {} });
+        return 'loyalty';
+      } catch {
+        return 'plan';
+      }
+    },
+    onSuccess: async (next) => {
       await invalidate();
-      void navigate(`/t/${d.tenant.slug}/onboarding/plan`);
+      void navigate(`/t/${d.tenant.slug}/onboarding/${next}`, next === 'loyalty' ? { replace: true } : undefined);
     },
   });
 

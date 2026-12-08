@@ -24,6 +24,9 @@ export type BankDetails = z.infer<typeof BankDetails>;
 
 const days = z.number().int().min(0).max(3650);
 
+/** The plan every new business starts on (ADR 0023). Never sold: not public, so checkout and change-plan refuse it. */
+export const TRIAL_PLAN_CODE = 'trial';
+
 export interface BillingSettings {
   taxRules: TaxRule[];
   seller: Seller;

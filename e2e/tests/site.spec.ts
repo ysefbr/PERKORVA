@@ -82,8 +82,8 @@ test('"Start free trial" carries plan, category and language into sign-up', asyn
   const w = await openContext(browser, 'en');
   const page = w.page;
   await page.goto(`${SITE}/en/pricing/`);
-  await page.locator('li[data-plan="pro"] a[data-cta="trial"]').click();
-  await expect(page).toHaveURL(/\/register\?lang=en&plan=pro$/);
+  await page.locator('li[data-plan="starter"] a[data-cta="trial"]').click();
+  await expect(page).toHaveURL(/\/register\?lang=en&plan=starter$/);
   await expect(page.locator('#email')).toBeVisible();
   await page.goto(`${SITE}/en/`);
   const [first] = await page.locator('a[href*="/businesses/"]').evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).href).filter((h) => !h.includes('e2e-generic')));
@@ -92,7 +92,8 @@ test('"Start free trial" carries plan, category and language into sign-up', asyn
   await page.locator('a[data-cta="trial-category"]').click();
   await expect(page).toHaveURL(new RegExp(`/register\\?lang=en&category=${categoryCode}$`));
 
-  // Sign up and onboard: the category step is skipped to the hinted category, the plan is highlighted.
+  // Sign up and onboard: the category step is skipped to the hinted category; no plan step (ADR 0023), and the
+  // plan chosen on the website is preselected when the owner chooses a plan in Billing.
   await registerOwner(page, 'Website visitor');
   await page.goto(`${WEB}/onboarding`);
   await expect(page).toHaveURL(new RegExp(`/onboarding/business\\?category=${categoryCode}$`));
@@ -103,9 +104,10 @@ test('"Start free trial" carries plan, category and language into sign-up', asyn
   await page.waitForURL(/onboarding\/details/);
   await page.getByText('Skip this step').click();
   await page.getByRole('button', { name: /^Save services/ }).click();
-  await page.waitForURL(/onboarding\/plan/);
-  await expect(page.locator('[data-plan="pro"]')).toHaveAttribute('aria-current', 'true');
-  await expect(page.getByText('Chosen on the website')).toBeVisible();
+  await page.waitForURL(/onboarding\/loyalty/);
+  await page.goto(page.url().replace(/onboarding\/loyalty$/, 'billing'));
+  await page.getByRole('button', { name: 'Choose a plan' }).click();
+  await expect(page.getByRole('radio', { name: /Starter/ })).toBeChecked();
   await w.context.close();
 });
 

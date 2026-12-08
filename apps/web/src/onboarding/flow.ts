@@ -4,6 +4,14 @@
  */
 export const STEPS = ['category', 'business', 'details', 'services', 'plan', 'loyalty', 'team', 'finish'] as const;
 export type Step = (typeof STEPS)[number];
+/**
+ * Steps shown in the progress bar. Every business starts on the Trial plan when its services are saved
+ * (ADR 0023), so the plan page is not a step: it only opens when no trial is left (pay to start).
+ */
+export const VISIBLE_STEPS = STEPS.filter((s) => s !== 'plan');
+/** Position in the progress bar; the plan page sits between services and loyalty. */
+export const stepperIndex = (step: Step): number => (step === 'plan' ? VISIBLE_STEPS.indexOf('services') + 0.5 : VISIBLE_STEPS.indexOf(step));
+
 /** Steps that live under `/t/:slug/onboarding/…` (the business exists). */
 export type TenantStep = Exclude<Step, 'category' | 'business'>;
 

@@ -305,6 +305,7 @@ export interface SubscriptionsTable {
   current_period_end: Timestamp;
   cancel_at_period_end: WithDefault<boolean>;
   cancelled_at: Nullable<Date>;
+  trial_notified_at: Nullable<Date>;
   grace_ends_at: Nullable<Date>;
   pending_plan_id: Nullable<string>;
   pending_interval: Nullable<'month' | 'year'>;

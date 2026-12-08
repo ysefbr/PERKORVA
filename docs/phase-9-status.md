@@ -44,6 +44,12 @@ stamp), PDF served, invoice and payment emails queued; admin console login with 
   `billing.test.ts` "manual payment reports" (4 tests), cross-tenant probe in `route-matrix.test.ts`,
   owner-screen logic in `apps/web/test/billing-report.test.ts`.
 
+## Trial plan (2026-12-08, ADR 0023)
+
+- Every new business starts on the hidden Trial plan (Pro's features, 14 days) when its services are saved; setup has no plan step:
+  `tenancy.test.ts` "starts one trial per owner email on the Trial plan", "takes no plan choice", browser `journey.spec.ts` (no Plan step, Trial plan, no invoice or payment).
+- One "choose a plan" email and no invoice before the end; once overdue the owner chooses a plan and pays: `billing.test.ts` "Trial plan (ADR 0023)…", "the Trial plan cannot be bought or switched to"; Billing buttons in `apps/web/test/billing-plan.test.ts`.
+
 ## Waiting on others (class C)
 
 - **DEC-03 / EXT-05:** real invoices need the legal entity, the seller identity and confirmed tax rules (VAT,
