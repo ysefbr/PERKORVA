@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { ArrowRight, ArrowUpRight, Check, Plus } from 'lucide-react';
 import { CategoryIcon } from '@lp/ui/category-icons';
+import type { Content } from '../../content/schema.js';
 import type { Category, Plan } from '../../snapshot/types.js';
 import { href, planLines, price, signupUrl, slugOf, useC, type PageContext } from './context.js';
 import { Container, DISPLAY, Icon, Kicker, MUTED, RULE } from './ui.js';
@@ -158,5 +159,31 @@ export function PlanCards({ ctx, plans, level = 2 }: { ctx: PageContext; plans: 
         })}
       </ul>
     </div>
+  );
+}
+
+/** Quotes from businesses, only once real, permitted quotes exist (an empty list renders nothing). */
+export function Proof({ proof }: { proof: Content['home']['proof'] }) {
+  if (proof.items.length === 0) return null;
+  return (
+    <section aria-labelledby="proof" className="py-20 sm:py-24">
+      <Container>
+        <h2 id="proof" className={`${DISPLAY} mb-12 text-[clamp(2.1rem,4.5vw,3.5rem)] leading-[1.02] rtl:leading-[1.4]`}>
+          {proof.title}
+        </h2>
+        <ul className="grid gap-5 md:grid-cols-3">
+          {proof.items.map((q) => (
+            <li key={q.name} className="reveal">
+              <figure className="flex h-full flex-col gap-6 rounded-[1.5rem] bg-card p-7 ring-1 ring-ink/10 dark:bg-night-2 dark:ring-night-line">
+                <blockquote className="text-lg">{q.quote}</blockquote>
+                <figcaption className={`mt-auto text-sm ${MUTED}`}>
+                  <span className="font-semibold text-ink dark:text-chalk">{q.name}</span> · {q.business}
+                </figcaption>
+              </figure>
+            </li>
+          ))}
+        </ul>
+      </Container>
+    </section>
   );
 }

@@ -8,7 +8,8 @@ import { LOCALES } from '../src/content/schema.js';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { planLines, price, signupUrl } from '../src/pages/site.js';
-import { PlanCards } from '../src/pages/shared/sections.js';
+import { PlanCards, Proof } from '../src/pages/shared/sections.js';
+import { whatsappUrl } from '../src/pages/shared/context.js';
 import type { Plan } from '../src/snapshot/types.js';
 import { fillCount, nextLine } from '../src/client/mock-copy.js';
 
@@ -69,6 +70,21 @@ describe('site content', () => {
   it('the scope sentence says what the product is not (P15.3 Home, §29)', () => {
     expect(CONTENT.en.home.heroText).toContain('Keep your booking and payment tools');
     for (const l of LOCALES) expect(CONTENT[l].legal.declaredAmounts.length).toBeGreaterThan(20);
+  });
+});
+
+describe('Home content', () => {
+  it('WhatsApp links keep digits only', () => {
+    expect(whatsappUrl('+216 20-123 456')).toBe('https://wa.me/21620123456');
+  });
+
+  it('the quotes section renders nothing until real quotes exist', () => {
+    for (const l of LOCALES) expect(CONTENT[l].home.proof.items).toEqual([]);
+    expect(Proof({ proof: CONTENT.en.home.proof })).toBeNull();
+  });
+
+  it('the switch section pairs one "before" line with each benefit', () => {
+    for (const l of LOCALES) expect(CONTENT[l].home.before.length, l).toBe(CONTENT[l].home.benefits.length);
   });
 });
 

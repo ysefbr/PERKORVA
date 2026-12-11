@@ -65,3 +65,6 @@ export function planLines(c: Content, p: Plan, locale: Locale, previous?: Plan):
 }
 
 export const price = (amountMinor: number, l: Locale, currency: string) => formatMillimes(amountMinor, l, currency);
+
+/** A WhatsApp chat link; the number may be written with "+", spaces or dashes. */
+export const whatsappUrl = (n: string) => `https://wa.me/${n.replace(/\D/g, '')}`;
