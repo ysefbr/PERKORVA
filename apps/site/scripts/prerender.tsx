@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { SITE_THEME_SCRIPT } from '../../../scripts/security-headers.mjs';
 import { INDEXABLE, SITE } from '../src/env.js';
 import { LOCALES, type Locale } from '../src/content/schema.js';
+import { robotsTxt } from '../src/robots.js';
 import { Business, Contact, Customers, Features, Home, HowItWorks, Legal, NotFound, Pricing, slugOf, type PageContext } from '../src/pages/site.js';
 import type { Snapshot } from '../src/snapshot/types.js';
 
@@ -111,5 +112,5 @@ const sitemap = [
   '</urlset>',
 ].join('\n');
 write('sitemap.xml', sitemap + '\n');
-write('robots.txt', INDEXABLE ? `User-agent: *\nAllow: /\nSitemap: ${SITE.url}/sitemap.xml\n` : 'User-agent: *\nDisallow: /\n');
+write('robots.txt', robotsTxt({ indexable: INDEXABLE, siteUrl: SITE.url }));
 console.log(`prerender: ${routes.length} routes (${unique.length} in the sitemap) × ${LOCALES.length} locales (${snapshot.source} snapshot, ${INDEXABLE ? 'indexable' : 'noindex'})`);
