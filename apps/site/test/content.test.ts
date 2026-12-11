@@ -5,7 +5,10 @@ import { describe, expect, it } from 'vitest';
 import { CATEGORY_COPY } from '../src/content/categories.js';
 import { CONTENT } from '../src/content/index.js';
 import { LOCALES } from '../src/content/schema.js';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { planLines, price, signupUrl } from '../src/pages/site.js';
+import { PlanCards } from '../src/pages/shared/sections.js';
 import type { Plan } from '../src/snapshot/types.js';
 import { fillCount, nextLine } from '../src/client/mock-copy.js';
 
@@ -111,8 +114,37 @@ describe('prices and plans', () => {
       prices: { month: { amountMinor: 59000, currency: 'TND' }, year: null },
       entitlements: { customers_limit: 2000, seats_limit: null, earning_models: ['per_visit', 'per_amount'], apple_wallet: true, export: true, analytics_advanced: false },
     };
-    const lines = planLines(CONTENT.en, plan);
-    expect(lines).toEqual(['Customers: 2000', 'Users: unlimited', 'Ways to earn: per visit, per amount', 'Customer export']);
+    const lines = planLines(CONTENT.en, plan, 'en');
+    expect(lines).toEqual(['Customers: 2000', 'Users: unlimited', 'Rewards per visit or per amount', 'Customer export']);
+  });
+
+  const fixturePlans = () => (JSON.parse(readFileSync(join(import.meta.dirname, '..', 'scripts', 'fixture-snapshot.json'), 'utf8')) as { plans: Plan[] }).plans;
+
+  it('a higher plan lists its limits, then "Everything in" the previous plan, then only what it adds', () => {
+    const [starter, pro, business] = fixturePlans() as [Plan, Plan, Plan];
+    expect(planLines(CONTENT.en, pro, 'en', starter)).toEqual([
+      'Customers: 2000', 'Users: 6', 'Locations: 2', 'Services: 100', 'Everything in Starter',
+      'Rewards per visit, per service, or per amount', 'Card in your colours', 'Advanced statistics', 'Emails to your customers',
+    ]);
+    expect(planLines(CONTENT.en, business, 'en', pro)).toEqual(['Customers: unlimited', 'Users: 15', 'Locations: 5', 'Services: 300', 'Everything in Pro']);
+    expect(planLines(CONTENT.en, starter, 'en').some((l) => l.startsWith('Everything in'))).toBe(false);
+  });
+
+  it('no "Everything in" line when the previous plan shares no feature', () => {
+    const [starter, pro] = fixturePlans() as [Plan, Plan];
+    const bare: Plan = { ...pro, entitlements: { customers_limit: 10, custom_branding: true } };
+    expect(planLines(CONTENT.en, bare, 'en', starter).some((l) => l.startsWith('Everything in'))).toBe(false);
+  });
+
+  it('Recommended only with three or more plans', () => {
+    const plans = fixturePlans();
+    const ctx = { locale: 'en' as const, path: '', snapshot: { plans, categories: { fr: [], ar: [], en: [] } } as never, assets: { css: '', js: '' } };
+    const three = renderToStaticMarkup(createElement(PlanCards, { ctx, plans }));
+    expect(three).toContain('data-featured=""');
+    expect(three).toContain('Recommended');
+    const two = renderToStaticMarkup(createElement(PlanCards, { ctx, plans: plans.slice(0, 2) }));
+    expect(two).not.toContain('data-featured');
+    expect(two).not.toContain('Recommended');
   });
 
   it('every sign-up link carries the language and, when given, the plan and category hints', () => {

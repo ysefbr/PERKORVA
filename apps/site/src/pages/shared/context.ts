@@ -28,22 +28,40 @@ export function useC(l: Locale) {
   return { c, t };
 }
 
-/** Plans that are shown: entitlement lines in plain words; wallets only when enabled in production. */
-export function planLines(c: Content, p: Plan): string[] {
-  const t = (s: string, v: Record<string, string>) => fill(s, v);
+function limitLines(c: Content, p: Plan): string[] {
   const e = p.entitlements;
   const lines: string[] = [];
   for (const key of ['customers_limit', 'seats_limit', 'branches_limit', 'services_limit'] as const) {
     if (e[key] === undefined) continue;
-    lines.push(t(c.pricing.entitlements[key], { value: e[key] === null ? c.pricing.unlimited : String(e[key]) }));
+    lines.push(fill(c.pricing.entitlements[key], { value: e[key] === null ? c.pricing.unlimited : String(e[key]) }));
   }
+  return lines;
+}
+
+function featureLines(c: Content, p: Plan, locale: Locale): string[] {
+  const e = p.entitlements;
+  const lines: string[] = [];
   if (Array.isArray(e.earning_models)) {
     const names = (e.earning_models as string[]).map((m) => c.pricing.earningModels[m as keyof Content['pricing']['earningModels']] ?? m);
-    lines.push(t(c.pricing.entitlements.earning_models, { models: names.join(', ') }));
+    lines.push(fill(c.pricing.entitlements.earning_models, { models: new Intl.ListFormat(locale, { type: 'disjunction' }).format(names) }));
   }
   const flags = ['custom_branding', 'analytics_advanced', 'notifications', 'export', ...(SITE.wallets ? (['apple_wallet', 'google_wallet'] as const) : [])] as const;
   for (const key of flags) if (e[key] === true) lines.push(c.pricing.entitlements[key]);
   return lines;
+}
+
+/**
+ * Plans that are shown: limit lines first (always), then feature lines in plain words; wallets only when
+ * enabled in production. With `previous` (the plan before it in the list), features it already has fold
+ * into one "Everything in {previous}" line, followed by only what this plan adds.
+ */
+export function planLines(c: Content, p: Plan, locale: Locale, previous?: Plan): string[] {
+  const features = featureLines(c, p, locale);
+  if (!previous) return [...limitLines(c, p), ...features];
+  const before = new Set(featureLines(c, previous, locale));
+  const shared = features.some((l) => before.has(l));
+  if (!shared) return [...limitLines(c, p), ...features];
+  return [...limitLines(c, p), fill(c.pricing.everythingIn, { plan: previous.name }), ...features.filter((l) => !before.has(l))];
 }
 
 export const price = (amountMinor: number, l: Locale, currency: string) => formatMillimes(amountMinor, l, currency);

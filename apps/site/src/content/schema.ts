@@ -79,6 +79,8 @@ export const Content = z.strictObject({
     trial: text,
     vatNote: text,
     unlimited: text,
+    recommended: text,
+    everythingIn: text,
     entitlements: z.strictObject({
       customers_limit: text,
       seats_limit: text,

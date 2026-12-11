@@ -116,15 +116,17 @@ export function PlanCards({ ctx, plans, level = 2 }: { ctx: PageContext; plans: 
         ))}
       </div>
       <ul className="stagger no-scrollbar max-md:-mx-5 max-md:flex max-md:w-auto max-md:snap-x max-md:snap-mandatory max-md:gap-4 max-md:self-stretch max-md:overflow-x-auto max-md:px-5 max-md:py-2 md:grid md:w-full md:grid-cols-3 md:items-stretch md:gap-5">
-        {plans.map((p) => {
+        {plans.map((p, idx) => {
           const hi = p.code === featured;
           return (
             <li
               key={p.code}
               data-plan={p.code}
+              {...(hi ? { 'data-featured': '' } : {})}
               className={`reveal relative flex flex-col gap-6 overflow-hidden rounded-[1.75rem] p-6 transition-[opacity,transform,box-shadow] duration-300 max-md:w-[82vw] max-md:max-w-[21rem] max-md:shrink-0 max-md:snap-center md:hover:-translate-y-1.5 sm:gap-7 sm:p-8 ${hi ? 'bg-stamp-ink text-white md:-my-4 md:py-12 md:hover:shadow-[0_24px_50px_-20px_rgb(15_118_110/0.45)] dark:bg-chalk dark:text-night' : 'bg-card text-ink ring-1 ring-ink/10 md:hover:shadow-[0_20px_40px_-24px_rgb(15_23_42/0.2)] dark:bg-night-2 dark:text-chalk dark:ring-night-line'}`}
             >
               {hi ? <InkMark className="ink-float pointer-events-none absolute -end-6 -top-6 size-28 rotate-12 opacity-90" /> : null}
+              {hi ? <p className="self-start rounded-full bg-stamp px-3 py-1 font-mono text-xs font-bold text-ink">{c.pricing.recommended}</p> : null}
               <H className={`${DISPLAY} text-2xl`}>{p.name}</H>
               {(['month', 'year'] as const).map((i) =>
                 p.prices[i] ? (
@@ -137,7 +139,7 @@ export function PlanCards({ ctx, plans, level = 2 }: { ctx: PageContext; plans: 
                 ) : null,
               )}
               <ul className={`flex flex-col border-t border-dashed pt-6 text-[0.95rem] ${hi ? 'border-current/25' : 'border-ink/20 dark:border-night-line'}`}>
-                {planLines(c, p).map((line) => (
+                {planLines(c, p, ctx.locale, plans[idx - 1]).map((line) => (
                   <li key={line} className="flex items-start gap-3 py-1.5">
                     <Icon icon={Check} className={`mt-0.5 size-4 shrink-0 ${hi ? 'text-stamp' : 'text-stamp-ink dark:text-ember'}`} />
                     <span>{t(line)}</span>
