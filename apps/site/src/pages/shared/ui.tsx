@@ -41,10 +41,10 @@ export function Wordmark() {
   );
 }
 
-/** Small mono label with a stamp dot, above section titles. */
-export const Kicker = ({ children, className = '' }: { children: ReactNode; className?: string }) => (
-  <p className={`flex items-center gap-2.5 font-mono text-xs uppercase tracking-[0.16em] rtl:tracking-normal ${MUTED} ${className}`}>
-    <span aria-hidden="true" className="kicker-dot size-2 shrink-0 rounded-full bg-stamp-ink dark:bg-ember" />
+/** Small mono label with a stamp dot, above section titles. `night`: inside a `.night` chapter (both themes). */
+export const Kicker = ({ children, className = '', night = false }: { children: ReactNode; className?: string; night?: boolean }) => (
+  <p className={`flex items-center gap-2.5 font-mono text-xs uppercase tracking-[0.16em] rtl:tracking-normal ${night ? 'text-dim' : MUTED} ${className}`}>
+    <span aria-hidden="true" className={`kicker-dot size-2 shrink-0 rounded-full ${night ? 'bg-ember' : 'bg-stamp-ink dark:bg-ember'}`} />
     {children}
   </p>
 );
@@ -68,14 +68,18 @@ export function Cta({ href: to, children, hint, variant = 'primary', size = 'lg'
   );
 }
 
-export function SectionHead({ id, kicker, title, text, className = '' }: { id: string; kicker?: string; title: string; text?: string; className?: string }) {
+export function SectionHead({ id, kicker, title, text, className = '', night = false }: { id: string; kicker?: string; title: string; text?: string; className?: string; night?: boolean }) {
   return (
     <div className={`reveal mb-14 max-w-3xl ${className}`}>
-      {kicker ? <Kicker className="mb-5">{kicker}</Kicker> : null}
+      {kicker ? (
+        <Kicker className="mb-5" night={night}>
+          {kicker}
+        </Kicker>
+      ) : null}
       <h2 id={id} className={`${DISPLAY} text-[clamp(2.1rem,4.5vw,3.5rem)] leading-[1.02] rtl:leading-[1.4]`}>
         {title}
       </h2>
-      {text ? <p className={`mt-5 max-w-2xl text-lg ${MUTED}`}>{text}</p> : null}
+      {text ? <p className={`mt-5 max-w-2xl text-lg ${night ? 'text-dim' : MUTED}`}>{text}</p> : null}
     </div>
   );
 }

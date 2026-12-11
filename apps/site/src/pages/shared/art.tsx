@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Gift } from 'lucide-react';
+import { ArrowDown, ArrowRight, Check, Gift } from 'lucide-react';
 import { SITE } from '../../env.js';
 import type { Content } from '../../content/schema.js';
 import { fillCount } from '../../client/mock-copy.js';
@@ -84,6 +84,37 @@ export function PaperCard({ m, filled = 6, tone = 'paper', animate = true, class
       <div className={`mt-[5%] flex items-end justify-between gap-3 border-t border-dashed pt-[4%] ${onPaper ? 'border-ink/20' : 'border-current/30'}`}>
         <p className="font-mono text-[clamp(0.65rem,1.3vw,0.8rem)] font-semibold">{fillCount(m.progress, filled)}</p>
         <Logo className={`size-5 ${onPaper ? '' : 'opacity-90'}`} />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Before → after (decorative): a worn paper card stamped by hand, then the same card as a digital one. The digital
+ * card is wiped in by scroll where `animation-timeline: view()` exists; everywhere else it simply shows (styles.css).
+ */
+export function PaperToDigital({ m }: { m: Content['home']['mock'] }) {
+  return (
+    <div aria-hidden="true" className="switch-stage grid items-center gap-5 md:grid-cols-[1fr_auto_1fr] md:gap-6 lg:grid-cols-1 lg:gap-0">
+      <div className="switch-paper mx-auto w-[min(86%,20rem)] md:w-full lg:mx-0 lg:w-[66%] lg:justify-self-start">
+        <div className="grain relative flex aspect-[1.586] w-full -rotate-3 flex-col rounded-md bg-[#ece3cf] p-[6%] text-[#3b3328] shadow-[0_24px_40px_-24px_rgb(59_51_40/0.6)] ring-1 ring-[#3b3328]/15">
+          <p className="font-display text-[clamp(0.95rem,2vw,1.3rem)] font-bold leading-tight">{m.business}</p>
+          <ol className="mt-auto grid grid-cols-8 gap-[3%]">
+            {Array.from({ length: 8 }, (_, i) => (
+              <li key={i} className="relative grid aspect-square place-items-center rounded-full border-[1.5px] border-[#3b3328]/35">
+                {i < 3 ? <span className="size-[62%] rotate-12 rounded-full border-2 border-clay/80" /> : null}
+              </li>
+            ))}
+          </ol>
+          <p className="mt-[5%] border-t border-dashed border-[#3b3328]/25 pt-[4%] font-mono text-[clamp(0.6rem,1.2vw,0.75rem)]">{fillCount(m.progress, 3)}</p>
+        </div>
+      </div>
+      <span className="mx-auto inline-flex size-10 items-center justify-center rounded-full bg-ink text-paper lg:hidden dark:bg-chalk dark:text-night">
+        <Icon icon={ArrowDown} className="size-5 md:hidden" />
+        <Icon icon={ArrowRight} className="hidden size-5 md:block rtl:-scale-x-100" />
+      </span>
+      <div className="switch-wipe relative mx-auto w-[min(86%,20rem)] md:w-full lg:mx-0 lg:-mt-[16%] lg:w-[72%] lg:justify-self-end">
+        <PaperCard m={m} tone="stamp" filled={5} animate={false} />
       </div>
     </div>
   );

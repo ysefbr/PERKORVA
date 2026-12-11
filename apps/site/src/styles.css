@@ -182,13 +182,12 @@ html {
   opacity: 1;
   transform: none;
 }
-@media (min-width: 1024px) {
-  [data-story-ready] [data-step] {
-    transition: opacity 400ms ease;
-  }
-  [data-story-ready] [data-step]:not([data-active]) {
-    opacity: 0.5;
-  }
+/* Only the number of an inactive step dims: the step's text stays fully readable. */
+[data-story-ready] [data-step] .step-num {
+  transition: opacity 400ms ease;
+}
+[data-story-ready] [data-step]:not([data-active]) .step-num {
+  opacity: 0.35;
 }
 @keyframes scan {
   0% { transform: translateY(0); }
@@ -257,6 +256,7 @@ html {
   .animate-spin-slow,
   .kicker-dot,
   .hero-enter,
+  .hero-word,
   .story-qr,
   .ink-float,
   .mv-next::after,
@@ -273,6 +273,7 @@ html {
     stroke-dashoffset: 0;
   }
   .hero-enter,
+  .hero-word,
   .story-confirm,
   .story-reward {
     opacity: 1 !important;
@@ -390,10 +391,7 @@ html[data-theme="dark"] .site-header[data-scrolled] {
 html[data-theme="dark"] .story-dot[aria-pressed="true"] .story-dot-bar {
   background-color: var(--color-ember);
 }
-[data-story-steps] .story-step[data-active] {
-  border-color: rgb(15 118 110 / 0.45);
-}
-html[data-theme="dark"] [data-story-steps] .story-step[data-active] {
+.night [data-story-steps] .story-step[data-active] {
   border-color: rgb(45 212 191 / 0.5);
 }
 
@@ -413,6 +411,17 @@ html[data-theme="dark"] [data-story-steps] .story-step[data-active] {
   .hero-enter-1 { animation-delay: 20ms; }
   .hero-enter-2 { animation-delay: 95ms; }
   .hero-enter-3 { animation-delay: 165ms; }
+  .hero-word {
+    animation: hero-rise 520ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .hero-word:nth-child(1) { animation-delay: 40ms; }
+  .hero-word:nth-child(2) { animation-delay: 95ms; }
+  .hero-word:nth-child(3) { animation-delay: 150ms; }
+  .hero-word:nth-child(4) { animation-delay: 205ms; }
+  .hero-word:nth-child(5) { animation-delay: 260ms; }
+  .hero-word:nth-child(6) { animation-delay: 315ms; }
+  .hero-word:nth-child(7) { animation-delay: 370ms; }
+  .hero-word:nth-child(n + 8) { animation-delay: 425ms; }
   .stagger-fast > :nth-child(1) { animation-delay: 215ms; }
   .stagger-fast > :nth-child(2) { animation-delay: 275ms; }
   .stagger-fast > :nth-child(3) { animation-delay: 335ms; }
@@ -576,5 +585,127 @@ html[data-theme="dark"] [data-story-steps] .story-step[data-active] {
     background-color: rgb(28 31 38 / 0.92);
     border-color: var(--color-night-line);
     box-shadow: 0 12px 32px -14px rgb(0 0 0 / 0.55);
+  }
+}
+
+/* ── Hero: a faint grid behind the content, fading out towards the edges ── */
+.hero-grid {
+  isolation: isolate;
+}
+.hero-grid::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: linear-gradient(to right, rgb(15 23 42 / 0.06) 1px, transparent 1px), linear-gradient(to bottom, rgb(15 23 42 / 0.06) 1px, transparent 1px);
+  background-size: 3.5rem 3.5rem;
+  -webkit-mask-image: radial-gradient(ellipse 75% 70% at 65% 40%, #000 20%, transparent 75%);
+  mask-image: radial-gradient(ellipse 75% 70% at 65% 40%, #000 20%, transparent 75%);
+}
+html[data-theme="dark"] .hero-grid::before {
+  background-image: linear-gradient(to right, rgb(244 244 245 / 0.05) 1px, transparent 1px), linear-gradient(to bottom, rgb(244 244 245 / 0.05) 1px, transparent 1px);
+}
+/* Each title word is a box so it can rise; words still wrap like text. */
+.hero-word {
+  display: inline-block;
+}
+
+/* ── Marquee pause button: only where the band moves (JS on, motion allowed) ── */
+html:not([data-anim]) .marquee-btn {
+  display: none;
+}
+.marquee-btn[aria-pressed="false"] .marquee-icon-play,
+.marquee-btn[aria-pressed="true"] .marquee-icon-pause {
+  display: none;
+}
+
+/* ── Before → after: the digital card is wiped in by scroll; without scroll timelines it is simply there ── */
+@keyframes switch-wipe-y {
+  from { clip-path: inset(-6rem -6rem 100% -6rem); }
+  to { clip-path: inset(-6rem); }
+}
+@keyframes switch-wipe-x {
+  from { clip-path: inset(-6rem 100% -6rem -6rem); }
+  to { clip-path: inset(-6rem); }
+}
+@keyframes switch-wipe-x-rtl {
+  from { clip-path: inset(-6rem -6rem -6rem 100%); }
+  to { clip-path: inset(-6rem); }
+}
+@keyframes switch-fade {
+  to { opacity: 0.7; filter: grayscale(0.5); }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .switch-wipe {
+      animation: switch-wipe-y linear both;
+      animation-timeline: view();
+      animation-range: entry 20% cover 30%;
+    }
+    .switch-paper {
+      animation: switch-fade linear both;
+      animation-timeline: view();
+      animation-range: cover 10% cover 30%;
+    }
+    @media (min-width: 768px) {
+      .switch-wipe {
+        animation-name: switch-wipe-x;
+      }
+      [dir="rtl"] .switch-wipe {
+        animation-name: switch-wipe-x-rtl;
+      }
+    }
+  }
+}
+
+/* ── Night chapters: night colours in both themes, blended into the light page by decorative strips ── */
+.night {
+  background-color: var(--color-night);
+  color: var(--color-chalk);
+}
+.blend-in {
+  background-image: linear-gradient(to bottom, var(--color-paper), var(--color-night));
+}
+.blend-out {
+  background-image: linear-gradient(to bottom, var(--color-night), var(--color-paper));
+}
+html[data-theme="dark"] .blend-in,
+html[data-theme="dark"] .blend-out {
+  background-image: none;
+  background-color: var(--color-night);
+}
+.night .story-dot-bar {
+  background-color: rgb(244 244 245 / 0.25);
+}
+.night .story-dot[aria-pressed="true"] .story-dot-bar {
+  background-color: var(--color-ember);
+}
+.night .story-dot:focus-visible {
+  outline-color: var(--color-ember);
+}
+
+/* Story progress rail: fills with the active step (--progress, 0–1, set by the story island). */
+.story-rail {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 2px;
+  border-radius: 9999px;
+  background-color: var(--color-night-line);
+}
+.story-rail::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: var(--color-ember);
+  transform: scaleY(var(--progress, 0));
+  transform-origin: top;
+  transition: transform 500ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .story-rail::after {
+    transition: none;
   }
 }

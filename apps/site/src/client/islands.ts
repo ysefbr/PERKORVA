@@ -155,15 +155,14 @@ if (form) {
   });
 }
 
-// How it works: wide screens track vertical step scroll; narrow screens sync horizontal carousel
-// swipes & step/dot taps with StoryPhone while falling back to a gentle cycle when idle.
+// How it works: the steps are stacked at every width; the step crossing the middle of the viewport picks the phone
+// screen and fills the progress rail. Dots and steps also pick it by tap. Nothing cycles on its own (ADR 0025).
 const story = document.querySelector<HTMLElement>('[data-island="story"]');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 if (story) {
   const phone = story.querySelector<HTMLElement>('[data-story-phone]');
   const steps = [...story.querySelectorAll<HTMLElement>('[data-step]')];
   const dots = [...story.querySelectorAll<HTMLButtonElement>('[data-story-dot]')];
-  const stepList = story.querySelector<HTMLElement>('[data-story-steps]');
   const replayStamps = () => {
     if (reduceMotion) return;
     for (const el of story.querySelectorAll<HTMLElement>('[data-screen="3"] .stamp-mark')) {
@@ -172,73 +171,24 @@ if (story) {
       el.classList.add('stamp-mark');
     }
   };
-  let manualPauseUntil = 0;
   const set = (n: string) => {
     const prev = phone?.getAttribute('data-story');
     phone?.setAttribute('data-story', n);
     for (const s of steps) s.toggleAttribute('data-active', s.dataset.step === n);
     for (const d of dots) d.setAttribute('aria-pressed', String(d.dataset.storyDot === n));
+    story.style.setProperty('--progress', String(Number(n) / steps.length));
     if (n === '3' && prev !== '3') replayStamps();
   };
-  const wide = matchMedia('(min-width: 1024px)');
   story.setAttribute('data-story-ready', '');
   set('1');
   const byStep = new IntersectionObserver((entries) => {
     for (const e of entries) if (e.isIntersecting) set((e.target as HTMLElement).dataset.step ?? '1');
   }, { rootMargin: '-45% 0px -45% 0px' });
-  const byCarousel = stepList
-    ? new IntersectionObserver(
-        (entries) => {
-          if (wide.matches) return;
-          for (const e of entries) {
-            if (e.isIntersecting) {
-              manualPauseUntil = performance.now() + 5000;
-              set((e.target as HTMLElement).dataset.step ?? '1');
-            }
-          }
-        },
-        { root: stepList, threshold: 0.65 },
-      )
-    : null;
-  let timer: number | undefined;
-  const cycle = new IntersectionObserver(([e]) => {
-    window.clearInterval(timer);
-    timer = undefined;
-    if (!e?.isIntersecting || wide.matches || reduceMotion) return;
-    timer = window.setInterval(() => {
-      if (performance.now() < manualPauseUntil) return;
-      const cur = Number(phone?.dataset.story ?? '1');
-      set(String((cur % 3) + 1));
-    }, 3200);
-  });
-  for (const d of dots) {
-    d.addEventListener('click', () => {
-      manualPauseUntil = performance.now() + 8000;
-      const n = d.dataset.storyDot ?? '1';
-      set(n);
-      const target = steps.find((s) => s.dataset.step === n);
-      if (target && stepList && !wide.matches) {
-        const lr = stepList.getBoundingClientRect();
-        const tr = target.getBoundingClientRect();
-        stepList.scrollBy({ left: tr.left + tr.width / 2 - (lr.left + lr.width / 2), behavior: reduceMotion ? 'auto' : 'smooth' });
-      }
-    });
-  }
   for (const s of steps) {
-    s.addEventListener('click', () => {
-      manualPauseUntil = performance.now() + 8000;
-      set(s.dataset.step ?? '1');
-    });
+    byStep.observe(s);
+    s.addEventListener('click', () => set(s.dataset.step ?? '1'));
   }
-  const apply = () => {
-    byStep.disconnect();
-    byCarousel?.disconnect();
-    if (wide.matches) for (const s of steps) byStep.observe(s);
-    else if (byCarousel) for (const s of steps) byCarousel.observe(s);
-  };
-  apply();
-  wide.addEventListener('change', apply);
-  if (phone) cycle.observe(phone);
+  for (const d of dots) d.addEventListener('click', () => set(d.dataset.storyDot ?? '1'));
 }
 
 // Interactive stacked card fan: tap an exposed card to bring it forward, or tap the front card to cycle.

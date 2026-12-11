@@ -125,6 +125,28 @@ d('built site', () => {
     for (const f of all) expect(readFileSync(f, 'utf8'), relative(dist, f)).not.toMatch(/\sstyle="/);
   });
 
+  const home = (l = 'en') => readFileSync(join(dist, l, 'index.html'), 'utf8');
+
+  it('Home has a pausable marquee whose button is outside the decorative band', () => {
+    const html = home();
+    const button = html.match(/<button[^>]*data-island="marquee"[^>]*>/)?.[0];
+    expect(button).toBeDefined();
+    expect(button).toContain('aria-pressed="false"');
+    const band = html.slice(html.indexOf('marquee-band'), html.indexOf('data-island="marquee"'));
+    expect(band).toContain('</ul></div></div>');
+  });
+
+  it('the switch section pairs every benefit with its "before" line', () => {
+    const html = home();
+    for (const s of ['Why switch', 'Lost in a wallet', 'Stamps anyone can copy', 'No idea who comes back', 'No app', 'Simple at the counter', 'Your data is yours']) expect(html).toContain(s);
+  });
+
+  it('the story is a night chapter, with blend strips flattened in dark theme', () => {
+    expect(home()).toMatch(/<section[^>]*aria-labelledby="steps"[^>]*class="[^"]*\bnight\b/);
+    const css = readdirSync(join(dist, 'assets')).filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(dist, 'assets', f), 'utf8')).join('');
+    expect(css).toMatch(/html\[data-theme=["']?dark["']?\]\s*\.blend-in/);
+  });
+
   it('category pages are not near-duplicates of each other', () => {
     const dir = join(dist, 'en', 'businesses');
     const text = (slug: string) => readFileSync(join(dir, slug, 'index.html'), 'utf8').split('<main')[1]!.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean);
