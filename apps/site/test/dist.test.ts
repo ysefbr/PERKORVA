@@ -107,6 +107,24 @@ d('built site', () => {
     }
   });
 
+  it('one theme-color, light (the theme island switches it for dark)', () => {
+    for (const f of all.filter((x) => relative(dist, x) !== 'index.html')) {
+      const metas = [...readFileSync(f, 'utf8').matchAll(/<meta name="theme-color"[^>]*>/g)].map((m) => m[0]);
+      expect(metas, relative(dist, f)).toEqual(['<meta name="theme-color" content="#f5f5f5"/>']);
+    }
+  });
+
+  it('the footer links every language to the same page', () => {
+    const footer = readFileSync(join(dist, 'en', 'pricing', 'index.html'), 'utf8').split('<footer')[1]!;
+    expect(footer).toMatch(/<a[^>]*href="\/fr\/pricing\/"[^>]*hrefLang="fr"/);
+    expect(footer).toMatch(/<a[^>]*href="\/ar\/pricing\/"[^>]*hrefLang="ar"/);
+    expect(footer).toMatch(/<a[^>]*href="\/en\/pricing\/"[^>]*aria-current="true"/);
+  });
+
+  it('no page has a style attribute (CSP style-src self)', () => {
+    for (const f of all) expect(readFileSync(f, 'utf8'), relative(dist, f)).not.toMatch(/\sstyle="/);
+  });
+
   it('category pages are not near-duplicates of each other', () => {
     const dir = join(dist, 'en', 'businesses');
     const text = (slug: string) => readFileSync(join(dir, slug, 'index.html'), 'utf8').split('<main')[1]!.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean);

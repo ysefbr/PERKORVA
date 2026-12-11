@@ -44,7 +44,7 @@ export function Wordmark() {
 /** Small mono label with a stamp dot, above section titles. */
 export const Kicker = ({ children, className = '' }: { children: ReactNode; className?: string }) => (
   <p className={`flex items-center gap-2.5 font-mono text-xs uppercase tracking-[0.16em] rtl:tracking-normal ${MUTED} ${className}`}>
-    <span aria-hidden="true" className="kicker-dot size-2 shrink-0 rounded-full bg-stamp" />
+    <span aria-hidden="true" className="kicker-dot size-2 shrink-0 rounded-full bg-stamp-ink dark:bg-ember" />
     {children}
   </p>
 );
@@ -59,7 +59,7 @@ export function Cta({ href: to, children, hint, variant = 'primary', size = 'lg'
   return (
     <a
       href={to}
-      {...(variant !== 'secondary' ? { 'data-cta': hint ?? 'trial' } : {})}
+      {...(variant !== 'secondary' ? { 'data-cta': hint ?? 'trial', 'data-magnet': '' } : {})}
       className={`group inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold transition-all duration-300 active:scale-[0.98] md:hover:-translate-y-0.5 sm:gap-2.5 ${s} ${v} ${className}`}
     >
       {children}

@@ -56,8 +56,12 @@ const syncAppLinks = () => {
     }
   }
 };
+const syncThemeColor = () => {
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark() ? '#14161b' : '#f5f5f5');
+};
 const syncTheme = () => {
   for (const b of themeButtons) b.setAttribute('aria-pressed', String(isDark()));
+  syncThemeColor();
   syncAppLinks();
   document.dispatchEvent(new CustomEvent('perkorva:theme'));
 };

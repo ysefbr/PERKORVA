@@ -2,8 +2,8 @@
 @source "./pages";
 
 /*
- * Light / dark: an explicit choice (header toggle, stored in localStorage) sets <html data-theme>;
- * without one the system preference applies. /theme.js sets the attribute before the first paint.
+ * Light / dark: the site is light unless the visitor chose dark (header toggle, stored in localStorage); the
+ * inline theme script sets <html data-theme> before the first paint (ADR 0025 supersedes ADR 0019 R7).
  */
 @custom-variant dark {
   :where(html[data-theme="dark"]) & {
@@ -61,6 +61,7 @@ html[data-theme="dark"] {
   --color-stamp: #00f5d4;
   --color-stamp-ink: #0f766e;
   --color-sage: #0d9488;
+  --color-clay: #b4532a;
 
   --color-night: #14161b;
   --color-night-2: #1c1f26;
@@ -545,5 +546,35 @@ html[data-theme="dark"] [data-story-steps] .story-step[data-active] {
   .mv-amount > .mv-bonus { transition-delay: 320ms; }
   .reveal[data-in] .mv-arrow {
     animation: arrow-nudge 1.8s ease-in-out 450ms infinite;
+  }
+}
+
+/* ── Header: a full bar on small screens; from 1024px a floating pill once the page scrolls (ADR 0025) ── */
+@media (min-width: 1024px) {
+  html .site-header.site-header,
+  html[data-theme] .site-header.site-header[data-scrolled] {
+    box-shadow: none;
+  }
+  .site-header.site-header {
+    background-color: transparent;
+    border-color: transparent;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+  .header-bar {
+    margin-top: 0.75rem;
+    border: 1px solid transparent;
+    border-radius: 9999px;
+    transition: background-color 300ms ease, border-color 300ms ease, box-shadow 300ms ease;
+  }
+  .site-header[data-scrolled] .header-bar {
+    background-color: rgb(255 255 255 / 0.92);
+    border-color: var(--color-line);
+    box-shadow: 0 10px 30px -18px rgb(15 23 42 / 0.35);
+  }
+  html[data-theme="dark"] .site-header[data-scrolled] .header-bar {
+    background-color: rgb(28 31 38 / 0.92);
+    border-color: var(--color-night-line);
+    box-shadow: 0 12px 32px -14px rgb(0 0 0 / 0.55);
   }
 }
