@@ -1,6 +1,7 @@
-import { ArrowRight, Check, Gift } from 'lucide-react';
+import { ArrowDown, ArrowRight, Check, Gift } from 'lucide-react';
 import { SITE } from '../../env.js';
 import type { Content } from '../../content/schema.js';
+import { fillCount } from '../../client/mock-copy.js';
 import { Icon, Logo } from './ui.js';
 
 /** Seeded jagged circle: the edge of a rubber-stamp ink mark. */
@@ -48,13 +49,16 @@ const CARD_TONES = {
   ink: 'bg-ink text-paper',
   stamp: 'bg-stamp-ink text-white',
   sage: 'bg-sage text-white',
+  clay: 'bg-clay text-white',
 } as const;
+export type CardTone = keyof typeof CARD_TONES;
 
 /**
  * The customer's loyalty card as a physical object (illustration; texts are copy, nothing is data).
- * `animate` presses the stamps in one by one on load.
+ * `animate` presses the stamps in one by one on load; `landing` makes the last stamp land (with a ring of dots) when
+ * the card's `.reveal` ancestor comes into view.
  */
-export function PaperCard({ m, filled = 6, tone = 'paper', animate = true, className = '' }: { m: Content['home']['mock']; filled?: number; tone?: keyof typeof CARD_TONES; animate?: boolean; className?: string }) {
+export function PaperCard({ m, filled = 6, tone = 'paper', animate = true, landing = false, className = '' }: { m: Content['home']['mock']; filled?: number; tone?: CardTone; animate?: boolean; landing?: boolean; className?: string }) {
   const onPaper = tone === 'paper';
   return (
     <div
@@ -63,7 +67,9 @@ export function PaperCard({ m, filled = 6, tone = 'paper', animate = true, class
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="font-display text-[clamp(1rem,2.4vw,1.55rem)] font-bold leading-tight">{m.business}</p>
+          <p data-card-business="" className="font-display text-[clamp(1rem,2.4vw,1.55rem)] font-bold leading-tight">
+            {m.business}
+          </p>
           <p className={`mt-0.5 text-[clamp(0.7rem,1.4vw,0.85rem)] ${onPaper ? 'text-muted' : ''}`}>{m.hello}</p>
         </div>
         <span className={`rounded-full px-2.5 py-1 font-mono text-[0.65rem] ${onPaper ? 'bg-ink/5' : 'bg-black/25'}`} dir="ltr">
@@ -76,13 +82,87 @@ export function PaperCard({ m, filled = 6, tone = 'paper', animate = true, class
             key={i}
             className={`relative aspect-square rounded-full border-[1.5px] border-dashed ${onPaper ? 'border-ink/30' : 'border-current/50'} ${i === filled && animate ? 'slot-next' : ''}`}
           >
-            {i < filled ? <InkMark className={`absolute -inset-[14%] ${animate ? 'stamp-mark' : ''}`} /> : null}
+            {i < filled ? <InkMark className={`absolute -inset-[14%] ${animate ? 'stamp-mark' : ''} ${landing && i === filled - 1 ? 'final-stamp' : ''}`} /> : null}
+            {landing && i === filled - 1 ? (
+              <span className="final-burst absolute inset-0">
+                {Array.from({ length: 8 }, (_, k) => (
+                  <span key={k} />
+                ))}
+              </span>
+            ) : null}
           </li>
         ))}
       </ol>
       <div className={`mt-[5%] flex items-end justify-between gap-3 border-t border-dashed pt-[4%] ${onPaper ? 'border-ink/20' : 'border-current/30'}`}>
-        <p className="font-mono text-[clamp(0.65rem,1.3vw,0.8rem)] font-semibold">{m.progress}</p>
+        <p className="font-mono text-[clamp(0.65rem,1.3vw,0.8rem)] font-semibold">{fillCount(m.progress, filled)}</p>
         <Logo className={`size-5 ${onPaper ? '' : 'opacity-90'}`} />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Before → after (decorative): a worn paper card stamped by hand, then the same card as a digital one. The digital
+ * card is wiped in by scroll where `animation-timeline: view()` exists; everywhere else it simply shows (styles.css).
+ */
+export function PaperToDigital({ m }: { m: Content['home']['mock'] }) {
+  return (
+    <div aria-hidden="true" className="switch-stage grid items-center gap-5 md:grid-cols-[1fr_auto_1fr] md:gap-6 lg:grid-cols-1 lg:gap-0">
+      <div className="switch-paper mx-auto w-[min(86%,20rem)] md:w-full lg:mx-0 lg:w-[66%] lg:justify-self-start">
+        <div className="grain relative flex aspect-[1.586] w-full -rotate-3 flex-col rounded-md bg-[#ece3cf] p-[6%] text-[#3b3328] shadow-[0_24px_40px_-24px_rgb(59_51_40/0.6)] ring-1 ring-[#3b3328]/15">
+          <p className="font-display text-[clamp(0.95rem,2vw,1.3rem)] font-bold leading-tight">{m.business}</p>
+          <ol className="mt-auto grid grid-cols-8 gap-[3%]">
+            {Array.from({ length: 8 }, (_, i) => (
+              <li key={i} className="relative grid aspect-square place-items-center rounded-full border-[1.5px] border-[#3b3328]/35">
+                {i < 3 ? <span className="size-[62%] rotate-12 rounded-full border-2 border-clay/80" /> : null}
+              </li>
+            ))}
+          </ol>
+          <p className="mt-[5%] border-t border-dashed border-[#3b3328]/25 pt-[4%] font-mono text-[clamp(0.6rem,1.2vw,0.75rem)]">{fillCount(m.progress, 3)}</p>
+        </div>
+      </div>
+      <span className="mx-auto inline-flex size-10 items-center justify-center rounded-full bg-ink text-paper lg:hidden dark:bg-chalk dark:text-night">
+        <Icon icon={ArrowDown} className="size-5 md:hidden" />
+        <Icon icon={ArrowRight} className="hidden size-5 md:block rtl:-scale-x-100" />
+      </span>
+      <div className="switch-wipe relative mx-auto w-[min(86%,20rem)] md:w-full lg:mx-0 lg:-mt-[16%] lg:w-[72%] lg:justify-self-end">
+        <PaperCard m={m} tone="stamp" filled={5} animate={false} />
+      </div>
+    </div>
+  );
+}
+
+/** Owner dashboard in a browser frame (decorative): four tiles and a week of visits, all sample figures. */
+const DASH_FIGURES = ['48', '31', '9', '2'];
+const DASH_BARS = ['h-[45%]', 'h-[62%]', 'h-[38%]', 'h-[70%]', 'h-[84%]', 'h-full', 'h-[28%]'];
+export function DashboardMock({ m, week, sample }: { m: Content['home']['owner']['mock']; week: string[]; sample: string }) {
+  const labels = [m.visits, m.returning, m.rewards, m.review];
+  return (
+    <div aria-hidden="true" className="overflow-hidden rounded-[1.25rem] bg-card text-ink shadow-[0_40px_70px_-40px_rgb(15_23_42/0.45)] ring-1 ring-ink/10 dark:bg-night-2 dark:text-chalk dark:ring-night-line">
+      <div className="flex items-center gap-2 border-b border-ink/10 px-4 py-3 dark:border-night-line">
+        <span className="size-2.5 rounded-full bg-ink/15 dark:bg-chalk/20" />
+        <span className="size-2.5 rounded-full bg-ink/15 dark:bg-chalk/20" />
+        <span className="size-2.5 rounded-full bg-ink/15 dark:bg-chalk/20" />
+        <span className="ms-3 h-5 flex-1 rounded-full bg-ink/[0.05] dark:bg-chalk/[0.06]" />
+        <span className="ms-3 rounded-full bg-clay/10 px-2.5 py-1 font-mono text-[0.65rem] font-semibold text-clay dark:bg-clay/25 dark:text-chalk">{sample}</span>
+      </div>
+      <div className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-4">
+        {labels.map((label, i) => (
+          <div key={label} className="flex flex-col justify-between gap-3 rounded-xl bg-paper p-3 dark:bg-night">
+            <span className="text-[0.7rem] leading-snug text-muted dark:text-dim">{label}</span>
+            <span className={`font-display text-3xl font-bold tabular-nums ${i === 3 ? 'text-clay dark:text-[#e08a63]' : ''}`}>{DASH_FIGURES[i]}</span>
+          </div>
+        ))}
+      </div>
+      <div className="flex h-40 items-end gap-2 px-4 pb-4 sm:gap-3">
+        {DASH_BARS.map((h, i) => (
+          <div key={week[i]} className="dash-col flex h-full flex-1 flex-col items-center gap-2">
+            <div className="flex w-full flex-1 items-end">
+              <span className={`dash-bar block w-full rounded-t-md ${i === 5 ? 'bg-stamp-ink dark:bg-ember' : 'bg-stamp-ink/35 dark:bg-ember/35'} ${h}`} />
+            </div>
+            <span className="text-[0.65rem] text-muted dark:text-dim">{week[i]}</span>
+          </div>
+        ))}
       </div>
     </div>
   );

@@ -107,6 +107,68 @@ d('built site', () => {
     }
   });
 
+  it('one theme-color, light (the theme island switches it for dark)', () => {
+    for (const f of all.filter((x) => relative(dist, x) !== 'index.html')) {
+      const metas = [...readFileSync(f, 'utf8').matchAll(/<meta name="theme-color"[^>]*>/g)].map((m) => m[0]);
+      expect(metas, relative(dist, f)).toEqual(['<meta name="theme-color" content="#f5f5f5"/>']);
+    }
+  });
+
+  it('the footer links every language to the same page', () => {
+    const footer = readFileSync(join(dist, 'en', 'pricing', 'index.html'), 'utf8').split('<footer')[1]!;
+    expect(footer).toMatch(/<a[^>]*href="\/fr\/pricing\/"[^>]*hrefLang="fr"/);
+    expect(footer).toMatch(/<a[^>]*href="\/ar\/pricing\/"[^>]*hrefLang="ar"/);
+    expect(footer).toMatch(/<a[^>]*href="\/en\/pricing\/"[^>]*aria-current="true"/);
+  });
+
+  it('no page has a style attribute (CSP style-src self)', () => {
+    for (const f of all) expect(readFileSync(f, 'utf8'), relative(dist, f)).not.toMatch(/\sstyle="/);
+  });
+
+  const home = (l = 'en') => readFileSync(join(dist, l, 'index.html'), 'utf8');
+
+  it('Home has a pausable marquee whose button is outside the decorative band', () => {
+    const html = home();
+    const button = html.match(/<button[^>]*data-island="marquee"[^>]*>/)?.[0];
+    expect(button).toBeDefined();
+    expect(button).toContain('aria-pressed="false"');
+    const band = html.slice(html.indexOf('marquee-band'), html.indexOf('data-island="marquee"'));
+    expect(band).toContain('</ul></div></div>');
+  });
+
+  it('the switch section pairs every benefit with its "before" line', () => {
+    const html = home();
+    for (const s of ['Why switch', 'Lost in a wallet', 'Stamps anyone can copy', 'No idea who comes back', 'No app', 'Simple at the counter', 'Your data is yours']) expect(html).toContain(s);
+  });
+
+  it('the story is a night chapter, with blend strips flattened in dark theme', () => {
+    expect(home()).toMatch(/<section[^>]*aria-labelledby="steps"[^>]*class="[^"]*\bnight\b/);
+    const css = readdirSync(join(dist, 'assets')).filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(dist, 'assets', f), 'utf8')).join('');
+    expect(css).toMatch(/html\[data-theme=["']?dark["']?\]\s*\.blend-in/);
+  });
+
+  it('Home shows the owner section and no empty quotes section', () => {
+    const html = home();
+    expect(html).toContain('Everything you need behind the counter');
+    expect(html).not.toContain('What businesses say');
+    expect(html).toContain('href="/en/contact/"');
+  });
+
+  it('Home has a sticky sign-up bar hidden until JavaScript shows it', () => {
+    expect(home()).toMatch(/<div[^>]*data-island="sticky-cta"[^>]*\shidden(=""|\s|>)/);
+  });
+
+  it('colour swatches are a labelled radiogroup', () => {
+    const group = home().match(/<div[^>]*data-island="swatches"[^>]*>([\s\S]*?)<\/div>/);
+    expect(group?.[0]).toMatch(/role="radiogroup"/);
+    expect(group?.[0]).toMatch(/aria-label="Card colour"/);
+    expect(group?.[1]?.match(/role="radio"/g)).toHaveLength(4);
+  });
+
+  it('the final CTA is a night chapter', () => {
+    expect(home()).toMatch(/<section[^>]*data-cta-band=""[^>]*class="[^"]*\bnight\b/);
+  });
+
   it('category pages are not near-duplicates of each other', () => {
     const dir = join(dist, 'en', 'businesses');
     const text = (slug: string) => readFileSync(join(dir, slug, 'index.html'), 'utf8').split('<main')[1]!.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean);

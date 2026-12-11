@@ -41,25 +41,26 @@ export function Wordmark() {
   );
 }
 
-/** Small mono label with a stamp dot, above section titles. */
-export const Kicker = ({ children, className = '' }: { children: ReactNode; className?: string }) => (
-  <p className={`flex items-center gap-2.5 font-mono text-xs uppercase tracking-[0.16em] rtl:tracking-normal ${MUTED} ${className}`}>
-    <span aria-hidden="true" className="kicker-dot size-2 shrink-0 rounded-full bg-stamp" />
+/** Small mono label with a stamp dot, above section titles. `night`: inside a `.night` chapter (both themes). */
+export const Kicker = ({ children, className = '', night = false }: { children: ReactNode; className?: string; night?: boolean }) => (
+  <p className={`flex items-center gap-2.5 font-mono text-xs uppercase tracking-[0.16em] rtl:tracking-normal ${night ? 'text-dim' : MUTED} ${className}`}>
+    <span aria-hidden="true" className={`kicker-dot size-2 shrink-0 rounded-full ${night ? 'bg-ember' : 'bg-stamp-ink dark:bg-ember'}`} />
     {children}
   </p>
 );
 
-export function Cta({ href: to, children, hint, variant = 'primary', size = 'lg', className = '' }: { href: string; children: ReactNode; hint?: string; variant?: 'primary' | 'secondary' | 'stamp'; size?: 'md' | 'lg'; className?: string }) {
+export function Cta({ href: to, children, hint, variant = 'primary', size = 'lg', className = '' }: { href: string; children: ReactNode; hint?: string; variant?: 'primary' | 'secondary' | 'stamp' | 'ember'; size?: 'md' | 'lg'; className?: string }) {
   const v = {
     primary: 'bg-ink text-paper hover:bg-stamp-ink hover:shadow-[0_12px_28px_-10px_rgb(15_23_42/0.35)] dark:bg-chalk dark:text-night dark:hover:bg-ember dark:hover:shadow-[0_12px_28px_-10px_rgb(45_212_191/0.3)]',
     stamp: 'bg-stamp-ink text-white hover:bg-ink hover:shadow-[0_12px_28px_-10px_rgb(15_118_110/0.45)] dark:bg-ember dark:text-night dark:hover:bg-chalk dark:hover:shadow-[0_12px_28px_-10px_rgb(45_212_191/0.35)]',
+    ember: 'bg-ember text-night hover:bg-chalk hover:shadow-[0_12px_28px_-10px_rgb(45_212_191/0.4)]',
     secondary: 'text-ink ring-1 ring-ink/25 hover:bg-ink/5 dark:text-chalk dark:ring-chalk/30 dark:hover:bg-chalk/10',
   }[variant];
   const s = size === 'lg' ? 'min-h-12 px-5 text-sm sm:min-h-13 sm:px-7 sm:text-base' : 'min-h-11 px-5 text-sm';
   return (
     <a
       href={to}
-      {...(variant !== 'secondary' ? { 'data-cta': hint ?? 'trial' } : {})}
+      {...(variant !== 'secondary' ? { 'data-cta': hint ?? 'trial', 'data-magnet': '' } : {})}
       className={`group inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold transition-all duration-300 active:scale-[0.98] md:hover:-translate-y-0.5 sm:gap-2.5 ${s} ${v} ${className}`}
     >
       {children}
@@ -68,14 +69,18 @@ export function Cta({ href: to, children, hint, variant = 'primary', size = 'lg'
   );
 }
 
-export function SectionHead({ id, kicker, title, text, className = '' }: { id: string; kicker?: string; title: string; text?: string; className?: string }) {
+export function SectionHead({ id, kicker, title, text, className = '', night = false }: { id: string; kicker?: string; title: string; text?: string; className?: string; night?: boolean }) {
   return (
     <div className={`reveal mb-14 max-w-3xl ${className}`}>
-      {kicker ? <Kicker className="mb-5">{kicker}</Kicker> : null}
+      {kicker ? (
+        <Kicker className="mb-5" night={night}>
+          {kicker}
+        </Kicker>
+      ) : null}
       <h2 id={id} className={`${DISPLAY} text-[clamp(2.1rem,4.5vw,3.5rem)] leading-[1.02] rtl:leading-[1.4]`}>
         {title}
       </h2>
-      {text ? <p className={`mt-5 max-w-2xl text-lg ${MUTED}`}>{text}</p> : null}
+      {text ? <p className={`mt-5 max-w-2xl text-lg ${night ? 'text-dim' : MUTED}`}>{text}</p> : null}
     </div>
   );
 }

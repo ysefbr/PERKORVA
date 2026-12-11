@@ -31,6 +31,9 @@ The first design read as a generic SaaS template. It is replaced; rows 2, 3 and 
 | R6 | Result | Lighthouse (mobile): 100 accessibility / best practices / SEO on all four pages, performance 99–100, LCP ≈ 0.76–0.91 s. Browser tests 16/16 | |
 | R7 | Light / dark toggle | A header button ("Dark mode", `aria-pressed`) flips the theme and stores the choice in `localStorage` (`perkorva.theme`; no cookie). Without a choice the system preference applies (Tailwind `dark` variant = `html[data-theme=dark]`, or the media query unless `html[data-theme=light]`). The choice is applied before the first paint by the site's only inline script, allowed in the CSP by its SHA-256 hash (`SITE_THEME_SCRIPT` in `scripts/security-headers.mjs`; no `unsafe-inline`); a dist test checks the hash and that no other inline script exists | A separate `theme.js` worked but added a render-blocking request (Home LCP 0.91 → 1.12 s); inline + hash keeps 0.9 s |
 
+R4 — superseded in part by [ADR 0025](0025-landing-page-redesign.md): the "how it works" story no longer cycles on small screens (steps are stacked; the step in view picks the screen).
+R7 — superseded by [ADR 0025](0025-landing-page-redesign.md): light unless the visitor chose dark; one `theme-color`, switched by the islands.
+
 ## Revision 2026-12-07 — SEO audit fixes
 
 A pre-launch SEO audit of the production build (`/seo`, Lighthouse mobile) found: business pages 97 % identical, placeholder legal pages in the sitemap, no share image, thin structured data, short meta descriptions, and Home performance 71 (TBT 1.3 s) since commit ae1e10e enabled the 3D hero on phones.

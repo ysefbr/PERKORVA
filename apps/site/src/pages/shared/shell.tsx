@@ -23,8 +23,8 @@ function Head({ ctx, title, description, jsonLd, noindex = false }: { ctx: PageC
       <meta name="description" content={description} />
       {/* Placeholder: the pre-render step puts the theme script here (inline, allowed by its CSP hash). */}
       <meta name="x-theme-script" content="" />
-      <meta name="theme-color" content="#f5f5f5" media="(prefers-color-scheme: light)" />
-      <meta name="theme-color" content="#14161b" media="(prefers-color-scheme: dark)" />
+      {/* Light unless the visitor chose dark; the theme island updates it (islands.ts syncThemeColor). */}
+      <meta name="theme-color" content="#f5f5f5" />
       {!INDEXABLE ? <meta name="robots" content="noindex, nofollow" /> : noindex ? <meta name="robots" content="noindex, follow" /> : null}
       <link rel="canonical" href={abs(ctx.locale, ctx.path)} />
       {LOCALES.map((l) => (
@@ -81,13 +81,13 @@ function Header({ ctx }: { ctx: PageContext }) {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-2 focus:rounded focus:bg-card focus:px-3 focus:py-2">
         {c.nav.skip}
       </a>
-      <Container className="flex flex-wrap items-center gap-y-2 py-2.5 sm:py-3 lg:flex-nowrap lg:gap-x-4">
+      <Container className="header-bar flex flex-wrap items-center gap-y-2 py-2.5 sm:py-3 lg:flex-nowrap lg:gap-x-4">
         <div className="flex w-full flex-nowrap items-center justify-between gap-2 lg:contents">
           <a href={href(l, '')} aria-label={`${SITE.product} — ${c.nav.home}`} className="shrink-0">
             <Wordmark />
           </a>
           <div className="no-scrollbar flex min-w-0 shrink items-center gap-1.5 overflow-x-auto sm:gap-2 lg:order-last lg:shrink-0 lg:overflow-visible">
-            <nav aria-label={c.nav.language} className="flex shrink-0 flex-nowrap items-center font-mono text-xs">
+            <nav aria-label={c.nav.language} className="hidden shrink-0 flex-nowrap items-center font-mono text-xs sm:flex">
               {LOCALES.map((x) => (
                 <a
                   key={x}
@@ -108,12 +108,12 @@ function Header({ ctx }: { ctx: PageContext }) {
               aria-pressed="false"
               aria-label={c.nav.darkMode}
               title={c.nav.darkMode}
-              className="theme-btn inline-flex size-9 shrink-0 items-center justify-center rounded-full text-ink-2 ring-1 ring-ink/20 transition-all duration-300 hover:bg-ink hover:text-paper active:scale-90 sm:size-10 dark:text-chalk dark:ring-chalk/25 dark:hover:bg-chalk dark:hover:text-night"
+              className="theme-btn inline-flex size-11 shrink-0 items-center justify-center rounded-full text-ink-2 ring-1 ring-ink/20 transition-all duration-300 hover:bg-ink hover:text-paper active:scale-90 dark:text-chalk dark:ring-chalk/25 dark:hover:bg-chalk dark:hover:text-night"
             >
               <Icon icon={Moon} className="theme-icon size-[1.15rem] dark:hidden" />
               <Icon icon={Sun} className="theme-icon hidden size-[1.15rem] dark:block" />
             </button>
-            <button type="button" data-island="menu" aria-expanded="false" aria-controls="site-nav" className="min-h-9 shrink-0 whitespace-nowrap rounded-full px-2.5 text-xs font-medium ring-1 ring-ink/25 transition-all duration-200 active:scale-95 sm:min-h-11 sm:px-4 sm:text-sm lg:hidden dark:ring-chalk/30">
+            <button type="button" data-island="menu" aria-expanded="false" aria-controls="site-nav" className="min-h-11 shrink-0 whitespace-nowrap rounded-full px-4 text-sm font-medium ring-1 ring-ink/25 transition-all duration-200 active:scale-95 lg:hidden dark:ring-chalk/30">
               {c.nav.menu}
             </button>
             <span className="hidden xl:inline-flex">
@@ -122,7 +122,7 @@ function Header({ ctx }: { ctx: PageContext }) {
               </a>
             </span>
             <span className="hidden sm:inline-flex">
-              <Cta href={signupUrl(l)} size="md">
+              <Cta href={signupUrl(l)} size="md" variant="stamp">
                 {c.nav.startTrial}
               </Cta>
             </span>
@@ -131,6 +131,9 @@ function Header({ ctx }: { ctx: PageContext }) {
         <nav id="site-nav" data-open="false" aria-label={c.nav.menu} className="nav-drawer max-lg:absolute max-lg:inset-x-0 max-lg:top-full max-lg:z-30 max-lg:grid max-lg:bg-paper max-lg:shadow-[0_24px_48px_-16px_rgb(15_23_42/0.22)] max-lg:dark:bg-night max-lg:dark:shadow-[0_24px_48px_-16px_rgb(0_0_0/0.65)] w-full lg:me-auto lg:ms-4 lg:flex lg:w-auto lg:overflow-visible">
           <div className="min-h-0 overflow-hidden max-lg:max-h-[calc(100dvh-4.5rem)] max-lg:overflow-y-auto lg:contents">
             <ul className="flex flex-col gap-1 border-y border-ink/10 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2 max-lg:px-5 sm:max-lg:px-8 lg:flex-row lg:items-center lg:gap-0 lg:border-y-0 lg:p-0 dark:border-night-line">
+            <li className="sm:hidden">
+              <LanguageLinks ctx={ctx} className="flex gap-2 py-2 font-mono text-sm" link="inline-flex min-h-11 items-center rounded-full px-4 ring-1 ring-ink/15 aria-[current=true]:bg-ink aria-[current=true]:text-paper dark:ring-chalk/20 dark:aria-[current=true]:bg-chalk dark:aria-[current=true]:text-night" />
+            </li>
             {links.map(([p, label]) => (
               <li key={p}>
                 <a href={href(l, p)} aria-current={ctx.path === p ? 'page' : undefined} className={navLink}>
@@ -144,7 +147,7 @@ function Header({ ctx }: { ctx: PageContext }) {
               </a>
             </li>
             <li className="mt-2 sm:hidden">
-              <Cta href={signupUrl(l)} size="md" className="w-full">
+              <Cta href={signupUrl(l)} size="md" variant="stamp" className="w-full">
                 {c.nav.startTrial}
               </Cta>
             </li>
@@ -153,6 +156,21 @@ function Header({ ctx }: { ctx: PageContext }) {
         </nav>
       </Container>
     </header>
+  );
+}
+
+const LANGUAGE_NAMES: Record<Locale, string> = { fr: 'Français', ar: 'العربية', en: 'English' };
+
+/** The same page in each locale, named in its own language. */
+function LanguageLinks({ ctx, className, link }: { ctx: PageContext; className: string; link: string }) {
+  return (
+    <span className={className} dir="ltr">
+      {LOCALES.map((x) => (
+        <a key={x} href={href(x, ctx.path)} hrefLang={x} lang={x} aria-current={x === ctx.locale ? 'true' : undefined} className={link}>
+          {LANGUAGE_NAMES[x]}
+        </a>
+      ))}
+    </span>
   );
 }
 
@@ -168,7 +186,7 @@ function Footer({ ctx }: { ctx: PageContext }) {
   ];
   const link = 'text-paper/75 transition-colors hover:text-ember dark:text-chalk/75';
   return (
-    <footer className="bg-stamp-ink text-white dark:border-t dark:border-night-line dark:bg-night-2 dark:text-chalk">
+    <footer className="bg-ink text-white dark:border-t dark:border-night-line dark:bg-night-2 dark:text-chalk">
       <Container className="grid gap-10 pb-10 pt-16 sm:gap-12 sm:pt-20 md:grid-cols-[2fr_1fr_1fr]">
         <div className="flex min-w-0 flex-col gap-4">
           <span className="[&_svg]:text-white dark:[&_svg]:text-ember">
@@ -205,15 +223,15 @@ function Footer({ ctx }: { ctx: PageContext }) {
         </div>
       </Container>
       <Container className="overflow-hidden">
-        <svg viewBox="0 0 1000 150" aria-hidden="true" className="block w-full text-paper/[0.07] dark:text-chalk/[0.06]">
-          <text x="500" y="146" textAnchor="middle" textLength="990" lengthAdjust="spacingAndGlyphs" fontSize="200" className="fill-current font-display font-extrabold">
+        <svg viewBox="0 0 1000 150" aria-hidden="true" className="block w-full text-paper/25 dark:text-chalk/20">
+          <text x="500" y="146" textAnchor="middle" textLength="990" lengthAdjust="spacingAndGlyphs" fontSize="200" strokeWidth="1.2" className="fill-transparent stroke-current font-display font-extrabold">
             {SITE.product}
           </text>
         </svg>
       </Container>
       <Container className="no-scrollbar flex flex-nowrap items-center justify-between gap-6 overflow-x-auto whitespace-nowrap border-t border-paper/15 py-6 font-mono text-xs text-paper/65 dark:border-night-line dark:text-chalk/65">
         <span>{t(c.footer.rights, { year: new Date().getFullYear() })}</span>
-        <span dir="ltr">Français · العربية · English</span>
+        <LanguageLinks ctx={ctx} className="flex gap-4" link="text-paper/75 transition-colors hover:text-ember aria-[current=true]:font-bold aria-[current=true]:text-white dark:text-chalk/75 dark:aria-[current=true]:text-chalk" />
       </Container>
     </footer>
   );

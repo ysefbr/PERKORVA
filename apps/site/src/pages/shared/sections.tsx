@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { ArrowRight, ArrowUpRight, Check, Plus } from 'lucide-react';
 import { CategoryIcon } from '@lp/ui/category-icons';
+import type { Content } from '../../content/schema.js';
 import type { Category, Plan } from '../../snapshot/types.js';
 import { href, planLines, price, signupUrl, slugOf, useC, type PageContext } from './context.js';
 import { Container, DISPLAY, Icon, Kicker, MUTED, RULE } from './ui.js';
@@ -48,20 +49,22 @@ export function Faq({ id, title, faq, t }: { id: string; title: string; faq: { q
 }
 
 /** Business types as an index: single-row horizontal cards on mobile, 2-col index on md+. */
-export function CategoryIndex({ ctx, categories }: { ctx: PageContext; categories: Category[] }) {
+/** Business types: wrapping chips on phones, an index from md. `preview` names the sample business a row shows (Home). */
+export function CategoryIndex({ ctx, categories, preview }: { ctx: PageContext; categories: Category[]; preview?: (code: string) => string }) {
   return (
-    <ul className={`stagger-grid no-scrollbar max-md:-mx-5 max-md:flex max-md:snap-x max-md:snap-mandatory max-md:gap-3 max-md:overflow-x-auto max-md:px-5 max-md:pb-2 md:grid md:grid-cols-2 md:gap-x-14 md:border-t ${RULE}`}>
+    <ul className={`stagger-grid max-md:flex max-md:flex-wrap max-md:gap-2.5 md:grid md:grid-cols-2 md:gap-x-14 md:border-t ${RULE}`}>
       {categories.map((cat) => (
-        <li key={cat.code} className={`reveal max-md:shrink-0 max-md:snap-start md:border-b ${RULE}`}>
+        <li key={cat.code} className={`reveal md:border-b ${RULE}`}>
           <a
             href={href(ctx.locale, `businesses/${slugOf(cat.code)}`)}
-            className={`group flex min-h-16 items-center gap-3.5 whitespace-nowrap font-display text-lg font-semibold transition-all duration-300 hover:text-stamp-ink active:scale-[0.99] max-md:rounded-2xl max-md:border max-md:bg-card max-md:px-4 max-md:py-3 md:min-h-22 md:gap-5 md:py-4 md:text-2xl dark:hover:text-ember max-md:dark:bg-night-2 ${RULE}`}
+            {...(preview ? { 'data-preview-name': preview(cat.code) } : {})}
+            className={`group flex items-center gap-3.5 whitespace-nowrap font-display font-semibold transition-all duration-300 hover:text-stamp-ink active:scale-[0.99] max-md:min-h-12 max-md:gap-2.5 max-md:rounded-full max-md:border max-md:bg-card max-md:py-1.5 max-md:pe-4 max-md:ps-1.5 max-md:text-base md:min-h-22 md:gap-5 md:py-4 md:text-2xl dark:hover:text-ember max-md:dark:bg-night-2 ${RULE}`}
           >
-            <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full ring-1 ring-ink/15 transition-all duration-300 group-hover:scale-105 group-hover:bg-stamp-ink group-hover:text-white group-hover:ring-0 md:size-12 dark:ring-chalk/20 dark:group-hover:bg-ember dark:group-hover:text-night">
+            <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full ring-1 ring-ink/15 transition-all duration-300 group-hover:scale-105 group-hover:bg-stamp-ink group-hover:text-white group-hover:ring-0 md:size-12 dark:ring-chalk/20 dark:group-hover:bg-ember dark:group-hover:text-night">
               <CategoryIcon iconKey={cat.iconKey} className="size-4 md:size-5" />
             </span>
             <span>{cat.name}</span>
-            <Icon icon={ArrowUpRight} className="ms-auto size-5 shrink-0 transition-transform duration-300 group-hover:-translate-y-1 group-hover:translate-x-1 rtl:-scale-x-100 rtl:group-hover:-translate-x-1 md:size-6" />
+            <Icon icon={ArrowUpRight} className="ms-auto size-5 shrink-0 transition-transform duration-300 group-hover:-translate-y-1 group-hover:translate-x-1 max-md:hidden rtl:-scale-x-100 rtl:group-hover:-translate-x-1 md:size-6" />
           </a>
         </li>
       ))}
@@ -116,15 +119,18 @@ export function PlanCards({ ctx, plans, level = 2 }: { ctx: PageContext; plans: 
         ))}
       </div>
       <ul className="stagger no-scrollbar max-md:-mx-5 max-md:flex max-md:w-auto max-md:snap-x max-md:snap-mandatory max-md:gap-4 max-md:self-stretch max-md:overflow-x-auto max-md:px-5 max-md:py-2 md:grid md:w-full md:grid-cols-3 md:items-stretch md:gap-5">
-        {plans.map((p) => {
+        {plans.map((p, idx) => {
           const hi = p.code === featured;
           return (
             <li
               key={p.code}
               data-plan={p.code}
+              data-spotlight=""
+              {...(hi ? { 'data-featured': '' } : {})}
               className={`reveal relative flex flex-col gap-6 overflow-hidden rounded-[1.75rem] p-6 transition-[opacity,transform,box-shadow] duration-300 max-md:w-[82vw] max-md:max-w-[21rem] max-md:shrink-0 max-md:snap-center md:hover:-translate-y-1.5 sm:gap-7 sm:p-8 ${hi ? 'bg-stamp-ink text-white md:-my-4 md:py-12 md:hover:shadow-[0_24px_50px_-20px_rgb(15_118_110/0.45)] dark:bg-chalk dark:text-night' : 'bg-card text-ink ring-1 ring-ink/10 md:hover:shadow-[0_20px_40px_-24px_rgb(15_23_42/0.2)] dark:bg-night-2 dark:text-chalk dark:ring-night-line'}`}
             >
               {hi ? <InkMark className="ink-float pointer-events-none absolute -end-6 -top-6 size-28 rotate-12 opacity-90" /> : null}
+              {hi ? <p className="self-start rounded-full bg-stamp px-3 py-1 font-mono text-xs font-bold text-ink">{c.pricing.recommended}</p> : null}
               <H className={`${DISPLAY} text-2xl`}>{p.name}</H>
               {(['month', 'year'] as const).map((i) =>
                 p.prices[i] ? (
@@ -132,12 +138,12 @@ export function PlanCards({ ctx, plans, level = 2 }: { ctx: PageContext; plans: 
                     <span data-amount-minor={p.prices[i]!.amountMinor} className="whitespace-nowrap font-display text-[2.25rem] font-bold tracking-[-0.04em] tabular-nums sm:text-5xl" dir="ltr">
                       {price(p.prices[i]!.amountMinor, ctx.locale, p.prices[i]!.currency)}
                     </span>
-                    <span className={hi ? 'opacity-75' : MUTED}>{i === 'month' ? c.pricing.perMonth : c.pricing.perYear}</span>
+                    <span className={hi ? 'opacity-90' : MUTED}>{i === 'month' ? c.pricing.perMonth : c.pricing.perYear}</span>
                   </p>
                 ) : null,
               )}
               <ul className={`flex flex-col border-t border-dashed pt-6 text-[0.95rem] ${hi ? 'border-current/25' : 'border-ink/20 dark:border-night-line'}`}>
-                {planLines(c, p).map((line) => (
+                {planLines(c, p, ctx.locale, plans[idx - 1]).map((line) => (
                   <li key={line} className="flex items-start gap-3 py-1.5">
                     <Icon icon={Check} className={`mt-0.5 size-4 shrink-0 ${hi ? 'text-stamp' : 'text-stamp-ink dark:text-ember'}`} />
                     <span>{t(line)}</span>
@@ -156,5 +162,31 @@ export function PlanCards({ ctx, plans, level = 2 }: { ctx: PageContext; plans: 
         })}
       </ul>
     </div>
+  );
+}
+
+/** Quotes from businesses, only once real, permitted quotes exist (an empty list renders nothing). */
+export function Proof({ proof }: { proof: Content['home']['proof'] }) {
+  if (proof.items.length === 0) return null;
+  return (
+    <section aria-labelledby="proof" className="py-20 sm:py-24">
+      <Container>
+        <h2 id="proof" className={`${DISPLAY} mb-12 text-[clamp(2.1rem,4.5vw,3.5rem)] leading-[1.02] rtl:leading-[1.4]`}>
+          {proof.title}
+        </h2>
+        <ul className="grid gap-5 md:grid-cols-3">
+          {proof.items.map((q) => (
+            <li key={q.name} className="reveal">
+              <figure className="flex h-full flex-col gap-6 rounded-[1.5rem] bg-card p-7 ring-1 ring-ink/10 dark:bg-night-2 dark:ring-night-line">
+                <blockquote className="text-lg">{q.quote}</blockquote>
+                <figcaption className={`mt-auto text-sm ${MUTED}`}>
+                  <span className="font-semibold text-ink dark:text-chalk">{q.name}</span> · {q.business}
+                </figcaption>
+              </figure>
+            </li>
+          ))}
+        </ul>
+      </Container>
+    </section>
   );
 }
