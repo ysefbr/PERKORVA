@@ -634,7 +634,7 @@ html:not([data-anim]) .marquee-btn {
   to { clip-path: inset(-6rem); }
 }
 @keyframes switch-fade {
-  to { opacity: 0.7; filter: grayscale(0.5); }
+  to { opacity: 0.75; }
 }
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
@@ -820,5 +820,40 @@ html[data-theme="dark"] .blend-out {
   }
   [data-spotlight][data-lit]::after {
     opacity: 1;
+  }
+}
+
+/* ── Before → after: the "before" line is struck through as its row scrolls in (fully struck without JS/motion) ── */
+.strike {
+  background-image: linear-gradient(var(--color-clay), var(--color-clay));
+  background-repeat: no-repeat;
+  background-position: 0 58%;
+  background-size: 100% 2px;
+}
+[dir="rtl"] .strike {
+  background-position: 100% 58%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-anim] .reveal:not([data-in]) .strike {
+    background-size: 0% 2px;
+  }
+  html[data-anim] .strike {
+    transition: background-size 650ms cubic-bezier(0.6, 0, 0.2, 1) 250ms;
+  }
+}
+
+/* ── How it works below lg: a smaller phone pinned under the header, the steps scrolling under its fade ── */
+@media (max-width: 1023px) {
+  .story-sticky [data-story-phone] {
+    zoom: 0.56;
+  }
+  .story-sticky::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
+    height: 2.5rem;
+    background-image: linear-gradient(var(--color-night), transparent);
+    pointer-events: none;
   }
 }

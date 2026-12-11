@@ -157,7 +157,7 @@ if (form) {
   });
 }
 
-// How it works: the steps are stacked at every width; the step crossing the middle of the viewport picks the phone
+// How it works: the steps are stacked at every width; the step crossing the reading line picks the phone
 // screen and fills the progress rail. Dots and steps also pick it by tap. Nothing cycles on its own (ADR 0025).
 const story = document.querySelector<HTMLElement>('[data-island="story"]');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -183,13 +183,23 @@ if (story) {
   };
   story.setAttribute('data-story-ready', '');
   set('1');
-  const byStep = new IntersectionObserver((entries) => {
-    for (const e of entries) if (e.isIntersecting) set((e.target as HTMLElement).dataset.step ?? '1');
-  }, { rootMargin: '-45% 0px -45% 0px' });
-  for (const s of steps) {
-    byStep.observe(s);
-    s.addEventListener('click', () => set(s.dataset.step ?? '1'));
-  }
+  // The line that picks the step: mid-screen beside the sticky phone (lg), lower on smaller screens, where the phone
+  // is pinned above the steps and they are read in the bottom part of the screen.
+  const wide = matchMedia('(min-width: 1024px)');
+  let byStep: IntersectionObserver | undefined;
+  const observe = () => {
+    byStep?.disconnect();
+    byStep = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) if (e.isIntersecting) set((e.target as HTMLElement).dataset.step ?? '1');
+      },
+      { rootMargin: wide.matches ? '-45% 0px -45% 0px' : '-68% 0px -30% 0px' },
+    );
+    for (const s of steps) byStep.observe(s);
+  };
+  observe();
+  wide.addEventListener('change', observe);
+  for (const s of steps) s.addEventListener('click', () => set(s.dataset.step ?? '1'));
   for (const d of dots) d.addEventListener('click', () => set(d.dataset.storyDot ?? '1'));
 }
 

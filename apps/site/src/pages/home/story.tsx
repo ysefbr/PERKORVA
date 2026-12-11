@@ -15,17 +15,20 @@ export function Story({ ctx }: { ctx: PageContext }) {
     <>
       <BlendIn />
       <section aria-labelledby="steps" className="night py-16 sm:py-20">
-        <Container data-island="story" className="grid gap-12 lg:grid-cols-2 lg:gap-24">
-          <div className="flex min-w-0 items-center justify-center self-start lg:sticky lg:top-20 lg:h-[calc(100vh-6rem)]">
+        <Container data-island="story" className="grid lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:gap-x-24">
+          <div className="min-w-0 lg:col-start-2 lg:row-start-1">
+            <SectionHead id="steps" kicker={c.nav.howItWorks} title={t(h.stepsTitle)} className="mb-6 lg:mb-8" night />
+          </div>
+          {/* Below lg the phone (drawn smaller) stays pinned under the header while the steps scroll beneath it. */}
+          <div className="story-sticky sticky top-16 z-10 flex min-w-0 items-center justify-center self-start bg-night pb-3 pt-2 lg:top-20 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:h-[calc(100vh-6rem)] lg:bg-transparent lg:p-0">
             <StoryPhone c={c} />
           </div>
-          <div className="min-w-0">
-            <SectionHead id="steps" kicker={c.nav.howItWorks} title={t(h.stepsTitle)} className="mb-8" night />
+          <div className="min-w-0 lg:col-start-2">
             <div className="relative ps-6 sm:ps-8">
               <span aria-hidden="true" className="story-rail" />
               <ol data-story-steps="">
                 {h.steps.map((s, i) => (
-                  <li key={s.title} data-step={String(i + 1)} className="story-step flex cursor-pointer flex-col justify-center gap-3 border-t border-night-line py-8 lg:min-h-[42vh] lg:py-10">
+                  <li key={s.title} data-step={String(i + 1)} className="story-step flex min-h-[52vh] cursor-pointer flex-col justify-center gap-3 border-t border-night-line py-8 lg:min-h-[42vh] lg:py-10">
                     <span className="step-num font-display text-6xl font-bold leading-none text-ember sm:text-7xl" dir="ltr" aria-hidden="true">
                       0{i + 1}
                     </span>

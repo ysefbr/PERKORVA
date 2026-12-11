@@ -101,24 +101,157 @@ export function PaperCard({ m, filled = 6, tone = 'paper', animate = true, landi
   );
 }
 
+/** Slot centres of the old card (viewBox 340 × 214), filled from the reading start. */
+const OLD_SLOTS = Array.from({ length: 8 }, (_, i) => 36 + i * 38.3);
+const OLD_SHAPE = 'M10 0H318L340 22V204Q340 214 330 214H10Q0 214 0 204V10Q0 0 10 0Z';
+
+/**
+ * A worn paper punch card (decorative SVG): yellowed edges, foxing, a coffee ring, a crease, a dog-eared corner, a
+ * rusty staple bleeding into the paper, the rust ghost of a paperclip, and three faded, patchy hand stamps. Filters
+ * are SVG attributes (no inline styles, CSP-safe); one instance per page (fixed ids).
+ */
+export function OldPaperCard({ m, rtl }: { m: Content['home']['mock']; rtl: boolean }) {
+  const x = (v: number) => (rtl ? 340 - v : v);
+  const ink = '#3b2f22';
+  return (
+    <svg viewBox="0 0 340 214" aria-hidden="true" className="block h-auto w-full overflow-visible">
+      <defs>
+        <filter id="old-rough" x="-3%" y="-3%" width="106%" height="106%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="3" seed="3" result="n" />
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+        <filter id="old-grain" x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="11" />
+          <feColorMatrix values="0 0 0 0 0.36  0 0 0 0 0.25  0 0 0 0 0.12  0 0 0 0.55 -0.12" />
+        </filter>
+        <filter id="old-stain" x="-60%" y="-60%" width="220%" height="220%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.08" numOctaves="2" seed="8" result="n" />
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="12" xChannelSelector="R" yChannelSelector="G" />
+          <feGaussianBlur stdDeviation="1.6" />
+        </filter>
+        <filter id="old-ink" x="-20%" y="-20%" width="140%" height="140%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.55" numOctaves="2" seed="5" result="t" />
+          <feColorMatrix in="t" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -2.6 0 0 0 1.85" result="holes" />
+          <feComposite in="SourceGraphic" in2="holes" operator="in" />
+        </filter>
+        {/* Corrosion: a warped, soft rust wash with dark speckled grit on top, so stains read as rust, not blur */}
+        <filter id="old-corrode" x="-60%" y="-60%" width="220%" height="220%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.07" numOctaves="2" seed="4" result="warp" />
+          <feDisplacementMap in="SourceGraphic" in2="warp" scale="12" xChannelSelector="R" yChannelSelector="G" result="shape" />
+          <feGaussianBlur in="shape" stdDeviation="1.8" result="soft" />
+          <feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" seed="21" result="grit" />
+          <feColorMatrix in="grit" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 2.4 -0.95" result="gritA" />
+          <feComposite in="soft" in2="gritA" operator="in" result="speck" />
+          <feComponentTransfer in="soft" result="wash">
+            <feFuncA type="linear" slope="0.5" />
+          </feComponentTransfer>
+          <feMerge>
+            <feMergeNode in="wash" />
+            <feMergeNode in="speck" />
+            <feMergeNode in="speck" />
+          </feMerge>
+        </filter>
+        <radialGradient id="old-bloom">
+          <stop offset="0" stopColor="#5e260b" />
+          <stop offset="0.45" stopColor="#9a4517" />
+          <stop offset="1" stopColor="#c0773a" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="old-age" cx="48%" cy="44%" r="78%">
+          <stop offset="0.5" stopColor="#efe4c8" />
+          <stop offset="0.85" stopColor="#e0caa0" />
+          <stop offset="1" stopColor="#c7a774" />
+        </radialGradient>
+        <linearGradient id="old-rust" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#c27a3e" />
+          <stop offset="0.5" stopColor="#8f4318" />
+          <stop offset="1" stopColor="#5a2a10" />
+        </linearGradient>
+        <clipPath id="old-clip">
+          <path d={OLD_SHAPE} />
+        </clipPath>
+      </defs>
+      <g filter="url(#old-rough)">
+        <path d={OLD_SHAPE} fill="url(#old-age)" />
+        <g clipPath="url(#old-clip)">
+          <rect width="340" height="214" filter="url(#old-grain)" />
+          {/* Foxing and a coffee ring */}
+          {[
+            [x(214), 30, 5, 0.22],
+            [x(232), 46, 3, 0.18],
+            [x(92), 190, 6, 0.16],
+            [x(306), 182, 4, 0.2],
+            [x(160), 96, 3, 0.12],
+          ].map(([cx, cy, r, o]) => (
+            <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={r} fill="#8a5a2b" fillOpacity={o} filter="url(#old-stain)" />
+          ))}
+          <circle cx={x(250)} cy="82" r="30" fill="#8b5a2b" fillOpacity="0.05" stroke="#7a4a20" strokeOpacity="0.2" strokeWidth="2.5" filter="url(#old-stain)" />
+          {/* Crease */}
+          <path d="M122 0L136 214" stroke="#fffaf0" strokeOpacity="0.45" strokeWidth="1.3" />
+          <path d="M123.6 0L137.6 214" stroke="#5a4325" strokeOpacity="0.14" strokeWidth="1" />
+          {/* Rust: bleed and drip under the staple, and the ghost of a paperclip on the far edge */}
+          <g filter="url(#old-corrode)">
+            <ellipse cx={x(60)} cy="13" rx="34" ry="12" fill="#a24d1b" fillOpacity="0.62" />
+            <ellipse cx={x(60)} cy="12" rx="20" ry="6" fill="#6e2f0f" fillOpacity="0.7" />
+            <path d={`M${x(68)} 16Q${x(71)} 34 ${x(67)} 58Q${x(65)} 40 ${x(63)} 18Z`} fill="#93441a" fillOpacity="0.55" />
+            <path d={`M${x(49)} 16Q${x(51)} 26 ${x(48)} 36Q${x(46)} 26 ${x(46)} 17Z`} fill="#93441a" fillOpacity="0.42" />
+            <rect x={rtl ? 8 : 312} y="62" width="20" height="86" rx="10" fill="none" stroke="#8f4119" strokeOpacity="0.6" strokeWidth="3.2" />
+            <rect x={rtl ? 13 : 317} y="76" width="10" height="56" rx="5" fill="none" stroke="#8f4119" strokeOpacity="0.45" strokeWidth="2.6" />
+            <circle cx={x(322)} cy="198" r="11" fill="url(#old-bloom)" fillOpacity="0.85" />
+          </g>
+          {/* The hole the tack left */}
+          <circle cx={x(322)} cy="198" r="1.9" fill="#2c1306" />
+        </g>
+        {/* Dog-eared corner */}
+        <path d="M318 0L340 22H318Z" fill="#3b2f22" fillOpacity="0.12" transform="translate(-1.5 2)" />
+        <path d="M318 0L340 22H318Z" fill="#d6bf93" />
+      </g>
+      {/* Printed face */}
+      <text x={rtl ? 316 : 24} y="44" direction={rtl ? 'rtl' : 'ltr'} textAnchor="start" className="font-display" fontSize="21" fontWeight="700" fill={ink} fillOpacity="0.82">
+        {m.business}
+      </text>
+      <path d="M24 56H140" transform={rtl ? 'translate(176 0)' : undefined} stroke={ink} strokeOpacity="0.25" strokeWidth="1" />
+      {OLD_SLOTS.map((cx, i) => (
+        <circle key={i} cx={x(cx)} cy="136" r="13" fill="none" stroke={ink} strokeOpacity="0.38" strokeWidth="1.3" />
+      ))}
+      {/* Three hand stamps in faded violet ink, the third slightly off its slot */}
+      {[0, 1, 2].map((i) => (
+        <g key={i} filter="url(#old-ink)" transform={`translate(${x(OLD_SLOTS[i]!) + (i === 2 ? 4 : 0)} ${136 + (i === 2 ? -3 : 0)}) rotate(${[-14, 9, 23][i]}) scale(0.3) translate(-50 -50)`}>
+          <path d={INK_PATH} fill="#4b3f7a" fillOpacity="0.68" />
+          <path d="M33 51l11 11 23-25" fill="none" stroke="#efe4c8" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" />
+        </g>
+      ))}
+      <path d="M24 168H316" stroke={ink} strokeOpacity="0.28" strokeWidth="1" strokeDasharray="4 4" />
+      <text x={rtl ? 316 : 24} y="192" direction={rtl ? 'rtl' : 'ltr'} textAnchor="start" className="font-mono" fontSize="11" fill={ink} fillOpacity="0.7">
+        {fillCount(m.progress, 3)}
+      </text>
+      {/* The rusty staple, pitted and flaking at its legs */}
+      <g transform={`rotate(${rtl ? 8 : -8} ${x(60)} 12)`}>
+        <rect x={x(60) - 17} y="9.3" width="34" height="4.8" rx="2.4" fill="url(#old-rust)" />
+        <rect x={x(60) - 14} y="10" width="9" height="1.1" rx="0.5" fill="#e2a46a" fillOpacity="0.5" />
+        {[
+          [-6, 12.6, 1.1],
+          [3, 10.4, 0.9],
+          [9, 12.8, 1.2],
+        ].map(([dx, cy, r]) => (
+          <circle key={dx} cx={x(60) + dx!} cy={cy} r={r} fill="#4a1d08" fillOpacity="0.8" />
+        ))}
+        <circle cx={x(60) - 16} cy="11.7" r="2.2" fill="#3d1806" />
+        <circle cx={x(60) + 16} cy="11.7" r="2.2" fill="#3d1806" />
+      </g>
+    </svg>
+  );
+}
+
 /**
  * Before → after (decorative): a worn paper card stamped by hand, then the same card as a digital one. The digital
  * card is wiped in by scroll where `animation-timeline: view()` exists; everywhere else it simply shows (styles.css).
  */
-export function PaperToDigital({ m }: { m: Content['home']['mock'] }) {
+export function PaperToDigital({ m, rtl }: { m: Content['home']['mock']; rtl: boolean }) {
   return (
     <div aria-hidden="true" className="switch-stage grid items-center gap-5 md:grid-cols-[1fr_auto_1fr] md:gap-6 lg:grid-cols-1 lg:gap-0">
-      <div className="switch-paper mx-auto w-[min(86%,20rem)] md:w-full lg:mx-0 lg:w-[66%] lg:justify-self-start">
-        <div className="grain relative flex aspect-[1.586] w-full -rotate-3 flex-col rounded-md bg-[#ece3cf] p-[6%] text-[#3b3328] shadow-[0_24px_40px_-24px_rgb(59_51_40/0.6)] ring-1 ring-[#3b3328]/15">
-          <p className="font-display text-[clamp(0.95rem,2vw,1.3rem)] font-bold leading-tight">{m.business}</p>
-          <ol className="mt-auto grid grid-cols-8 gap-[3%]">
-            {Array.from({ length: 8 }, (_, i) => (
-              <li key={i} className="relative grid aspect-square place-items-center rounded-full border-[1.5px] border-[#3b3328]/35">
-                {i < 3 ? <span className="size-[62%] rotate-12 rounded-full border-2 border-clay/80" /> : null}
-              </li>
-            ))}
-          </ol>
-          <p className="mt-[5%] border-t border-dashed border-[#3b3328]/25 pt-[4%] font-mono text-[clamp(0.6rem,1.2vw,0.75rem)]">{fillCount(m.progress, 3)}</p>
+      <div className="switch-paper mx-auto w-[min(90%,21rem)] md:w-full lg:mx-0 lg:w-[70%] lg:justify-self-start">
+        <div className="-rotate-3 drop-shadow-[0_18px_18px_rgb(59_42_20/0.35)]">
+          <OldPaperCard m={m} rtl={rtl} />
         </div>
       </div>
       <span className="mx-auto inline-flex size-10 items-center justify-center rounded-full bg-ink text-paper lg:hidden dark:bg-chalk dark:text-night">
