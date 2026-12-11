@@ -2,6 +2,8 @@
  * The site's only client code (plan §P15.2 "islands"): no framework, a few kilobytes. Each island is an
  * element with `data-island`, already rendered as HTML at build time; this script only adds behaviour.
  */
+import { centreOffset, magnetPull, stickyVisible, tiltFrom } from './motion.js';
+
 interface TurnstileApi {
   render(el: HTMLElement, opts: { sitekey: string; callback: (token: string) => void; 'expired-callback'?: () => void }): string;
   reset(id?: string): void;
@@ -202,6 +204,158 @@ for (const fan of document.querySelectorAll<HTMLElement>('[data-island="fan"]'))
       for (const x of cards) x.removeAttribute('data-active');
       cards[nextIdx]?.setAttribute('data-active', '');
     });
+  }
+}
+
+// Marquee pause: the band keeps moving until the visitor presses the button next to it.
+const marqueeBtn = document.querySelector<HTMLButtonElement>('[data-island="marquee"]');
+if (marqueeBtn) {
+  marqueeBtn.addEventListener('click', () => {
+    const paused = marqueeBtn.getAttribute('aria-pressed') !== 'true';
+    marqueeBtn.setAttribute('aria-pressed', String(paused));
+    marqueeBtn.setAttribute('aria-label', (paused ? marqueeBtn.dataset.play : marqueeBtn.dataset.pause) ?? '');
+    marqueeBtn.parentElement?.classList.toggle('is-paused', paused);
+  });
+}
+
+// Phone sign-up bar: shown once the hero buttons scroll away, hidden over the final CTA and the footer.
+const stickyBar = document.querySelector<HTMLElement>('[data-island="sticky-cta"]');
+const heroCtas = document.querySelector('[data-hero-ctas]');
+if (stickyBar && heroCtas && 'IntersectionObserver' in window) {
+  const band = document.querySelector('[data-cta-band]');
+  const footer = document.querySelector('footer');
+  const phone = matchMedia('(max-width: 639px)');
+  const seen = { heroAbove: false, bandVisible: false, footerVisible: false };
+  const update = () => {
+    stickyBar.hidden = !(phone.matches && stickyVisible(seen));
+  };
+  const watch = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (e.target === heroCtas) seen.heroAbove = !e.isIntersecting && e.boundingClientRect.bottom < 0;
+      else if (e.target === band) seen.bandVisible = e.isIntersecting;
+      else seen.footerVisible = e.isIntersecting;
+    }
+    update();
+  });
+  for (const el of [heroCtas, band, footer]) if (el) watch.observe(el);
+  phone.addEventListener('change', update);
+}
+
+// Card colour swatches: a radiogroup (arrow keys move and select) that re-tints the front card of the fan.
+const swatches = document.querySelector<HTMLElement>('[data-island="swatches"]');
+const toneTarget = document.querySelector<HTMLElement>('[data-tone-target]');
+if (swatches && toneTarget) {
+  const radios = [...swatches.querySelectorAll<HTMLButtonElement>('[role="radio"]')];
+  const pick = (r: HTMLButtonElement, focus: boolean) => {
+    for (const x of radios) {
+      x.setAttribute('aria-checked', String(x === r));
+      x.tabIndex = x === r ? 0 : -1;
+    }
+    toneTarget.dataset.tone = r.dataset.tone ?? 'stamp';
+    // Bring the recoloured card to the front of the fan.
+    for (const c of document.querySelectorAll('[data-fan-card]')) c.removeAttribute('data-active');
+    if (focus) r.focus();
+  };
+  for (const r of radios) r.addEventListener('click', () => pick(r, false));
+  swatches.addEventListener('keydown', (e) => {
+    const i = radios.indexOf(document.activeElement as HTMLButtonElement);
+    if (i < 0) return;
+    const fwd = document.documentElement.dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+    const back = document.documentElement.dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
+    const n = radios.length;
+    const to = e.key === fwd || e.key === 'ArrowDown' ? (i + 1) % n : e.key === back || e.key === 'ArrowUp' ? (i - 1 + n) % n : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : -1;
+    if (to < 0) return;
+    e.preventDefault();
+    pick(radios[to]!, true);
+  });
+  swatches.hidden = false;
+}
+
+// Business types: the preview card takes the sample business name of the hovered or focused row.
+const typePreview = document.querySelector<HTMLElement>('[data-type-preview]');
+const typeName = typePreview?.querySelector<HTMLElement>('[data-card-business]');
+if (typePreview && typeName) {
+  for (const row of document.querySelectorAll<HTMLElement>('[data-preview-name]')) {
+    const show = () => {
+      const name = row.dataset.previewName ?? '';
+      if (typeName.textContent === name) return;
+      typeName.textContent = name;
+      if (reduceMotion) return;
+      typePreview.classList.remove('flip');
+      void typePreview.offsetWidth;
+      typePreview.classList.add('flip');
+    };
+    row.addEventListener('mouseenter', show);
+    row.addEventListener('focus', show);
+  }
+}
+
+// Pointer effects (fine pointers, motion allowed): tickets tilt, trial buttons lean in, plan cards catch a spotlight.
+// They only write CSS custom properties; styles.css does the rest. Tilt and magnet listen on the parent, which does
+// not move: listening on the moving element itself would lose the pointer at its edges and make it jitter.
+if (!reduceMotion && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+  const rtl = document.documentElement.dir === 'rtl';
+  const onPointer = (host: HTMLElement, box: HTMLElement, move: (e: PointerEvent, r: DOMRect) => void, leave: () => void) => {
+    let frame = 0;
+    host.addEventListener('pointermove', (e) => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => move(e, box.getBoundingClientRect()));
+    });
+    host.addEventListener('pointerleave', () => {
+      cancelAnimationFrame(frame);
+      leave();
+    });
+  };
+  for (const el of document.querySelectorAll<HTMLElement>('[data-tilt]'))
+    onPointer(
+      el.parentElement ?? el,
+      el.parentElement ?? el,
+      (e, r) => {
+        const { rx, ry } = tiltFrom(r, e.clientX, e.clientY, 6, rtl);
+        el.style.setProperty('--rx', `${rx.toFixed(2)}deg`);
+        el.style.setProperty('--ry', `${ry.toFixed(2)}deg`);
+      },
+      () => {
+        el.style.removeProperty('--rx');
+        el.style.removeProperty('--ry');
+      },
+    );
+  for (const el of document.querySelectorAll<HTMLElement>('[data-magnet]'))
+    onPointer(
+      el.parentElement ?? el,
+      el,
+      (e, r) => {
+        const { dx, dy } = magnetPull(r, e.clientX, e.clientY, 6);
+        el.style.setProperty('--mgx', `${dx.toFixed(1)}px`);
+        el.style.setProperty('--mgy', `${dy.toFixed(1)}px`);
+      },
+      () => {
+        el.style.removeProperty('--mgx');
+        el.style.removeProperty('--mgy');
+      },
+    );
+  for (const el of document.querySelectorAll<HTMLElement>('[data-spotlight]'))
+    onPointer(
+      el,
+      el,
+      (e, r) => {
+        el.style.setProperty('--mx', `${Math.round(e.clientX - r.left)}px`);
+        el.style.setProperty('--my', `${Math.round(e.clientY - r.top)}px`);
+        el.setAttribute('data-lit', '');
+      },
+      () => el.removeAttribute('data-lit'),
+    );
+}
+
+// Pricing on phones: the plan carousel opens on the featured plan.
+if (matchMedia('(max-width: 767px)').matches) {
+  for (const card of document.querySelectorAll<HTMLElement>('li[data-featured]')) {
+    const list = card.parentElement;
+    if (!list) continue;
+    const lr = list.getBoundingClientRect();
+    const cr = card.getBoundingClientRect();
+    const by = centreOffset(list, { offsetLeft: cr.left - lr.left, offsetWidth: cr.width });
+    if (by !== null) list.scrollBy({ left: by, behavior: 'auto' });
   }
 }
 

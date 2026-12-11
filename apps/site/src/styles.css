@@ -778,3 +778,47 @@ html[data-theme="dark"] .blend-out {
     animation: final-burst 750ms cubic-bezier(0.2, 0.7, 0.2, 1) 760ms both;
   }
 }
+
+/* ── Interactions wired by the islands (Task 7 of the redesign plan) ── */
+.marquee.is-paused .marquee-track {
+  animation-play-state: paused;
+}
+@keyframes sticky-in {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+@keyframes type-flip {
+  from { opacity: 0.4; transform: perspective(900px) rotateY(-16deg) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sticky-cta:not([hidden]) {
+    animation: sticky-in 280ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .type-preview.flip > * {
+    animation: type-flip 420ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+}
+/* Pointer effects: the islands write --rx/--ry (tilt), --mgx/--mgy (magnet) and --mx/--my (spotlight). */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .tilt {
+    transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    transition: transform 260ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  [data-magnet] {
+    transform: translate(var(--mgx, 0px), var(--mgy, 0px));
+  }
+  [data-spotlight]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(16rem circle at var(--mx, 50%) var(--my, 50%), rgb(0 245 212 / 0.14), transparent 65%);
+    opacity: 0;
+    transition: opacity 300ms ease;
+  }
+  [data-spotlight][data-lit]::after {
+    opacity: 1;
+  }
+}
