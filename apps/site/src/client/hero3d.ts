@@ -5,11 +5,16 @@ import {
   ExtrudeGeometry,
   Group,
   HemisphereLight,
+  InstancedMesh,
   Mesh,
+  MeshBasicMaterial,
+  MeshPhysicalMaterial,
   MeshStandardMaterial,
+  Object3D,
   PCFShadowMap,
   PerspectiveCamera,
   PlaneGeometry,
+  PointLight,
   Scene,
   ShadowMaterial,
   Shape,
@@ -26,6 +31,9 @@ import { nextLine, type NextForms } from './mock-copy.js';
  * presses one ink mark per visit into its eight slots; at the eighth the card flips over to show the
  * reward, then everything starts again. Loaded lazily by islands.ts (large screens, motion allowed);
  * renders only while visible. All texts come from the page (`data-copy`), so it follows the locale.
+ * Redesign (ADR 0025): clearcoat card lit by a light that follows the pointer, tilt within ±8° (touch: idle float
+ * only), a ring of cyan dots around each new stamp and a burst at 8/8 (one InstancedMesh), the camera pulling back as
+ * the hero scrolls away, and a pixel-ratio budget that drops once if frames run long.
  */
 interface Copy {
   business: string;
@@ -55,6 +63,13 @@ const CH = Math.round((CW * H) / W);
 const SLOT_R = 0.14;
 const SLOT_Y = -0.1;
 const HOVER = 0.5;
+const TILT_MAX = 0.14; // ±8°
+const CYAN = '#00f5d4';
+const RING_DOTS = 12;
+const BURST_DOTS = 54;
+const DOTS = 8 * RING_DOTS + BURST_DOTS; // 150
+const RING_TIME = 0.6;
+const BURST_TIME = 1.1;
 
 const ease = {
   inOut: (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2),
@@ -317,8 +332,9 @@ export async function mountHero(stage: HTMLElement): Promise<void> {
   } catch {
     return;
   }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.shadowMap.enabled = true;
+  const small = window.innerWidth < 900;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, small ? 1.25 : 1.75));
+  renderer.shadowMap.enabled = !small;
   renderer.shadowMap.type = PCFShadowMap;
   renderer.domElement.setAttribute('aria-hidden', 'true');
   stage.appendChild(renderer.domElement);
@@ -328,7 +344,7 @@ export async function mountHero(stage: HTMLElement): Promise<void> {
   scene.add(new HemisphereLight(0xfff4e6, 0x4a3d30, 2.1));
   const sun = new DirectionalLight(0xffffff, 2.4);
   sun.position.set(-2.2, 6.5, 2.6);
-  sun.castShadow = true;
+  sun.castShadow = !small;
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.camera.left = -3.5;
   sun.shadow.camera.right = 3.5;
@@ -337,6 +353,10 @@ export async function mountHero(stage: HTMLElement): Promise<void> {
   sun.shadow.bias = -0.0004;
   sun.shadow.radius = 6;
   scene.add(sun);
+  // A soft key light that follows the pointer: the clearcoat catches it as a moving sheen.
+  const key = new PointLight(0xffffff, 5, 14, 1.6);
+  key.position.set(0, 2.6, 1.2);
+  scene.add(key);
 
   const shadow = new ShadowMaterial();
   const dark = () => {
@@ -386,13 +406,13 @@ export async function mountHero(stage: HTMLElement): Promise<void> {
 
   const faceGeo = new ShapeGeometry(shape, 12);
   cardUv(faceGeo);
-  const front = new Mesh(faceGeo, new MeshStandardMaterial({ map: frontTex, roughness: 0.86 }));
+  const front = new Mesh(faceGeo, new MeshPhysicalMaterial({ map: frontTex, roughness: 0.8, clearcoat: 0.6, clearcoatRoughness: 0.25 }));
   front.position.z = FACE;
   front.receiveShadow = true;
   card.add(front);
   // The card flips about its long axis (X), so the back face is turned the same way to read upright.
   const backGeo = faceGeo.clone().rotateX(Math.PI);
-  const back = new Mesh(backGeo, new MeshStandardMaterial({ map: backTex, roughness: 0.6 }));
+  const back = new Mesh(backGeo, new MeshPhysicalMaterial({ map: backTex, roughness: 0.6, clearcoat: 0.6, clearcoatRoughness: 0.25 }));
   back.position.z = -FACE;
   card.add(back);
 
@@ -407,6 +427,56 @@ export async function mountHero(stage: HTMLElement): Promise<void> {
     card.add(mark);
     return { mesh: mark, mat, at: -1 };
   });
+
+  // Cyan dots: a ring around each new stamp (12 per slot) and a burst at 8/8, all one InstancedMesh.
+  const dots = new InstancedMesh(new SphereGeometry(0.018, 6, 4), new MeshBasicMaterial({ color: CYAN }), DOTS);
+  dots.frustumCulled = false;
+  card.add(dots);
+  const dummy = new Object3D();
+  const drnd = seeded(77);
+  const burst = Array.from({ length: BURST_DOTS }, () => ({ a: drnd() * Math.PI * 2, v: 0.9 + drnd() * 1.3, up: 0.6 + drnd() * 0.9 }));
+  const hideDot = (i: number) => {
+    dummy.scale.setScalar(0);
+    dummy.updateMatrix();
+    dots.setMatrixAt(i, dummy.matrix);
+  };
+  const placeDot = (i: number, x: number, y: number, z: number, scale: number) => {
+    dummy.position.set(x, y, z);
+    dummy.scale.setScalar(scale);
+    dummy.updateMatrix();
+    dots.setMatrixAt(i, dummy.matrix);
+  };
+  // `t`: seconds since the first stamp's run-up (the timeline below); stamp j lands at j·STEP + 0.56·STEP.
+  const drawDots = (t: number) => {
+    for (let j = 0; j < 8; j++) {
+      const age = t - (j + 0.56) * STEP;
+      const live = age >= 0 && age < RING_TIME && t < 8 * STEP + AWAY;
+      for (let k = 0; k < RING_DOTS; k++) {
+        const i = j * RING_DOTS + k;
+        if (!live) {
+          hideDot(i);
+          continue;
+        }
+        const m = age / RING_TIME;
+        const r = lerp(SLOT_R * 1.1, SLOT_R * 2.3, ease.out(m));
+        const a = (k / RING_DOTS) * Math.PI * 2;
+        placeDot(i, slotX(j, copy.rtl) + Math.cos(a) * r, SLOT_Y + Math.sin(a) * r, FACE + 0.01, 1 - m);
+      }
+    }
+    const age = t - 7.56 * STEP;
+    for (let k = 0; k < BURST_DOTS; k++) {
+      const i = 8 * RING_DOTS + k;
+      if (age < 0 || age >= BURST_TIME) {
+        hideDot(i);
+        continue;
+      }
+      const b = burst[k]!;
+      const m = age / BURST_TIME;
+      const d = b.v * ease.out(m);
+      placeDot(i, slotX(7, copy.rtl) + Math.cos(b.a) * d, SLOT_Y + Math.sin(b.a) * d * 0.7, FACE + 0.02 + b.up * age - 1.6 * age * age, 1.25 * (1 - m));
+    }
+    dots.instanceMatrix.needsUpdate = true;
+  };
 
   // The rubber stamp: red rubber, dark block, turned wooden handle and knob. Its Z is "up" from the card.
   const tool = new Group();
@@ -427,9 +497,10 @@ export async function mountHero(stage: HTMLElement): Promise<void> {
   tool.position.set(rest.x, rest.y, FACE + rest.z);
   pivot.add(tool);
 
+  const pose = { y: 0, z: 0, look: 0 };
   // Layout: fit the card (and the tool's travel) to the stage; on narrow mobile containers pull slightly
   // further back and aim slightly higher so the card sits comfortably below the corner seal & flips cleanly.
-  const fit = () => {
+  function fit() {
     const w = stage.clientWidth;
     const h = stage.clientHeight;
     if (!w || !h) return;
@@ -438,35 +509,36 @@ export async function mountHero(stage: HTMLElement): Promise<void> {
     const narrow = w < 520;
     const hfov = 2 * Math.atan(Math.tan((camera.fov * Math.PI) / 360) * camera.aspect);
     const d = Math.max(4.05 / (2 * Math.tan(hfov / 2)), 3.4 / (2 * Math.tan((camera.fov * Math.PI) / 360))) + (narrow ? 1.45 : 0.75);
-    camera.position.set(0, d * 0.83, d * 0.56);
-    camera.lookAt(0, narrow ? 0.24 : 0.02, 0.12);
+    pose.y = d * 0.83;
+    pose.z = d * 0.56;
+    pose.look = narrow ? 0.24 : 0.02;
     camera.updateProjectionMatrix();
-  };
+  }
   fit();
   new ResizeObserver(fit).observe(stage);
 
-  // Pointer / touch tilt & tap-to-stamp interaction.
+  // Pointer tilt (mouse and pen, within ±8°) and the key light following the pointer; touch only floats idly.
+  // A tap still advances the story.
   const tilt = { x: 0, y: 0, tx: 0, ty: 0 };
-  const updateTilt = (clientX: number, clientY: number, gain = 1) => {
+  const ptr = { x: 0, y: 0, tx: 0, ty: 0, seen: false };
+  const clampTilt = (v: number) => Math.max(-TILT_MAX, Math.min(TILT_MAX, v));
+  const updateTilt = (clientX: number, clientY: number) => {
     const r = stage.getBoundingClientRect();
     if (!r.width || !r.height) return;
-    tilt.ty = Math.max(-1, Math.min(1, (clientX - (r.left + r.width / 2)) / r.width)) * 0.34 * gain;
-    tilt.tx = Math.max(-1, Math.min(1, (clientY - (r.top + r.height / 2)) / r.height)) * 0.16 * gain;
+    const px = Math.max(-1, Math.min(1, (clientX - (r.left + r.width / 2)) / (r.width / 2)));
+    const py = Math.max(-1, Math.min(1, (clientY - (r.top + r.height / 2)) / (r.height / 2)));
+    tilt.ty = clampTilt(px * TILT_MAX);
+    tilt.tx = clampTilt(py * TILT_MAX * 0.6);
+    ptr.tx = px;
+    ptr.ty = py;
+    ptr.seen = true;
   };
-  window.addEventListener('pointermove', (e) => updateTilt(e.clientX, e.clientY), { passive: true });
+  window.addEventListener('pointermove', (e) => e.pointerType !== 'touch' && updateTilt(e.clientX, e.clientY), { passive: true });
   let dragStart: { x: number; y: number } | null = null;
   stage.addEventListener(
     'pointerdown',
     (e) => {
       dragStart = { x: e.clientX, y: e.clientY };
-      updateTilt(e.clientX, e.clientY, 1.35);
-    },
-    { passive: true },
-  );
-  stage.addEventListener(
-    'pointermove',
-    (e) => {
-      if (dragStart) updateTilt(e.clientX, e.clientY, 1.45);
     },
     { passive: true },
   );
@@ -531,24 +603,35 @@ export async function mountHero(stage: HTMLElement): Promise<void> {
     dragStart = null;
   });
 
-  // Scroll depth tilt (read on passive scroll, applied smoothly in loop).
+  // Scroll-out: as the hero leaves (p: 0 → 1), the camera pulls back and the card turns toward edge-on.
   let onScreen = true;
-  let scrollDepth = 0;
-  window.addEventListener(
-    'scroll',
-    () => {
-      if (!onScreen) return;
-      const r = stage.getBoundingClientRect();
-      scrollDepth = Math.max(-0.25, Math.min(0.45, -r.top / Math.max(r.height, 1))) * 0.14;
-    },
-    { passive: true },
-  );
+  let leaving = 0;
+  let out = 0;
+  const readScroll = () => {
+    const r = stage.getBoundingClientRect();
+    leaving = clamp01(-r.top / Math.max(r.height, 1));
+  };
+  window.addEventListener('scroll', () => onScreen && readScroll(), { passive: true });
+  readScroll();
+
+  // Frame-time guard: if frames average over 20 ms, drop the pixel ratio by a quarter, once.
+  let ema = 16;
+  let frames = 0;
+  let degraded = false;
 
   const frame = (now: number) => {
-    const dt = Math.min(0.05, (now - last) / 1000);
+    const ms = now - last;
+    const dt = Math.min(0.05, ms / 1000);
     last = now;
+    if (++frames > 10) ema = ema * 0.9 + ms * 0.1;
+    if (!degraded && frames > 70 && ema > 20) {
+      degraded = true;
+      renderer.setPixelRatio(renderer.getPixelRatio() * 0.75);
+      fit();
+    }
     clock = (clock + dt) % LOOP;
     let t = clock - 0.4;
+    drawDots(t);
 
     // Stamping.
     let tx = rest.x;
@@ -627,17 +710,28 @@ export async function mountHero(stage: HTMLElement): Promise<void> {
 
     tool.position.set(tx, ty, FACE + tz);
     tool.scale.set(1, 1, squash);
-    card.rotation.x = flip;
+    out += (leaving - out) * Math.min(1, dt * 6);
+    card.rotation.x = flip + 0.5 * out;
+    camera.position.set(0, pose.y * (1 + 0.35 * out), pose.z * (1 + 0.35 * out));
+    camera.lookAt(0, pose.look, 0.12);
 
     // Spring for the card's dip under the stamp.
     bumpV += (-bump * 180 - bumpV * 14) * dt;
     bump += bumpV * dt;
     pivot.position.y = Math.sin(now / 1300) * 0.025 + bump * 0.05 + lift;
 
+    if (!ptr.seen) {
+      // No mouse yet (touch, or before the first move): a slow idle float.
+      tilt.ty = Math.sin(now / 2400) * 0.05;
+      tilt.tx = Math.sin(now / 3100) * 0.025;
+    }
     tilt.x += (tilt.tx - tilt.x) * Math.min(1, dt * 4);
     tilt.y += (tilt.ty - tilt.y) * Math.min(1, dt * 4);
-    root.rotation.x = tilt.x + scrollDepth;
+    root.rotation.x = tilt.x;
     root.rotation.y = (copy.rtl ? 0.16 : -0.16) + tilt.y;
+    ptr.x += (ptr.tx - ptr.x) * Math.min(1, dt * 5);
+    ptr.y += (ptr.ty - ptr.y) * Math.min(1, dt * 5);
+    key.position.set(ptr.x * 2.2, 2.6, 1.2 + ptr.y * 1.4);
 
     renderer.render(scene, camera);
     if (!stage.hasAttribute('data-live')) stage.setAttribute('data-live', '');
@@ -646,7 +740,11 @@ export async function mountHero(stage: HTMLElement): Promise<void> {
   // Render only while the hero is on screen and the tab is visible.
   const run = () => {
     const go = onScreen && document.visibilityState === 'visible';
-    if (go) last = performance.now();
+    if (go) {
+      last = performance.now();
+      frames = 0;
+      ema = 16;
+    }
     renderer.setAnimationLoop(go ? frame : null);
   };
   new IntersectionObserver(([e]) => {
