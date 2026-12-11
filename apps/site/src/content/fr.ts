@@ -39,7 +39,7 @@ export const fr: Content = {
     heroText: '{PRODUCT} récompense vos clients réguliers avec une carte de fidélité digitale. Gardez vos outils de réservation et de paiement.',
     heroSecondary: 'Voir comment ça marche',
     trust: ['Sans application à installer', 'Prêt en moins de 15 minutes', 'Français, arabe et anglais'],
-    mock: { business: 'Maison Nour', hello: 'Bonjour Amel', progress: '6 sur 8 passages', next: 'Encore 2 passages pour : une prestation offerte', reward: 'Récompense disponible', member: 'Membre', confirmed: 'Passage confirmé' },
+    mock: { business: 'Maison Nour', hello: 'Bonjour Amel', progress: '{n} sur 8 passages', next: { one: 'Encore 1 passage pour : une prestation offerte', two: 'Encore {n} passages pour : une prestation offerte', few: 'Encore {n} passages pour : une prestation offerte', other: 'Encore {n} passages pour : une prestation offerte' }, reward: 'Récompense disponible', member: 'Membre', confirmed: 'Passage confirmé' },
     benefits: [
       { title: 'Sans application', text: 'Vos clients ouvrent leur carte depuis un lien ou un QR code, sur n’importe quel téléphone.' },
       { title: 'Simple au comptoir', text: 'Un scan, une confirmation : votre équipe reste concentrée sur vos clients.' },

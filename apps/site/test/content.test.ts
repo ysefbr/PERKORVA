@@ -7,6 +7,7 @@ import { CONTENT } from '../src/content/index.js';
 import { LOCALES } from '../src/content/schema.js';
 import { planLines, price, signupUrl } from '../src/pages/site.js';
 import type { Plan } from '../src/snapshot/types.js';
+import { fillCount, nextLine } from '../src/client/mock-copy.js';
 
 /** P15.9 unit tests: content schema, wording rules (P15.5), price formatting, plan lines, sign-up links. */
 function strings(obj: unknown, path = ''): [string, string][] {
@@ -65,6 +66,33 @@ describe('site content', () => {
   it('the scope sentence says what the product is not (P15.3 Home, §29)', () => {
     expect(CONTENT.en.home.heroText).toContain('Keep your booking and payment tools');
     for (const l of LOCALES) expect(CONTENT[l].legal.declaredAmounts.length).toBeGreaterThan(20);
+  });
+});
+
+describe('card counters', () => {
+  it('the next line agrees with the remaining visits in every locale', () => {
+    expect(nextLine(CONTENT.en.home.mock.next, 'en', 1)).toBe('1 more visit to: a free service');
+    expect(nextLine(CONTENT.en.home.mock.next, 'en', 5)).toBe('5 more visits to: a free service');
+    expect(nextLine(CONTENT.fr.home.mock.next, 'fr', 1)).toBe('Encore 1 passage pour : une prestation offerte');
+    expect(nextLine(CONTENT.fr.home.mock.next, 'fr', 3)).toBe('Encore 3 passages pour : une prestation offerte');
+    expect(nextLine(CONTENT.ar.home.mock.next, 'ar', 1)).toBe('زيارة واحدة أخرى للحصول على: خدمة مجانية');
+    expect(nextLine(CONTENT.ar.home.mock.next, 'ar', 2)).toBe('زيارتان أخريان للحصول على: خدمة مجانية');
+    expect(nextLine(CONTENT.ar.home.mock.next, 'ar', 5)).toBe('5 زيارات أخرى للحصول على: خدمة مجانية');
+    for (const l of LOCALES)
+      for (let r = 1; r <= 8; r++) {
+        const s = nextLine(CONTENT[l].home.mock.next, l, r);
+        expect(s).not.toContain('{n}');
+        if (r >= 3) expect(s).toContain(String(r));
+      }
+  });
+
+  it('falls back to the "other" form for a plural category the copy lacks', () => {
+    expect(nextLine({ one: 'a', two: 'b', few: 'c', other: '{n} x' }, 'ar', 11)).toBe('11 x');
+  });
+
+  it('the progress label is filled from the stamp count', () => {
+    expect(fillCount(CONTENT.en.home.mock.progress, 7)).toBe('7 of 8 visits');
+    expect(fillCount(CONTENT.ar.home.mock.progress, 4)).toBe('4 من 8 زيارات');
   });
 });
 

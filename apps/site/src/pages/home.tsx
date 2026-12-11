@@ -17,7 +17,7 @@ export function Home({ ctx }: { ctx: PageContext }) {
   const h = c.home;
   const m = h.mock;
   const cats = ctx.snapshot.categories[ctx.locale];
-  const copy = JSON.stringify({ business: m.business, hello: m.hello, next: m.next, reward: m.reward, member: m.member, product: SITE.product, rtl: DIR[ctx.locale] === 'rtl' });
+  const copy = JSON.stringify({ business: m.business, hello: m.hello, next: m.next, reward: m.reward, member: m.member, product: SITE.product, locale: ctx.locale, rtl: DIR[ctx.locale] === 'rtl' });
   return (
     <Shell ctx={ctx} title={t(h.title)} description={t(h.description)} jsonLd={[orgLd(ctx.locale), websiteLd(ctx.locale), appLd(ctx), faqLd(h.faq, t)]}>
       {/* Hero */}

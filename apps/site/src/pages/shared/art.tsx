@@ -1,6 +1,7 @@
 import { ArrowRight, Check, Gift } from 'lucide-react';
 import { SITE } from '../../env.js';
 import type { Content } from '../../content/schema.js';
+import { fillCount } from '../../client/mock-copy.js';
 import { Icon, Logo } from './ui.js';
 
 /** Seeded jagged circle: the edge of a rubber-stamp ink mark. */
@@ -81,7 +82,7 @@ export function PaperCard({ m, filled = 6, tone = 'paper', animate = true, class
         ))}
       </ol>
       <div className={`mt-[5%] flex items-end justify-between gap-3 border-t border-dashed pt-[4%] ${onPaper ? 'border-ink/20' : 'border-current/30'}`}>
-        <p className="font-mono text-[clamp(0.65rem,1.3vw,0.8rem)] font-semibold">{m.progress}</p>
+        <p className="font-mono text-[clamp(0.65rem,1.3vw,0.8rem)] font-semibold">{fillCount(m.progress, filled)}</p>
         <Logo className={`size-5 ${onPaper ? '' : 'opacity-90'}`} />
       </div>
     </div>

@@ -39,7 +39,7 @@ export const en: Content = {
     heroText: '{PRODUCT} rewards your regular customers with a digital loyalty card. Keep your booking and payment tools.',
     heroSecondary: 'See how it works',
     trust: ['No app to install', 'Ready in under 15 minutes', 'French, Arabic and English'],
-    mock: { business: 'Maison Nour', hello: 'Hello Amel', progress: '6 of 8 visits', next: '2 more visits to: a free service', reward: 'Reward available', member: 'Member', confirmed: 'Visit confirmed' },
+    mock: { business: 'Maison Nour', hello: 'Hello Amel', progress: '{n} of 8 visits', next: { one: '1 more visit to: a free service', two: '{n} more visits to: a free service', few: '{n} more visits to: a free service', other: '{n} more visits to: a free service' }, reward: 'Reward available', member: 'Member', confirmed: 'Visit confirmed' },
     benefits: [
       { title: 'No app', text: 'Customers open their card from a link or a QR code, on any phone.' },
       { title: 'Simple at the counter', text: 'One scan, one confirmation: your team stays focused on your customers.' },

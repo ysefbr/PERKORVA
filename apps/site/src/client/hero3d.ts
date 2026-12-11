@@ -19,6 +19,7 @@ import {
   WebGLRenderer,
   type BufferGeometry,
 } from 'three';
+import { nextLine, type NextForms } from './mock-copy.js';
 
 /**
  * The home page hero in 3D (ADR 0019): a paper loyalty card lies on the page; a wooden rubber stamp
@@ -29,7 +30,8 @@ import {
 interface Copy {
   business: string;
   hello: string;
-  next: string;
+  next: NextForms;
+  locale: string;
   reward: string;
   member: string;
   product: string;
@@ -214,7 +216,7 @@ function drawFront(ctx: CanvasRenderingContext2D, base: HTMLCanvasElement, copy:
   ctx.fillStyle = count === 8 ? STAMP : MUTED;
   ctx.font = `500 50px ${FONT}`;
   const nextX = copy.rtl ? start - counterW - 50 : start + counterW + 50;
-  ctx.fillText(count === 8 ? copy.reward : copy.next, nextX, CH - 150, CW - counterW - pad * 2 - 260);
+  ctx.fillText(count === 8 ? copy.reward : nextLine(copy.next, copy.locale, 8 - count), nextX, CH - 150, CW - counterW - pad * 2 - 260);
   drawMark(ctx, copy.rtl ? pad + 70 : CW - pad - 70, CH - 172, 150, INK, PAPER);
 }
 
