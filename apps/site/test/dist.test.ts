@@ -147,6 +147,28 @@ d('built site', () => {
     expect(css).toMatch(/html\[data-theme=["']?dark["']?\]\s*\.blend-in/);
   });
 
+  it('Home shows the owner section and no empty quotes section', () => {
+    const html = home();
+    expect(html).toContain('Everything you need behind the counter');
+    expect(html).not.toContain('What businesses say');
+    expect(html).toContain('href="/en/contact/"');
+  });
+
+  it('Home has a sticky sign-up bar hidden until JavaScript shows it', () => {
+    expect(home()).toMatch(/<div[^>]*data-island="sticky-cta"[^>]*\shidden(=""|\s|>)/);
+  });
+
+  it('colour swatches are a labelled radiogroup', () => {
+    const group = home().match(/<div[^>]*data-island="swatches"[^>]*>([\s\S]*?)<\/div>/);
+    expect(group?.[0]).toMatch(/role="radiogroup"/);
+    expect(group?.[0]).toMatch(/aria-label="Card colour"/);
+    expect(group?.[1]?.match(/role="radio"/g)).toHaveLength(4);
+  });
+
+  it('the final CTA is a night chapter', () => {
+    expect(home()).toMatch(/<section[^>]*data-cta-band=""[^>]*class="[^"]*\bnight\b/);
+  });
+
   it('category pages are not near-duplicates of each other', () => {
     const dir = join(dist, 'en', 'businesses');
     const text = (slug: string) => readFileSync(join(dir, slug, 'index.html'), 'utf8').split('<main')[1]!.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean);

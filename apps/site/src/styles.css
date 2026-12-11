@@ -709,3 +709,72 @@ html[data-theme="dark"] .blend-out {
     transition: none;
   }
 }
+
+/* ── Your colours: the front card holds one drawing per tone; data-tone (set by the swatches) shows one ── */
+.tone-card {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 300ms ease, visibility 0s linear 300ms;
+}
+[data-tone-target][data-tone="stamp"] > [data-card-tone="stamp"],
+[data-tone-target][data-tone="clay"] > [data-card-tone="clay"],
+[data-tone-target][data-tone="ink"] > [data-card-tone="ink"],
+[data-tone-target][data-tone="paper"] > [data-card-tone="paper"] {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 300ms ease, visibility 0s;
+}
+
+/* ── Owner dashboard: the week's bars grow from the baseline when the illustration is revealed ── */
+.dash-bar {
+  transform-origin: bottom;
+}
+/* ── Final CTA: the eighth stamp lands, with a ring of dots, when the card is revealed ── */
+.final-burst > span {
+  position: absolute;
+  inset-inline-start: 50%;
+  top: 50%;
+  width: 0.375rem;
+  height: 0.375rem;
+  margin: -0.1875rem;
+  border-radius: 9999px;
+  background-color: var(--color-stamp);
+  opacity: 0;
+}
+.final-burst > :nth-child(1) { --a: 0deg; }
+.final-burst > :nth-child(2) { --a: 45deg; }
+.final-burst > :nth-child(3) { --a: 90deg; }
+.final-burst > :nth-child(4) { --a: 135deg; }
+.final-burst > :nth-child(5) { --a: 180deg; }
+.final-burst > :nth-child(6) { --a: 225deg; }
+.final-burst > :nth-child(7) { --a: 270deg; }
+.final-burst > :nth-child(8) { --a: 315deg; }
+@keyframes final-burst {
+  0% { opacity: 1; transform: rotate(var(--a)) translateY(0) scale(1); }
+  100% { opacity: 0; transform: rotate(var(--a)) translateY(-2.6rem) scale(0.4); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-anim] .reveal:not([data-in]) .dash-bar {
+    transform: scaleY(0.04);
+  }
+  html[data-anim] .dash-bar {
+    transition: transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 150ms);
+  }
+  .dash-col:nth-child(2) { --d: 210ms; }
+  .dash-col:nth-child(3) { --d: 270ms; }
+  .dash-col:nth-child(4) { --d: 330ms; }
+  .dash-col:nth-child(5) { --d: 390ms; }
+  .dash-col:nth-child(6) { --d: 450ms; }
+  .dash-col:nth-child(7) { --d: 510ms; }
+
+  html[data-anim] .reveal:not([data-in]) .final-stamp {
+    opacity: 0;
+  }
+  html[data-anim] .reveal[data-in] .final-stamp {
+    --tilt: 7deg;
+    animation: stamp-press 460ms cubic-bezier(0.3, 0.7, 0.3, 1.2) 450ms both;
+  }
+  html[data-anim] .reveal[data-in] .final-burst > span {
+    animation: final-burst 750ms cubic-bezier(0.2, 0.7, 0.2, 1) 760ms both;
+  }
+}

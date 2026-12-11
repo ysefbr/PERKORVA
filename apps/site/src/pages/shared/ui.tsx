@@ -49,10 +49,11 @@ export const Kicker = ({ children, className = '', night = false }: { children: 
   </p>
 );
 
-export function Cta({ href: to, children, hint, variant = 'primary', size = 'lg', className = '' }: { href: string; children: ReactNode; hint?: string; variant?: 'primary' | 'secondary' | 'stamp'; size?: 'md' | 'lg'; className?: string }) {
+export function Cta({ href: to, children, hint, variant = 'primary', size = 'lg', className = '' }: { href: string; children: ReactNode; hint?: string; variant?: 'primary' | 'secondary' | 'stamp' | 'ember'; size?: 'md' | 'lg'; className?: string }) {
   const v = {
     primary: 'bg-ink text-paper hover:bg-stamp-ink hover:shadow-[0_12px_28px_-10px_rgb(15_23_42/0.35)] dark:bg-chalk dark:text-night dark:hover:bg-ember dark:hover:shadow-[0_12px_28px_-10px_rgb(45_212_191/0.3)]',
     stamp: 'bg-stamp-ink text-white hover:bg-ink hover:shadow-[0_12px_28px_-10px_rgb(15_118_110/0.45)] dark:bg-ember dark:text-night dark:hover:bg-chalk dark:hover:shadow-[0_12px_28px_-10px_rgb(45_212_191/0.35)]',
+    ember: 'bg-ember text-night hover:bg-chalk hover:shadow-[0_12px_28px_-10px_rgb(45_212_191/0.4)]',
     secondary: 'text-ink ring-1 ring-ink/25 hover:bg-ink/5 dark:text-chalk dark:ring-chalk/30 dark:hover:bg-chalk/10',
   }[variant];
   const s = size === 'lg' ? 'min-h-12 px-5 text-sm sm:min-h-13 sm:px-7 sm:text-base' : 'min-h-11 px-5 text-sm';

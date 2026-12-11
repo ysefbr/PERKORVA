@@ -12,6 +12,7 @@ import { PlanCards, Proof } from '../src/pages/shared/sections.js';
 import { whatsappUrl } from '../src/pages/shared/context.js';
 import type { Plan } from '../src/snapshot/types.js';
 import { fillCount, nextLine } from '../src/client/mock-copy.js';
+import { previewName } from '../src/pages/home/types.js';
 
 /** P15.9 unit tests: content schema, wording rules (P15.5), price formatting, plan lines, sign-up links. */
 function strings(obj: unknown, path = ''): [string, string][] {
@@ -85,6 +86,11 @@ describe('Home content', () => {
 
   it('the switch section pairs one "before" line with each benefit', () => {
     for (const l of LOCALES) expect(CONTENT[l].home.before.length, l).toBe(CONTENT[l].home.benefits.length);
+  });
+
+  it('the business-types preview names the sample business of the hovered type, or the generic one', () => {
+    expect(previewName('barbershop', 'en', 'Maison Nour')).toBe('Nour Barbers');
+    expect(previewName('no-such-type', 'en', 'Maison Nour')).toBe('Maison Nour');
   });
 });
 
