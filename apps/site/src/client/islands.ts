@@ -347,16 +347,24 @@ if (!reduceMotion && matchMedia('(hover: hover) and (pointer: fine)').matches) {
     );
 }
 
-// Pricing on phones: the plan carousel opens on the featured plan.
-if (matchMedia('(max-width: 767px)').matches) {
-  for (const card of document.querySelectorAll<HTMLElement>('li[data-featured]')) {
-    const list = card.parentElement;
-    if (!list) continue;
-    const lr = list.getBoundingClientRect();
-    const cr = card.getBoundingClientRect();
-    const by = centreOffset(list, { offsetLeft: cr.left - lr.left, offsetWidth: cr.width });
-    if (by !== null) list.scrollBy({ left: by, behavior: 'auto' });
-  }
+// Pricing on phones: the plan carousel opens on the featured plan. Done as the list comes near the viewport (the
+// observer hands over its boxes), not at load: reading layout during start-up would force a full-page layout.
+if (matchMedia('(max-width: 767px)').matches && 'IntersectionObserver' in window) {
+  const centre = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        centre.unobserve(e.target);
+        const list = e.target.parentElement;
+        if (!list) continue;
+        const lr = list.getBoundingClientRect();
+        const by = centreOffset(list, { offsetLeft: e.boundingClientRect.left - lr.left, offsetWidth: e.boundingClientRect.width });
+        if (by !== null) list.scrollBy({ left: by, behavior: 'auto' });
+      }
+    },
+    { rootMargin: '0px 0px 400px 0px' },
+  );
+  for (const card of document.querySelectorAll('li[data-featured]')) centre.observe(card);
 }
 
 // Viewport scroll reveals (works on iOS Safari, Android Chrome, and batches mobile horizontal carousels).

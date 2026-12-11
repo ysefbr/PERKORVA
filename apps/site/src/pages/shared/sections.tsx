@@ -138,7 +138,7 @@ export function PlanCards({ ctx, plans, level = 2 }: { ctx: PageContext; plans: 
                     <span data-amount-minor={p.prices[i]!.amountMinor} className="whitespace-nowrap font-display text-[2.25rem] font-bold tracking-[-0.04em] tabular-nums sm:text-5xl" dir="ltr">
                       {price(p.prices[i]!.amountMinor, ctx.locale, p.prices[i]!.currency)}
                     </span>
-                    <span className={hi ? 'opacity-75' : MUTED}>{i === 'month' ? c.pricing.perMonth : c.pricing.perYear}</span>
+                    <span className={hi ? 'opacity-90' : MUTED}>{i === 'month' ? c.pricing.perMonth : c.pricing.perYear}</span>
                   </p>
                 ) : null,
               )}

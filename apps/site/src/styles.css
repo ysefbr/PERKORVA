@@ -182,12 +182,12 @@ html {
   opacity: 1;
   transform: none;
 }
-/* Only the number of an inactive step dims: the step's text stays fully readable. */
+/* Only the number of an inactive step dims (to a grey that keeps 3.7:1 on night): the text stays fully readable. */
 [data-story-ready] [data-step] .step-num {
-  transition: opacity 400ms ease;
+  transition: color 400ms ease;
 }
 [data-story-ready] [data-step]:not([data-active]) .step-num {
-  opacity: 0.35;
+  color: #71717a;
 }
 @keyframes scan {
   0% { transform: translateY(0); }
